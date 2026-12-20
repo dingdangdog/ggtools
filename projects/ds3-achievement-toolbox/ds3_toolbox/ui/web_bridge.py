@@ -17,7 +17,7 @@ from ..covenant_link import (
 )
 from ..drop.game_icons import game_dir_from_data0, load_covenant_icon_sources
 from ..drop.item_lot import COVENANT_ITEMS
-from ..drop.locate import find_ds3_data0_candidates
+from ..drop.locate import find_ds3_data0_candidates, launch_local_ds3, resolve_ds3_game_exe
 from ..drop.service import (
     DropModError,
     apply_drop_mod as apply_game_drop_mod,
@@ -144,6 +144,22 @@ class ToolboxController:
 
         self.refresh(user_initiated=False)
         self._maybe_run_startup_backup()
+
+    def _game_exe_path(self) -> Optional[Path]:
+        return resolve_ds3_game_exe(self.data0_path or None)
+
+    def _rescan_game_install(self) -> None:
+        if self.data0_path and Path(self.data0_path).is_file() and self._game_exe_path():
+            return
+        candidates = find_ds3_data0_candidates()
+        if candidates:
+            self.data0_path = str(candidates[0])
+            return
+        exe = resolve_ds3_game_exe()
+        if exe is not None:
+            data0 = exe.parent / "Data0.bdt"
+            if data0.is_file():
+                self.data0_path = str(data0)
 
     def _maybe_run_startup_backup(self) -> None:
         if not self.report or not self.report.save_path:
@@ -382,9 +398,14 @@ class ToolboxController:
                 }
             )
 
+        game_exe = self._game_exe_path()
         return {
             "version": __version__,
             "initial_tab": self.initial_tab,
+            "game": {
+                "detected": game_exe is not None,
+                "exe_path": str(game_exe) if game_exe else "",
+            },
             "stats": {
                 "unlocked": unlocked,
                 "total": total,
@@ -429,6 +450,7 @@ class ToolboxController:
 
     def refresh(self, user_initiated: bool = True) -> Dict[str, object]:
         _ = user_initiated
+        self._rescan_game_install()
         save_arg = self.custom_save_path if (self.custom_save_path and self.custom_save_path.is_file()) else None
         self.report = build_report(save_path=save_arg, slot_index=self.slot_index)
         if self.report and self.report.character:
@@ -954,3 +976,11 @@ class ToolboxController:
         except Exception as exc:
             return {"ok": False, "message": t("api.website_fail", error=str(exc))}
         return {"ok": True, "message": t("api.website_opened")}
+
+    def launch_game(self) -> Dict[str, object]:
+        self._rescan_game_install()
+        ok, _exe, reason = launch_local_ds3(self.data0_path or None)
+        if not ok:
+            message = t("api.game_not_found") if reason == "missing" else t("api.game_launch_fail", error=reason)
+            return {"ok": False, "message": message, "state": self.build_state_payload()}
+        return {"ok": True, "message": t("api.game_launched"), "state": self.build_state_payload()}

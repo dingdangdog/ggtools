@@ -2,14 +2,21 @@
 """PyInstaller spec: standalone windowed desktop build of DS3 Achievement Toolbox (WebView2 UI)."""
 
 from pathlib import Path
+import sys
 
 from PyInstaller.utils.hooks import collect_all
 
-WORKSPACE_ICON = Path(SPECPATH).resolve().parents[1] / "logo" / "app.ico"
+ROOT = Path(SPECPATH).resolve()
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from ds3_toolbox import packaged_exe_stem
+
+WORKSPACE_ICON = ROOT.parents[1] / "logo" / "app.ico"
 if not WORKSPACE_ICON.is_file():
     raise SystemExit(f"未找到工作区共用图标：{WORKSPACE_ICON}")
 
-WEB_ASSETS = Path(SPECPATH).resolve() / "ds3_toolbox" / "ui" / "web" / "assets"
+WEB_ASSETS = ROOT / "ds3_toolbox" / "ui" / "web" / "assets"
 ACH_ICON_DIR = WEB_ASSETS / "achievements"
 COV_ICON_DIR = WEB_ASSETS / "covenant"
 missing_icons = []
@@ -80,7 +87,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="DS3AchievementGuide",
+    name=packaged_exe_stem(),
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

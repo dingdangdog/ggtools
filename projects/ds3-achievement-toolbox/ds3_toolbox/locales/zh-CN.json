@@ -26,6 +26,9 @@
   "title.close": "关闭",
   "hero.subtitle": "全成就 · 一站式指南与辅助工具",
   "hero.subtitle_char": "全成就 · 一站式指南与辅助工具  ·  {name} Lv{level}（{ng}）",
+  "ov.launch_game": "启动游戏",
+  "ov.launch_game_tip": "启动本机已安装的黑暗之魂 3",
+  "ov.launch_game_missing": "未检测到本机游戏，无法启动",
   "ov.completion": "成就完成度",
   "ov.done": "已完成",
   "ov.todo": "未完成",
@@ -771,5 +774,8 @@
   "about.site_body": "本工具由 MainGamers 制作。后续下载、更新与讨论会发布在 MainGamers 网站对应论坛。",
   "api.website_opened": "已打开 MainGamers 网站",
   "api.website_fail": "无法打开网站：{error}",
+  "api.game_not_found": "未检测到本机黑暗之魂 3，无法启动。",
+  "api.game_launch_fail": "启动游戏失败：{error}",
+  "api.game_launched": "正在启动黑暗之魂 3…",
   "tk.char_btn": "{name} · Lv{level} · {ng} ▾"
 }

@@ -4,10 +4,10 @@
 
 ## 入口
 
-- `dist/DS3AchievementGuide.exe`：独立桌面窗口程序，双击即可运行
+- `dist/DS3AchievementGuide-<版本号>.exe`：独立桌面窗口程序，双击即可运行。当前版本为 `0.0.1` 时文件名为 `DS3AchievementGuide-0.0.1.exe`
 - `start_toolbox.bat`：优先启动上述 exe，没有 exe 时回退到 Python 源码。改完源码后不要用它看最新界面，因为 exe 里仍是上次打包时的页面
 - `start_dev.bat`：始终用 Python 源码启动，读取当前 `ds3_toolbox/ui/web/` 里的最新页面，不启动已打包 exe
-- `build_desktop.bat`：开发机打包独立 exe，图标使用工作区共用 `logo/app.ico`；成就图标与誓约物图标会打进 exe
+- `build_desktop.bat`：开发机打包独立 exe，文件名携带 `__version__`，图标使用工作区共用 `logo/app.ico`；成就图标与誓约物图标会打进 exe
 - `prepare_icons.py`：把 Steam 成就图标和誓约物图标收集到 `ds3_toolbox/ui/web/assets/`，供打包携带
 - `python ds3_achievement_toolbox.py`：打开统一暗金主窗口
 - `python ds3_achievement_toolbox.py --mini`：直接以右上角迷你穿透 HUD 模式启动
@@ -39,5 +39,5 @@
 - 掉落助手界面固定提示必须离线。开启必掉时自动备份原版并检测当前文件；用完后恢复原版。命令行仍可生成含 `blockNetworkAccess=1` 的 Mod Engine 配置包。
 - 不得把 `Data0.bdt`、`.sl2` 提交进仓库或对外分发。界面用的成就图标和誓约物图标在打包时写入程序资源，随 exe 一起分发；运行时不依赖用户本机 Steam 缓存或游戏文件来显示这些图标。
 - 界面、提示、日志与命令行必须支持简体中文、日语、英语。默认跟随系统语言；系统语言不受支持时默认英语。设置页可切换语言并记住选择。
-- 版本号初始为 `0.0.1`，定义在 `ds3_toolbox/__init__.py` 的 `__version__`。日常改代码不要自动升版本；仅在用户明确要求发布时手动修改。界面占位文案需与该值保持一致。
+- 版本号初始为 `0.0.1`，定义在 `ds3_toolbox/__init__.py` 的 `__version__`。日常改代码不要自动升版本；仅在用户明确要求发布时手动修改。界面占位文案需与该值保持一致。打包生成的 exe 文件名必须携带该版本号。
 - 测试：`python -m unittest discover -s tests -v`

@@ -1,6 +1,6 @@
 # 全成就指引工具-黑暗之魂3
 
-Windows 桌面工具：只读检测成就与收集缺口，提供游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3AchievementGuide.exe`，无需安装 Python。
+Windows 桌面工具：只读检测成就与收集缺口，提供游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3AchievementGuide-0.0.1.exe`，无需安装 Python。
 
 界面操作见 [`docs/20261220_130340_全成就工具箱使用说明.md`](../../docs/20261220_130340_全成就工具箱使用说明.md)。下文列出开发、测试、打包和命令行用法。
 
@@ -23,12 +23,12 @@ Windows 桌面工具：只读检测成就与收集缺口，提供游戏内迷你
 
 ```powershell
 cd projects\ds3-achievement-toolbox
-.\dist\DS3AchievementGuide.exe
+.\dist\DS3AchievementGuide-0.0.1.exe
 ```
 
 也可以双击 `start_toolbox.bat`。该脚本优先启动上述 exe；没有 exe 时回退到 Python 源码。改完源码后不要用它核对最新界面，因为 exe 里仍是上次打包时的页面。开发时请双击 `start_dev.bat`。
 
-若还没有 `dist\DS3AchievementGuide.exe`，先按下文「打包构建」生成。`dist/` 默认不入库，请到资源管理器打开 `projects\ds3-achievement-toolbox\dist\` 查看该 exe；部分编辑器文件树会隐藏被忽略的目录。
+若还没有 `dist\DS3AchievementGuide-0.0.1.exe`，先按下文「打包构建」生成。`dist/` 默认不入库，请到资源管理器打开 `projects\ds3-achievement-toolbox\dist\` 查看该 exe；部分编辑器文件树会隐藏被忽略的目录。
 
 游戏中热键：
 
@@ -70,7 +70,7 @@ python -m pip install "pywebview>=5.3,<7"
 
 ### 3. 源码启动桌面程序
 
-开发时双击 `start_dev.bat`。它始终用 Python 读取当前源码和 `ds3_toolbox\ui\web\` 里的页面，不会启动 `dist\DS3AchievementGuide.exe`。
+开发时双击 `start_dev.bat`。它始终用 Python 读取当前源码和 `ds3_toolbox\ui\web\` 里的页面，不会启动 `dist\DS3AchievementGuide-0.0.1.exe`。
 
 ```powershell
 .\start_dev.bat
@@ -125,7 +125,7 @@ python -m unittest tests.test_toolbox -v
 
 ## 打包构建
 
-打包机需要已安装 Python 3，并存在工作区图标 `logo\app.ico`。打包前先关闭正在运行的 `DS3AchievementGuide.exe`，否则旧文件被占用，无法覆盖。
+打包机需要已安装 Python 3，并存在工作区图标 `logo\app.ico`。打包前先关闭正在运行的 `DS3AchievementGuide-0.0.1.exe`，否则旧文件被占用，无法覆盖。
 
 在资源管理器中进入 `projects\ds3-achievement-toolbox`，双击 `build_desktop.bat`。窗口会停留并显示成功或失败，按任意键关闭。
 
@@ -148,12 +148,12 @@ python build_desktop.py
 2. 若内置成就图标或誓约物图标缺失，先从打包机的 Steam / 游戏目录收集并写入程序资源
 3. 在 `.venv-build` 中准备 PyInstaller 与 pywebview
 4. 确认旧 exe 未被占用后，清空 `build\`、`dist\`
-5. 按 `DS3AchievementToolbox.spec` 生成单文件窗口程序，图标打进 exe 内部
+5. 按 `DS3AchievementToolbox.spec` 生成单文件窗口程序，文件名携带 `__version__`，图标打进 exe 内部
 
 成功后产物为：
 
 ```text
-projects\ds3-achievement-toolbox\dist\DS3AchievementGuide.exe
+projects\ds3-achievement-toolbox\dist\DS3AchievementGuide-0.0.1.exe
 ```
 
 最终用户只需这一个 exe。界面图标随程序携带，不依赖用户自己的 Steam 缓存或游戏文件。不要把 `Data0.bdt`、`.sl2` 一起分发。
@@ -165,8 +165,8 @@ projects\ds3-achievement-toolbox\dist\DS3AchievementGuide.exe
 已打包的 exe 同样支持这些参数：
 
 ```powershell
-.\dist\DS3AchievementGuide.exe --dump
-.\dist\DS3AchievementGuide.exe --list-covenants
+.\dist\DS3AchievementGuide-0.0.1.exe --dump
+.\dist\DS3AchievementGuide-0.0.1.exe --list-covenants
 ```
 
 ### 只读成就缺口

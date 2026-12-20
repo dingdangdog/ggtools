@@ -282,6 +282,13 @@
       $("hero-subtitle").textContent = t("hero.subtitle");
     }
 
+    const launchBtn = $("btn-launch-game");
+    if (launchBtn) {
+      const detected = Boolean(d.game && d.game.detected);
+      launchBtn.disabled = !detected;
+      launchBtn.title = detected ? t("ov.launch_game_tip") : t("ov.launch_game_missing");
+    }
+
     // Update quick utility badges
     const snaps = (d.save_backup && d.save_backup.snapshots) || [];
     $("ov-save-bk-count").textContent = t("ov.snapshots", { n: snaps.length });
@@ -1208,6 +1215,15 @@
       state.ovTab = "todo";
       state.ovPage = 1;
       renderOverview();
+    });
+    $("btn-launch-game").addEventListener("click", async () => {
+      const btn = $("btn-launch-game");
+      if (!btn || btn.disabled) return;
+      const res = await callApi("launch_game");
+      if (res) {
+        if (res.state) applyState(res.state);
+        showToast(res.message, res.ok ? "ok" : "error");
+      }
     });
     $("ov-prev-page").addEventListener("click", () => {
       if (state.ovPage > 1) {

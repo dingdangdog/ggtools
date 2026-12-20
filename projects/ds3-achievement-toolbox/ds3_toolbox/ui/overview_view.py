@@ -72,6 +72,8 @@ class OverviewView(tk.Frame):
         on_open_overlay: Callable[[], None],
         on_switch_mini: Callable[[], None],
         on_refresh: Callable[[], None],
+        on_launch_game: Optional[Callable[[], None]] = None,
+        game_detected: Optional[Callable[[], bool]] = None,
     ) -> None:
         super().__init__(parent, bg=BG_DEEP, bd=0, highlightthickness=0)
         self._px = px
@@ -81,6 +83,8 @@ class OverviewView(tk.Frame):
         self._on_open_overlay = on_open_overlay
         self._on_switch_mini = on_switch_mini
         self._on_refresh = on_refresh
+        self._on_launch_game = on_launch_game
+        self._game_detected = game_detected
 
         self._report: Optional[GuideReport] = None
         self._ds3_status: str = "not_running"
@@ -181,6 +185,24 @@ class OverviewView(tk.Frame):
             padx=10,
             pady=6,
         ).pack(side="left")
+
+        if self._on_launch_game:
+            detected = bool(self._game_detected and self._game_detected())
+            launch_btn = PillButton(
+                btn_col,
+                t("ov.launch_game"),
+                self._on_launch_game,
+                bg=BADGE_PIN_BG,
+                hover_bg="#3d2f1b",
+                fg=GOLD_BRIGHT,
+                hover_fg="#fff2d0",
+                border=BORDER_GOLD,
+                font=FONT_SMALL_BOLD,
+                padx=12,
+                pady=6,
+            )
+            launch_btn.pack(side="left", padx=(8, 0))
+            launch_btn.set_enabled(detected)
 
         pbar = ProgressBar(hero_body, height=self._px(8), bg=BG_CARD, track_color="#2a231b", fill_color=EMBER, done_color=OK)
         pbar.pack(fill="x", pady=(12, 8))

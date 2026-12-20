@@ -26,6 +26,9 @@
   "title.close": "閉じる",
   "hero.subtitle": "全実績 · ガイドと補助ツールをひとつに",
   "hero.subtitle_char": "全実績 · ガイドと補助ツール  ·  {name} Lv{level}（{ng}）",
+  "ov.launch_game": "ゲームを起動",
+  "ov.launch_game_tip": "このPCにインストールされたダークソウル3を起動します",
+  "ov.launch_game_missing": "ローカルのゲームが見つからないため起動できません",
   "ov.completion": "実績達成率",
   "ov.done": "達成済み",
   "ov.todo": "未達成",
@@ -771,5 +774,8 @@
   "about.site_body": "本ツールは MainGamers が制作しています。今後の配布・更新・議論は MainGamers サイトの該当フォーラムで公開します。",
   "api.website_opened": "MainGamers サイトを開きました",
   "api.website_fail": "サイトを開けませんでした：{error}",
+  "api.game_not_found": "このPCでダークソウル3が見つからないため起動できません。",
+  "api.game_launch_fail": "ゲームを起動できませんでした：{error}",
+  "api.game_launched": "ダークソウル3を起動しています…",
   "tk.char_btn": "{name} · Lv{level} · {ng} ▾"
 }

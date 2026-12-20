@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 echo [DEV] Starting from Python source.
 echo [DEV] 正在用 Python 源码启动，读取当前目录里的最新界面文件。
-echo [DEV] This script never launches dist\DS3AchievementGuide.exe.
+echo [DEV] This script never launches the packaged dist\DS3AchievementGuide-*.exe.
 echo [DEV] 本脚本不会启动已打包的 exe。
 
 set "PY_EXE="

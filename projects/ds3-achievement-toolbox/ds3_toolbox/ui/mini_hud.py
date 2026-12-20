@@ -166,8 +166,13 @@ class MiniHudWindow:
                 x = max(wl + margin, wr - mw - margin)
             y = wt + margin
         self.win.geometry(f"{mw}x{req_h}+{x}+{y}")
+        # Tk geometry is applied lazily; flush before Win32 style changes so the
+        # overlay is not left at the default top-left origin.
+        self.win.update_idletasks()
 
     def apply_styles(self) -> None:
+        self.win.update_idletasks()
+        placed = (self.win.winfo_x(), self.win.winfo_y())
         hwnd = get_root_hwnd(self.win)
         apply_dwm_modern_style(hwnd, corner=DWMWCP_ROUNDSMALL, border_hex=BORDER_GOLD)
         apply_overlay_exstyle(
@@ -177,6 +182,9 @@ class MiniHudWindow:
             tool_window=True,
         )
         self.win.attributes("-alpha", 0.80 if self.click_through else 0.93)
+        if self.win.winfo_viewable() and (self.win.winfo_x(), self.win.winfo_y()) != placed:
+            self.win.geometry(f"+{placed[0]}+{placed[1]}")
+            self.win.update_idletasks()
 
     def keep_topmost(self) -> None:
         ensure_topmost_noactivate(get_root_hwnd(self.win))

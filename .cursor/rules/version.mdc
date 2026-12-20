@@ -9,3 +9,4 @@ alwaysApply: true
 - 日常改代码、修缺陷、补功能时，不要自动升版本。
 - 仅在用户明确要求发布时，手动修改版本号。
 - 当前主项目版本定义在 `projects/ds3-achievement-toolbox/ds3_toolbox/__init__.py` 的 `__version__`。命令行、Tk 界面与 Web 界面都从这里读取；`index.html` 里的占位文案需与该值保持一致。
+- 打包构建的 Windows exe 文件名必须携带该版本号，格式为 `DS3AchievementGuide-<版本号>.exe`。

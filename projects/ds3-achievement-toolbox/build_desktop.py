@@ -14,13 +14,16 @@ import venv
 ROOT = Path(__file__).resolve().parent
 VENV_DIR = ROOT / ".venv-build"
 SPEC = ROOT / "DS3AchievementToolbox.spec"
-DIST_EXE = ROOT / "dist" / "DS3AchievementGuide.exe"
 WORKSPACE_ICON = ROOT.parent.parent / "logo" / "app.ico"
 PYINSTALLER_SPEC = "pyinstaller>=6.15,<7"
 PYWEBVIEW_SPEC = "pywebview>=5.3,<7"
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from ds3_toolbox import packaged_exe_filename
+
+DIST_EXE = ROOT / "dist" / packaged_exe_filename()
 
 
 def _venv_python(vdir: Path) -> Path:
@@ -66,7 +69,7 @@ def _ensure_dist_exe_writable() -> None:
             pass
     except OSError as exc:
         raise SystemExit(
-            "无法覆盖 dist\\DS3AchievementGuide.exe：请先关闭正在运行的工具，再重新打包。"
+            f"无法覆盖 dist\\{DIST_EXE.name}：请先关闭正在运行的工具，再重新打包。"
         ) from exc
 
 

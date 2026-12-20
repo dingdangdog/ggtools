@@ -18,8 +18,9 @@ from ds3_toolbox.drop.game_icons import (
 )
 from ds3_toolbox.guide.steam_icons import bundled_achievement_icons_ready
 from ds3_toolbox.paths import web_ui_dir
+from ds3_toolbox.ui.win32_overlay import get_monitor_bounds
 from ds3_toolbox.drop.item_lot import COVENANT_BY_KEY, COVENANT_ITEMS
-from ds3_toolbox.drop.locate import find_ds3_data0_candidates
+from ds3_toolbox.drop.locate import find_ds3_data0_candidates, resolve_ds3_game_exe
 from ds3_toolbox.guide.catalog import ACHIEVEMENTS, COLLECTIBLES_BY_CATEGORY
 from ds3_toolbox.guide.tracker import AchievementStatus, CollectibleStatus, GuideReport
 
@@ -126,6 +127,12 @@ class ToolboxUISmokeTests(unittest.TestCase):
             app.switch_mode("mini")
             app.root.update_idletasks()
             self.assertEqual(app.mode, "mini")
+            _, work = get_monitor_bounds()
+            wl, wt, wr, _wb = work
+            hud_x = app.mini_hud.win.winfo_x()
+            hud_y = app.mini_hud.win.winfo_y()
+            self.assertGreaterEqual(hud_x, (wl + wr) // 2)
+            self.assertLessEqual(hud_y, wt + 48)
             app.switch_mode("drawer")
             app.root.update_idletasks()
             self.assertEqual(app.mode, "drawer")
@@ -273,7 +280,12 @@ class WebBridgeTests(unittest.TestCase):
         self.assertNotIn('id="btn-drop-generate"', html_overlay)
         self.assertIn('id="btn-drop-apply"', html_overlay)
         self.assertIn('id="ov-tab-todo" type="button" role="tab" aria-selected="true"', html_overlay)
+        self.assertIn('id="btn-launch-game"', html_overlay)
+        self.assertIn("启动游戏", html_overlay)
+        self.assertIn("hero-action-row", html_overlay)
         self.assertIn("全成就指引工具-黑暗之魂3", html_overlay)
+        self.assertIn("game", payload)
+        self.assertEqual(bool(payload["game"]["detected"]), resolve_ds3_game_exe() is not None)
         self.assertIn("https://maingamers.com", html_overlay)
         self.assertIn("制作：MainGamers", html_overlay)
         self.assertIn('id="set-lang-select"', html_overlay)
@@ -287,6 +299,8 @@ class WebBridgeTests(unittest.TestCase):
         self.assertIn('type="checkbox"', js_default)
         self.assertNotIn('type="radio" name="quick-drop-preset"', js_default)
         self.assertIn("state.dropSelectedCovenants = new Set(allKeys);", js_default)
+        self.assertIn('callApi("launch_game")', js_default)
+        self.assertIn("btn-launch-game", js_default)
         self.assertIn('id="drop-modal-select-all"', html_overlay)
         self.assertIn('id="drop-modal-select-none"', html_overlay)
 
@@ -353,6 +367,8 @@ class SaveBackupManagerTests(unittest.TestCase):
             self.assertEqual(snap.name, "三周目 · 刷暗月前")
             self.assertTrue(Path(snap.file_path).is_file())
             self.assertEqual(Path(snap.file_path).read_bytes(), original_bytes)
+            self.assertEqual(Path(snap.file_path).parent.name, snap.snapshot_id)
+            self.assertNotIn("三周目", Path(snap.file_path).parent.name)
             # Source save untouched
             self.assertEqual(fake_save.read_bytes(), original_bytes)
 
@@ -407,6 +423,61 @@ class SaveBackupManagerTests(unittest.TestCase):
             mgr = SaveBackupManager(state_root=root / "save_backups")
             snap = mgr.create_snapshot(fake_save, name="  ", ng_label="三周目")
             self.assertTrue(snap.name.startswith("三周目 · 备份 "))
+
+    def test_legacy_long_folder_is_renamed_to_snapshot_id(self) -> None:
+        from pathlib import Path
+        import json
+        import tempfile
+        from ds3_toolbox.save_backup import SaveBackupManager
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            backup_root = root / "save_backups"
+            backup_root.mkdir(parents=True, exist_ok=True)
+            fake_save = root / "DS30000.sl2"
+            original_bytes = b"BND4" + b"\x11\x22\x33\x44" * 16
+            fake_save.write_bytes(original_bytes)
+
+            legacy_folder = backup_root / "20261220_215436_三周目_刷暗月前_a1b2"
+            legacy_folder.mkdir()
+            legacy_file = legacy_folder / "DS30000.sl2"
+            legacy_file.write_bytes(original_bytes)
+            snapshot_id = "bk_legacy01"
+            (backup_root / "snapshots.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "snapshot_id": snapshot_id,
+                            "name": "三周目 · 刷暗月前",
+                            "file_path": str(legacy_file),
+                            "source_path": str(fake_save),
+                            "created_at": "2026-12-20 21:54",
+                            "size_bytes": len(original_bytes),
+                            "sha256": "",
+                            "character_name": "灰烬大人",
+                            "character_level": 128,
+                            "ng_label": "三周目",
+                            "unlocked_count": 27,
+                            "total_count": 43,
+                            "is_auto": False,
+                        }
+                    ],
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+
+            mgr = SaveBackupManager(state_root=backup_root)
+            snaps = mgr.list_snapshots()
+            self.assertEqual(len(snaps), 1)
+            self.assertEqual(snaps[0].name, "三周目 · 刷暗月前")
+            self.assertEqual(Path(snaps[0].file_path).parent.name, snapshot_id)
+            self.assertTrue(Path(snaps[0].file_path).is_file())
+            self.assertEqual(Path(snaps[0].file_path).read_bytes(), original_bytes)
+            self.assertFalse(legacy_folder.exists())
+            saved = json.loads((backup_root / "snapshots.json").read_text(encoding="utf-8"))
+            self.assertEqual(Path(saved[0]["file_path"]).parent.name, snapshot_id)
 
     def test_controller_apply_backup_overwrites_custom_save(self) -> None:
         from pathlib import Path
@@ -509,6 +580,50 @@ class GlobalHotkeySourceTests(unittest.TestCase):
         self.assertIn("activate_window(get_root_hwnd(self.root))", tk_src)
 
 
+class LaunchGameTests(unittest.TestCase):
+    def test_resolve_requires_local_exe_beside_data0(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            data0 = root / "Data0.bdt"
+            data0.write_bytes(b"fake")
+            with patch("ds3_toolbox.drop.locate.find_ds3_exe_candidates", return_value=[]):
+                self.assertIsNone(resolve_ds3_game_exe(data0))
+                self.assertIsNone(resolve_ds3_game_exe(root / "missing" / "Data0.bdt"))
+            exe = root / "DarkSoulsIII.exe"
+            exe.write_bytes(b"fake")
+            self.assertEqual(resolve_ds3_game_exe(data0), exe)
+
+    def test_launch_game_refuses_when_install_missing(self) -> None:
+        from unittest.mock import patch
+
+        from ds3_toolbox.ui.web_bridge import ToolboxController
+
+        controller = ToolboxController(initial_tab="overview")
+        with patch("ds3_toolbox.ui.web_bridge.launch_local_ds3", return_value=(False, None, "missing")):
+            with patch.object(controller, "_rescan_game_install"):
+                result = controller.launch_game()
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["message"])
+
+    def test_launch_game_starts_when_install_present(self) -> None:
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from ds3_toolbox.ui.web_bridge import ToolboxController
+
+        controller = ToolboxController(initial_tab="overview")
+        fake_exe = Path("C:/Games/DARK SOULS III/Game/DarkSoulsIII.exe")
+        with patch("ds3_toolbox.ui.web_bridge.launch_local_ds3", return_value=(True, fake_exe, "steam")):
+            with patch.object(controller, "_rescan_game_install"):
+                result = controller.launch_game()
+        self.assertTrue(result["ok"])
+        self.assertIn("game", result["state"])
+
+
 class AppVersionTests(unittest.TestCase):
     def test_app_version_is_semver_and_html_placeholders_match(self) -> None:
         from pathlib import Path
@@ -521,6 +636,19 @@ class AppVersionTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn(f'id="app-version">v{__version__}<', html)
         self.assertIn(f"版本 v{__version__}", html)
+
+    def test_packaged_exe_filename_includes_version(self) -> None:
+        from pathlib import Path
+
+        from ds3_toolbox import __version__, packaged_exe_filename, packaged_exe_stem
+
+        self.assertEqual(packaged_exe_stem(), f"DS3AchievementGuide-{__version__}")
+        self.assertEqual(packaged_exe_filename(), f"DS3AchievementGuide-{__version__}.exe")
+        spec = (
+            Path(__file__).resolve().parents[1] / "DS3AchievementToolbox.spec"
+        ).read_text(encoding="utf-8")
+        self.assertIn("packaged_exe_stem()", spec)
+        self.assertNotIn('name="DS3AchievementGuide"', spec)
 
 
 if __name__ == "__main__":

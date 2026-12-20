@@ -11,7 +11,6 @@ from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
-import re
 import shutil
 import uuid
 from typing import Dict, List, Optional
@@ -59,12 +58,6 @@ def _sha256_file(path: Path) -> str:
                 break
             h.update(chunk)
     return h.hexdigest()
-
-
-def _safe_slug(text: str) -> str:
-    cleaned = re.sub(r'[\\/:*?"<>|\s]+', "_", text.strip())
-    cleaned = cleaned.strip("._")
-    return cleaned[:32] or "snapshot"
 
 
 class SaveBackupManager:
@@ -127,6 +120,50 @@ class SaveBackupManager:
         self._save_config()
         return self._config
 
+    def _snapshot_folder(self, snapshot_id: str) -> Path:
+        return self.backup_dir / snapshot_id
+
+    def _path_inside_backup_dir(self, path: Path) -> bool:
+        try:
+            path.resolve().relative_to(self.backup_dir.resolve())
+            return True
+        except (OSError, ValueError):
+            return False
+
+    def _shorten_snapshot_folder(self, item: SaveSnapshot) -> bool:
+        """Rename legacy long folders to the snapshot id. Metadata stays in snapshots.json."""
+        src = Path(item.file_path)
+        if not src.is_file() or not self._path_inside_backup_dir(src):
+            return False
+        dest_folder = self._snapshot_folder(item.snapshot_id)
+        dest_file = dest_folder / src.name
+        try:
+            if src.resolve() == dest_file.resolve():
+                return False
+        except OSError:
+            return False
+        if dest_file.exists():
+            return False
+        try:
+            dest_folder.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src), str(dest_file))
+            parent = src.parent
+            try:
+                same_root = parent.resolve() == self.backup_dir.resolve()
+            except OSError:
+                same_root = False
+            if (
+                not same_root
+                and parent.is_dir()
+                and self._path_inside_backup_dir(parent)
+                and not any(parent.iterdir())
+            ):
+                parent.rmdir()
+            item.file_path = str(dest_file)
+            return True
+        except OSError:
+            return False
+
     def _load_snapshots(self) -> List[SaveSnapshot]:
         manifest = self._manifest_path()
         if not manifest.is_file():
@@ -159,9 +196,19 @@ class SaveBackupManager:
                         is_auto=bool(entry.get("is_auto", False)),
                     )
                 )
-            return items
         except (OSError, ValueError, TypeError):
             return []
+
+        changed = False
+        for item in items:
+            if self._shorten_snapshot_folder(item):
+                changed = True
+        if changed:
+            try:
+                self._save_snapshots(items)
+            except OSError:
+                pass
+        return items
 
     def _save_snapshots(self, items: List[SaveSnapshot]) -> None:
         self.backup_dir.mkdir(parents=True, exist_ok=True)
@@ -197,7 +244,6 @@ class SaveBackupManager:
 
         self.backup_dir.mkdir(parents=True, exist_ok=True)
         now = datetime.now()
-        stamp_file = now.strftime("%Y%m%d_%H%M%S")
         stamp_display = now.strftime("%Y-%m-%d %H:%M")
 
         clean_name = name.strip()
@@ -209,7 +255,7 @@ class SaveBackupManager:
                 clean_name = t("save.manual_name", prefix=prefix, stamp=now.strftime("%m-%d %H:%M"))
 
         snap_id = f"bk_{uuid.uuid4().hex[:10]}"
-        dest_folder = self.backup_dir / f"{stamp_file}_{_safe_slug(clean_name)}_{snap_id[-4:]}"
+        dest_folder = self._snapshot_folder(snap_id)
         dest_folder.mkdir(parents=True, exist_ok=True)
         dest_file = dest_folder / src.name
 

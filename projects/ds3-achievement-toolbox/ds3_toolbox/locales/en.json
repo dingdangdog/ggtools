@@ -26,6 +26,9 @@
   "title.close": "Close",
   "hero.subtitle": "All achievements · guides and helpers in one place",
   "hero.subtitle_char": "All achievements · guides and helpers  ·  {name} Lv{level} ({ng})",
+  "ov.launch_game": "Launch Game",
+  "ov.launch_game_tip": "Launch the local Dark Souls III install",
+  "ov.launch_game_missing": "No local game install detected",
   "ov.completion": "Achievement progress",
   "ov.done": "Completed",
   "ov.todo": "Remaining",
@@ -771,5 +774,8 @@
   "about.site_body": "This tool is made by MainGamers. Downloads, updates, and discussion will be posted on the MainGamers forum.",
   "api.website_opened": "Opened the MainGamers website",
   "api.website_fail": "Could not open the website: {error}",
+  "api.game_not_found": "Dark Souls III was not found on this PC.",
+  "api.game_launch_fail": "Could not launch the game: {error}",
+  "api.game_launched": "Launching Dark Souls III…",
   "tk.char_btn": "{name} · Lv{level} · {ng} ▾"
 }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title data-i18n="app.title">全成就指引工具-黑暗之魂3</title>
-  <link rel="stylesheet" href="styles.css?v=dropnote1" />
+  <link rel="stylesheet" href="styles.css?v=launch1" />
 </head>
 <body>
   <div class="app-frame">
@@ -98,41 +98,50 @@
                 <p class="hero-subtitle" id="hero-subtitle" data-i18n="hero.subtitle">全成就 · 一站式指南与辅助工具</p>
               </div>
 
-              <!-- Achievement Completion Summary Card -->
-              <div class="completion-card">
-                <div class="completion-left">
-                  <div class="trophy-wrap">
-                    <img src="assets/icon_trophy.png" alt="奖杯" class="trophy-img" data-i18n-alt="ov.alt_trophy" />
-                  </div>
-                  <div class="completion-metrics">
-                    <div class="completion-label" data-i18n="ov.completion">成就完成度</div>
-                    <div class="completion-number-row">
-                      <span class="completion-pct" id="ov-pct">0.0%</span>
-                      <span class="completion-fraction" id="ov-fraction">(0 / 43)</span>
+              <!-- Achievement Completion Summary Card + Launch Game -->
+              <div class="hero-action-row">
+                <div class="completion-card">
+                  <div class="completion-left">
+                    <div class="trophy-wrap">
+                      <img src="assets/icon_trophy.png" alt="奖杯" class="trophy-img" data-i18n-alt="ov.alt_trophy" />
                     </div>
-                    <div class="gold-progress-track">
-                      <div class="gold-progress-fill" id="ov-progress-fill" style="width: 0%;"></div>
+                    <div class="completion-metrics">
+                      <div class="completion-label" data-i18n="ov.completion">成就完成度</div>
+                      <div class="completion-number-row">
+                        <span class="completion-pct" id="ov-pct">0.0%</span>
+                        <span class="completion-fraction" id="ov-fraction">(0 / 43)</span>
+                      </div>
+                      <div class="gold-progress-track">
+                        <div class="gold-progress-fill" id="ov-progress-fill" style="width: 0%;"></div>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div class="completion-divider"></div>
+                  <div class="completion-divider"></div>
 
-                <div class="completion-stat clickable" id="stat-done-btn" title="切换到已完成成就列表" data-i18n-title="ov.stat_done_tip">
-                  <div class="stat-circle stat-circle-done">
-                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <div class="completion-stat clickable" id="stat-done-btn" title="切换到已完成成就列表" data-i18n-title="ov.stat_done_tip">
+                    <div class="stat-circle stat-circle-done">
+                      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <div class="stat-caption" data-i18n="ov.done">已完成</div>
+                    <div class="stat-value" id="ov-done-count">0 项</div>
                   </div>
-                  <div class="stat-caption" data-i18n="ov.done">已完成</div>
-                  <div class="stat-value" id="ov-done-count">0 项</div>
+
+                  <div class="completion-stat clickable" id="stat-todo-btn" title="切换到未完成成就列表" data-i18n-title="ov.stat_todo_tip">
+                    <div class="stat-circle stat-circle-todo">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>
+                    </div>
+                    <div class="stat-caption" data-i18n="ov.todo">未完成</div>
+                    <div class="stat-value" id="ov-todo-count">43 项</div>
+                  </div>
                 </div>
 
-                <div class="completion-stat clickable" id="stat-todo-btn" title="切换到未完成成就列表" data-i18n-title="ov.stat_todo_tip">
-                  <div class="stat-circle stat-circle-todo">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>
-                  </div>
-                  <div class="stat-caption" data-i18n="ov.todo">未完成</div>
-                  <div class="stat-value" id="ov-todo-count">43 项</div>
-                </div>
+                <button class="launch-game-btn" id="btn-launch-game" type="button" disabled title="未检测到本机游戏，无法启动" data-i18n-title="ov.launch_game_missing">
+                  <span class="launch-game-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8.4 5.2a1 1 0 0 1 1.52-.86l10.1 6.3a1 1 0 0 1 0 1.72l-10.1 6.3A1 1 0 0 1 8.4 17.8V5.2z"/></svg>
+                  </span>
+                  <span class="launch-game-label" data-i18n="ov.launch_game">启动游戏</span>
+                </button>
               </div>
             </div>
           </div>
@@ -818,7 +827,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="i18n.js?v=i18n1"></script>
-  <script src="app.js?v=i18n1"></script>
+  <script src="i18n.js?v=launch1"></script>
+  <script src="app.js?v=launch1"></script>
 </body>
 </html>

@@ -26,7 +26,14 @@ if not "%RC%"=="0" (
     exit /b %RC%
 )
 echo.
-echo Build succeeded: dist\DS3AchievementGuide.exe
-echo 打包成功：dist\DS3AchievementGuide.exe
+set "APP_VERSION="
+for /f "tokens=3" %%A in ('findstr /C:"__version__" "%~dp0ds3_toolbox\__init__.py"') do set "APP_VERSION=%%~A"
+if defined APP_VERSION (
+    echo Build succeeded: dist\DS3AchievementGuide-%APP_VERSION%.exe
+    echo 打包成功：dist\DS3AchievementGuide-%APP_VERSION%.exe
+) else (
+    echo Build succeeded. See dist\ for the versioned exe.
+    echo 打包成功。请到 dist\ 查看带版本号的 exe。
+)
 pause
 endlocal

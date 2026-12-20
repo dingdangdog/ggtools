@@ -8,6 +8,7 @@ import tkinter as tk
 from typing import Callable, Dict, List, Optional, Tuple
 
 from .. import __version__
+from ..drop.locate import launch_local_ds3, resolve_ds3_game_exe
 from ..guide.localize import ng_short, report_ng_label
 from ..guide.tracker import AchievementStatus, GuideReport, build_report
 from ..i18n import current_preference, ensure_initialized, set_preference, t
@@ -365,6 +366,8 @@ class ToolboxApp:
             on_open_overlay=lambda: self.switch_tab("overlay"),
             on_switch_mini=lambda: self.switch_mode("mini"),
             on_refresh=lambda: self.refresh(user_initiated=True),
+            on_launch_game=self._launch_game,
+            game_detected=lambda: resolve_ds3_game_exe() is not None,
         )
         self.guide_view = GuideView(
             self.view_host,
@@ -771,6 +774,14 @@ class ToolboxApp:
             self._toast(t("tk.rescanned"), OK)
         else:
             self._restore_status_line()
+
+    def _launch_game(self) -> None:
+        ok, _exe, reason = launch_local_ds3()
+        if not ok:
+            message = t("api.game_not_found") if reason == "missing" else t("api.game_launch_fail", error=reason)
+            self._toast(message, MISS)
+            return
+        self._toast(t("api.game_launched"), OK)
 
     # ── Global Hotkeys & File Watcher ───────────────────────────────────────
     def _poll(self) -> None:

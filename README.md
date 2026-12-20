@@ -18,7 +18,7 @@
 
 ```powershell
 cd projects\ds3-achievement-toolbox
-.\dist\DS3AchievementGuide.exe
+.\dist\DS3AchievementGuide-0.0.1.exe
 ```
 
 也可以双击 `start_toolbox.bat`。若还没有 exe，先打包。改完源码后不要用这个脚本看最新界面，它启动的是上次打包进 exe 的页面。
@@ -55,7 +55,7 @@ cd projects\ds3-achievement-toolbox
 .\build_desktop.bat
 ```
 
-也可以在资源管理器中双击 `build_desktop.bat`。产物在 `projects\ds3-achievement-toolbox\dist\DS3AchievementGuide.exe`。`dist/` 默认不入库，请用资源管理器打开该目录查看。最终用户无需安装 Python。
+也可以在资源管理器中双击 `build_desktop.bat`。产物在 `projects\ds3-achievement-toolbox\dist\DS3AchievementGuide-0.0.1.exe`，文件名中的版本号与 `__version__` 一致。`dist/` 默认不入库，请用资源管理器打开该目录查看。最终用户无需安装 Python。
 
 ## 给 AI 的说明
 
