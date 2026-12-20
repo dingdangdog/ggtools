@@ -1,6 +1,6 @@
 # 全成就指引工具-黑暗之魂3
 
-Windows 桌面工具：只读检测成就与收集缺口，提供剧情装备全收集、游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3AchievementGuide-0.0.1.exe`，无需安装 Python。
+Windows 桌面工具：只读检测成就与收集缺口，提供剧情装备全收集、重要物收集、游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3AchievementGuide-0.0.1.exe`，无需安装 Python。
 
 界面操作见 [`docs/20261220_130340_全成就工具箱使用说明.md`](../../docs/20261220_130340_全成就工具箱使用说明.md)。下文列出开发、测试、打包和命令行用法。
 
@@ -83,8 +83,9 @@ python ds3_achievement_toolbox.py
 # 直接进入右上角迷你穿透 HUD
 python ds3_achievement_toolbox.py --mini
 
-# 启动后打开指定页：overview / guide / drop / overlay / save / toolbox
+# 启动后打开指定页：overview / guide / gear / keys / drop / overlay / save / toolbox
 python ds3_achievement_toolbox.py --tab guide
+python ds3_achievement_toolbox.py --tab keys
 python ds3_achievement_toolbox.py --tab toolbox
 python ds3_achievement_toolbox.py --tab drop
 python ds3_achievement_toolbox.py --tab overlay

@@ -43,9 +43,22 @@ elif GEAR_ICON_DIR.is_dir():
             missing_icons.append(str(icon_path))
 else:
     missing_icons.append(str(GEAR_ICON_DIR))
+KEY_CATALOG = ROOT / "ds3_toolbox" / "data" / "key_catalog.json"
+KEY_ICON_DIR = WEB_ASSETS / "keys"
+if not KEY_CATALOG.is_file():
+    missing_icons.append(str(KEY_CATALOG))
+elif KEY_ICON_DIR.is_dir():
+    import json as _json
+    key_items = _json.loads(KEY_CATALOG.read_text(encoding="utf-8")).get("items", [])
+    for row in key_items:
+        icon_path = KEY_ICON_DIR / f"{row['category']}_{row['item_id']}.png"
+        if not icon_path.is_file():
+            missing_icons.append(str(icon_path))
+else:
+    missing_icons.append(str(KEY_ICON_DIR))
 if missing_icons:
     raise SystemExit(
-        "打包前必须先把成就图标、誓约物图标和剧情装备图标写入内置资源。"
+        "打包前必须先把成就图标、誓约物图标、剧情装备图标和重要道具图标写入内置资源。"
         "请运行 python prepare_icons.py。缺少：\n- " + "\n- ".join(missing_icons[:20])
     )
 

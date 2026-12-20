@@ -1,49 +1,51 @@
+"""Build a read-only important-item collection report from the current save."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Dict, List, Optional
 
 from ..guide.flags import find_flag_blob, read_event_flag
-from ..guide.i18n import t
-from ..guide.inventory import read_character_slot
-from ..guide.save import find_inventory_offset, list_occupied_slots
-from .catalog import KeyItem, all_key_items
-from .inventory import flask_upgrade_level, scan_owned_goods
+from ..guide.save import CharacterSlot, SaveFile, find_save_files, load_save
+from ..i18n import t
+from .catalog import CATEGORY_ORDER, KeyItem, all_key_items, catalog_counts
+from .icons import key_icon_src
+from .inventory import collect_owned_key_goods
 
 
 @dataclass
 class KeyItemStatus:
     item: KeyItem
-    owned: bool
-    quantity: int = 0
+    owned: Optional[bool]
+    icon: str
     collected: int = 0
     total: int = 1
-    source: str = ""
+    quantity: int = 0
 
 
 @dataclass
 class KeyItemReport:
-    ok: bool
-    message: str
-    character: str = ""
-    level: int = 0
-    playthrough: int = 1
+    save_path: Optional[Path]
+    character: Optional[CharacterSlot]
+    characters: List[CharacterSlot]
+    items: List[KeyItemStatus] = field(default_factory=list)
     owned_count: int = 0
     total_count: int = 0
-    statuses: List[KeyItemStatus] = field(default_factory=list)
-    by_category: Dict[str, Dict[str, int]] = field(default_factory=dict)
+    category_owned: Dict[str, int] = field(default_factory=dict)
+    category_total: Dict[str, int] = field(default_factory=dict)
+    scan_ok: bool = False
 
 
 def _flag_hits(plain: bytes, flags: tuple, blob: Optional[int]) -> int:
     hits = 0
     for flag_id in flags:
-        value = read_event_flag(plain, flag_id, blob)
-        if value:
+        if read_event_flag(plain, flag_id, blob):
             hits += 1
     return hits
 
 
-def _status_for(item: KeyItem, owned_goods: Dict[int, int], plain: bytes, blob: Optional[int]) -> KeyItemStatus:
+def _status_for(item: KeyItem, owned_goods: Dict[int, int], plain: bytes, blob: Optional[int], flask_level: int) -> KeyItemStatus:
     held = 0
     for goods_id in item.all_ids:
         held = max(held, owned_goods.get(goods_id, 0))
@@ -52,51 +54,106 @@ def _status_for(item: KeyItem, owned_goods: Dict[int, int], plain: bytes, blob: 
     if total > 1:
         collected = max(held, flag_count)
         if item.item_id == 2141:
-            collected = max(collected, flask_upgrade_level(owned_goods))
+            collected = max(collected, flask_level)
         collected = min(collected, total)
-        owned = collected >= total or held > 0 and flag_count == 0 and collected > 0 and collected >= total
-        owned = collected >= total
-        source = "flags" if flag_count else ("inventory" if held else "flask")
-        return KeyItemStatus(item=item, owned=owned, quantity=held, collected=collected, total=total, source=source)
+        return KeyItemStatus(
+            item=item,
+            owned=collected >= total,
+            icon=key_icon_src(item),
+            collected=collected,
+            total=total,
+            quantity=held,
+        )
     owned = held > 0 or flag_count > 0
-    source = "inventory" if held > 0 else ("flags" if flag_count else "")
-    return KeyItemStatus(item=item, owned=owned, quantity=held, collected=1 if owned else 0, total=1, source=source)
-
-
-def build_key_report(save_path, slot: Optional[int] = None) -> KeyItemReport:
-    from pathlib import Path
-
-    path = Path(save_path)
-    slots = list_occupied_slots(path)
-    if not slots:
-        return KeyItemReport(ok=False, message=t("error.no_slot"))
-    chosen = slot if slot in slots else slots[0]
-    try:
-        info = read_character_slot(path, chosen)
-        plain = info.plain
-    except Exception as exc:
-        return KeyItemReport(ok=False, message=str(exc))
-    if find_inventory_offset(plain) is None:
-        return KeyItemReport(ok=False, message=t("gear.inventory_missing"), character=info.name, level=info.level, playthrough=info.playthrough)
-    owned_goods = scan_owned_goods(plain)
-    blob = find_flag_blob(plain)
-    statuses = [_status_for(item, owned_goods, plain, blob) for item in all_key_items()]
-    by_category: Dict[str, Dict[str, int]] = {}
-    owned_count = 0
-    for status in statuses:
-        bucket = by_category.setdefault(status.item.category, {"owned": 0, "total": 0})
-        bucket["total"] += 1
-        if status.owned:
-            bucket["owned"] += 1
-            owned_count += 1
-    return KeyItemReport(
-        ok=True,
-        message="",
-        character=info.name,
-        level=info.level,
-        playthrough=info.playthrough,
-        owned_count=owned_count,
-        total_count=len(statuses),
-        statuses=statuses,
-        by_category=by_category,
+    return KeyItemStatus(
+        item=item,
+        owned=owned,
+        icon=key_icon_src(item),
+        collected=1 if owned else 0,
+        total=1,
+        quantity=held,
     )
+
+
+def build_key_report(
+    save_path: Optional[Path] = None,
+    slot_index: Optional[int] = None,
+) -> KeyItemReport:
+    catalog = all_key_items()
+    counts = catalog_counts()
+    path = save_path
+    if path is None:
+        found = find_save_files()
+        path = found[0] if found else None
+
+    save: Optional[SaveFile] = None
+    if path and path.is_file():
+        try:
+            save = load_save(path)
+        except Exception:
+            save = None
+
+    characters = save.occupied_slots if save else []
+    character = None
+    if characters:
+        if slot_index is not None:
+            character = next((c for c in characters if c.index == slot_index), characters[0])
+        else:
+            character = characters[0]
+
+    scanned = collect_owned_key_goods(character.raw) if character and character.raw else None
+    scan_ok = scanned is not None
+    owned_goods, flask_level = scanned if scanned else ({}, 0)
+    blob = find_flag_blob(character.raw) if scan_ok and character and character.raw else None
+
+    statuses: List[KeyItemStatus] = []
+    owned_count = 0
+    category_owned = {key: 0 for key in CATEGORY_ORDER}
+    category_total = {key: int(counts.get(key, 0)) for key in CATEGORY_ORDER}
+    for item in catalog:
+        if not scan_ok:
+            status = KeyItemStatus(item=item, owned=None, icon=key_icon_src(item), total=max(item.total, 1))
+        else:
+            status = _status_for(item, owned_goods, character.raw, blob, flask_level)
+        if status.owned:
+            owned_count += 1
+            category_owned[item.category] = category_owned.get(item.category, 0) + 1
+        statuses.append(status)
+
+    return KeyItemReport(
+        save_path=path,
+        character=character,
+        characters=characters,
+        items=statuses,
+        owned_count=owned_count,
+        total_count=len(catalog),
+        category_owned=category_owned,
+        category_total=category_total,
+        scan_ok=scan_ok,
+    )
+
+
+def format_key_report_text(report: KeyItemReport, *, only_missing: bool = True) -> str:
+    lines = [t("keys.cli_title"), ""]
+    if report.character:
+        lines.append(
+            t(
+                "keys.cli_char",
+                name=report.character.name,
+                level=report.character.level,
+                owned=report.owned_count,
+                total=report.total_count,
+            )
+        )
+    else:
+        lines.append(t("cli.no_char"))
+    lines.append("")
+    for status in report.items:
+        if only_missing and status.owned:
+            continue
+        mark = t("keys.owned") if status.owned else t("keys.missing")
+        progress = ""
+        if status.total > 1:
+            progress = f" {status.collected}/{status.total}"
+        lines.append(f"[{mark}] {status.item.name()}{progress} — {status.item.how()}")
+    return "\n".join(lines) + "\n"

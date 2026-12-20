@@ -7,8 +7,7 @@
 
   const state = {
     data: null,
-    activeNav: "overview",          // overview | toolbox | guide | gear | settings | about
-    activeToolTab: "hub",           // hub | drop | overlay | save
+    activeNav: "overview",          // overview | guide | gear | keys | drop | save | overlay | settings | about
 
     // Overview state
     ovTab: "todo",                  // done | todo
@@ -33,6 +32,11 @@
     gearTag: "all",
     gearSearch: "",
     gearSelectedId: null,
+
+    keysFilter: "missing",
+    keysCategory: "all",
+    keysSearch: "",
+    keysSelectedId: null,
 
     // Drop studio state
     dropMode: "covenant",           // covenant | all | all-fair
@@ -104,7 +108,7 @@
 
   /* ── Navigation ── */
   function switchNav(nav, opts = {}) {
-    const valid = new Set(["overview", "toolbox", "guide", "gear", "settings", "about"]);
+    const valid = new Set(["overview", "guide", "gear", "keys", "drop", "save", "overlay", "settings", "about"]);
     if (!valid.has(nav)) nav = "overview";
     state.activeNav = nav;
 
@@ -118,13 +122,10 @@
       sec.classList.toggle("active", sec.id === `page-${nav}`);
     });
 
-    if (nav === "toolbox") {
-      switchToolTab(opts.toolTab || "hub");
-    }
     if (nav === "guide" && opts.achId) {
       jumpGuideToAchievement(opts.achId);
     }
-    if (nav === "toolbox" && (state.activeToolTab === "hub" || state.activeToolTab === "overlay")) {
+    if (nav === "overlay") {
       callApi("refresh_overlay_status").then((res) => {
         if (res) applyState(res);
       });
@@ -135,21 +136,6 @@
 
     const stage = $("main-stage");
     if (stage) stage.scrollTop = 0;
-  }
-
-  function switchToolTab(toolTab) {
-    const valid = new Set(["hub", "drop", "overlay", "save"]);
-    state.activeToolTab = valid.has(toolTab) ? toolTab : "hub";
-    $("tool-panel-hub").classList.toggle("active", state.activeToolTab === "hub");
-    $("tool-panel-drop").classList.toggle("active", state.activeToolTab === "drop");
-    $("tool-panel-overlay").classList.toggle("active", state.activeToolTab === "overlay");
-    $("tool-panel-save").classList.toggle("active", state.activeToolTab === "save");
-
-    if (state.activeToolTab === "overlay" || state.activeToolTab === "hub") {
-      callApi("refresh_overlay_status").then((res) => {
-        if (res) applyState(res);
-      });
-    }
   }
 
   /* ── Apply State From Python ── */
@@ -192,11 +178,11 @@
     renderTitlebarStatus();
     renderCharacterPicker();
     renderOverview();
-    renderToolboxHub();
     renderDropStudio();
     renderOverlayPanel();
     renderGuidePage();
     renderGearPage();
+    renderKeysPage();
     renderSaveManager();
     renderSettingsPrefs();
   }
@@ -534,7 +520,7 @@
       state.dropCovenantsInitialized = true;
     }
     state.dropMode = "covenant";
-    switchNav("toolbox", { toolTab: "drop" });
+    switchNav("drop");
     renderDropStudio();
     showToast(t("toast.drop_checked"), "ok");
   }
@@ -627,35 +613,7 @@
     return;
   }
 
-  /* ── Page 2: Toolbox Hub ── */
-  function renderToolboxHub() {
-    const d = state.data;
-    if (!d) return;
-    const ov = d.overlay || {};
-    const snaps = (d.save_backup && d.save_backup.snapshots) || [];
-    const gameDot = $("tbx-game-dot");
-    const gameStatus = $("tbx-game-status");
-    const modeStatus = $("tbx-mode-status");
-    if (!gameDot || !gameStatus || !modeStatus) return;
-
-    if (ov.game_running) {
-      gameDot.className = "status-dot";
-      gameStatus.textContent = t("tbx.game_running");
-    } else {
-      gameDot.className = "status-dot offline";
-      gameStatus.textContent = t("tbx.game_closed");
-    }
-    modeStatus.textContent = ov.status_short ? t("tbx.mode_prefix", { mode: ov.status_short }) : t("tbx.mode_detecting");
-    $("tbx-overlay-badge").textContent = ov.status === "windowed" || ov.status === "borderless" ? t("tbx.overlay_ready") : t("tbx.need_windowed");
-    $("tbx-save-badge").textContent = t("tbx.backup_count", { n: snaps.length });
-    if (d.drop && d.drop.data0_path) {
-      $("tbx-drop-meta").textContent = t("tbx.drop_found");
-    } else {
-      $("tbx-drop-meta").textContent = t("tbx.drop_copy");
-    }
-  }
-
-  /* ── Page 2B: Overlay Panel ── */
+  /* ── Overlay Panel ── */
   function renderOverlayPanel() {
     const d = state.data;
     if (!d || !d.overlay) return;
@@ -925,6 +883,95 @@
         <div class="collectible-how">${escapeHtml(selected.how)}</div>
       </div>
       <p class="muted-text">${escapeHtml(t("gear.detect_note"))}</p>
+    `;
+  }
+
+  function keyItems() {
+    const d = state.data || {};
+    return Array.isArray(d.keys && d.keys.items) ? d.keys.items : [];
+  }
+
+  function keyStatusText(item) {
+    const base = item.owned ? t("keys.owned") : t("keys.missing");
+    if ((item.total || 1) > 1) return `${base} ${item.collected || 0}/${item.total}`;
+    return base;
+  }
+
+  function filteredKeyItems() {
+    const q = state.keysSearch.trim().toLowerCase();
+    return keyItems().filter((item) => {
+      if (state.keysFilter === "missing" && item.owned) return false;
+      if (state.keysFilter === "owned" && !item.owned) return false;
+      if (state.keysCategory !== "all" && item.category !== state.keysCategory) return false;
+      if (!q) return true;
+      return [item.name, item.name_en, item.how, item.category_label].some((v) => String(v || "").toLowerCase().includes(q));
+    });
+  }
+
+  function renderKeysPage() {
+    const pane = $("keys-list-pane");
+    const detail = $("keys-detail-pane");
+    const summary = $("keys-summary");
+    if (!pane || !detail) return;
+    const keys = (state.data && state.data.keys) || {};
+    if (summary) {
+      summary.textContent = t("keys.summary", {
+        owned: keys.owned_count || 0,
+        total: keys.total_count || 0,
+        missing: Math.max(0, (keys.total_count || 0) - (keys.owned_count || 0)),
+      });
+    }
+    document.querySelectorAll("#keys-status-pills .filter-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.filter === state.keysFilter);
+    });
+    document.querySelectorAll("#keys-category-pills .filter-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.filter === state.keysCategory);
+    });
+    const items = filteredKeyItems();
+    if (!items.some((item) => item.item_id === state.keysSelectedId)) {
+      state.keysSelectedId = items.length ? items[0].item_id : null;
+    }
+    if (!items.length) {
+      pane.innerHTML = `<div class="empty-state">${escapeHtml(t("keys.empty"))}</div>`;
+      detail.innerHTML = `<div class="empty-state">${escapeHtml(keys.scan_ok ? t("keys.empty") : t("keys.need_save"))}</div>`;
+      return;
+    }
+    pane.innerHTML = items.map((item) => {
+      const active = item.item_id === state.keysSelectedId;
+      const status = keyStatusText(item);
+      return `<div class="guide-list-item${active ? " active" : ""}" data-keys-id="${item.item_id}">
+        <img class="guide-list-icon" src="${escapeHtml(item.icon)}" alt="" />
+        <div class="guide-list-meta">
+          <div class="guide-list-name">${escapeHtml(item.name)}</div>
+          <div class="guide-list-sub">${escapeHtml(item.category_label)} · <span class="${item.owned ? "gear-status-owned" : "gear-status-missing"}">${escapeHtml(status)}</span></div>
+        </div>
+      </div>`;
+    }).join("");
+    pane.querySelectorAll("[data-keys-id]").forEach((row) => {
+      row.addEventListener("click", () => {
+        state.keysSelectedId = Number(row.dataset.keysId);
+        renderKeysPage();
+      });
+    });
+    const selected = items.find((item) => item.item_id === state.keysSelectedId) || items[0];
+    const status = keyStatusText(selected);
+    detail.innerHTML = `
+      <div class="detail-header">
+        <div class="detail-header-left">
+          <img class="gear-detail-icon" src="${escapeHtml(selected.icon)}" alt="" />
+          <div>
+            <h3>${escapeHtml(selected.name)}</h3>
+            <div class="muted-text">${escapeHtml(selected.name_en)} · ${escapeHtml(selected.category_label)}</div>
+            <div class="gear-status-line">
+              <span class="${selected.owned ? "gear-status-owned" : "gear-status-missing"}">${escapeHtml(status)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="collectible-card${selected.owned ? " owned" : ""}">
+        <div class="collectible-how">${escapeHtml(selected.how)}</div>
+      </div>
+      <p class="muted-text">${escapeHtml(t("keys.detect_note"))}</p>
     `;
   }
 
@@ -1289,7 +1336,7 @@
       callApi("window_toggle_maximize");
     });
 
-    $("btn-goto-save-mgr").addEventListener("click", () => switchNav("toolbox", { toolTab: "save" }));
+    $("btn-goto-save-mgr").addEventListener("click", () => switchNav("save"));
     $("btn-refresh").addEventListener("click", async () => {
       const res = await callApi("refresh", true);
       if (res) {
@@ -1352,10 +1399,9 @@
       const preview = resolvePreviewAchievement();
       switchNav("guide", { achId: preview ? preview.ach_id : null });
     });
-    $("ov-tools-more").addEventListener("click", () => switchNav("toolbox"));
     $("quick-open-drop-modal").addEventListener("click", openDropQuickModal);
-    $("quick-open-save-mgr").addEventListener("click", () => switchNav("toolbox", { toolTab: "save" }));
-    $("quick-open-overlay").addEventListener("click", () => switchNav("toolbox", { toolTab: "overlay" }));
+    $("quick-open-save-mgr").addEventListener("click", () => switchNav("save"));
+    $("quick-open-overlay").addEventListener("click", () => switchNav("overlay"));
 
     // Quick drop modal events
     $("btn-close-drop-modal").addEventListener("click", closeDropQuickModal);
@@ -1378,7 +1424,7 @@
       if (keys.length) {
         openDropWithCovenants(keys);
       } else {
-        switchNav("toolbox", { toolTab: "drop" });
+        switchNav("drop");
         renderDropStudio();
       }
     });
@@ -1404,13 +1450,6 @@
         }
         renderOverview();
       }
-    });
-
-    document.querySelectorAll("[data-open-tool]").forEach((btn) => {
-      btn.addEventListener("click", () => switchNav("toolbox", { toolTab: btn.dataset.openTool }));
-    });
-    document.querySelectorAll("[data-back-hub]").forEach((btn) => {
-      btn.addEventListener("click", () => switchNav("toolbox", { toolTab: "hub" }));
     });
 
     // Drop studio segmented quantity & mode controls
@@ -1690,6 +1729,33 @@
         renderGearPage();
       });
     }
+    document.querySelectorAll("#keys-status-pills .filter-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.keysFilter = btn.dataset.filter;
+        renderKeysPage();
+      });
+    });
+    document.querySelectorAll("#keys-category-pills .filter-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.keysCategory = btn.dataset.filter;
+        renderKeysPage();
+      });
+    });
+    const keysSearch = $("keys-search");
+    const keysSearchClear = $("keys-search-clear");
+    if (keysSearch && keysSearchClear) {
+      keysSearch.addEventListener("input", () => {
+        state.keysSearch = keysSearch.value;
+        keysSearchClear.classList.toggle("hidden", !state.keysSearch);
+        renderKeysPage();
+      });
+      keysSearchClear.addEventListener("click", () => {
+        keysSearch.value = "";
+        state.keysSearch = "";
+        keysSearchClear.classList.add("hidden");
+        renderKeysPage();
+      });
+    }
 
     // Global keyboard shortcuts
     window.addEventListener("keydown", async (e) => {
@@ -1736,12 +1802,13 @@
     showToast(msg, kind || "info");
   };
   window.__DS3_OPEN_TAB__ = function (tab) {
-    if (tab === "drop") switchNav("toolbox", { toolTab: "drop" });
-    else if (tab === "overlay") switchNav("toolbox", { toolTab: "overlay" });
-    else if (tab === "save") switchNav("toolbox", { toolTab: "save" });
-    else if (tab === "toolbox") switchNav("toolbox");
+    if (tab === "drop") switchNav("drop");
+    else if (tab === "overlay") switchNav("overlay");
+    else if (tab === "save") switchNav("save");
+    else if (tab === "toolbox") switchNav("overview");
     else if (tab === "guide") switchNav("guide");
     else if (tab === "gear") switchNav("gear");
+    else if (tab === "keys") switchNav("keys");
     else if (tab === "settings") switchNav("settings");
     else if (tab === "about") switchNav("about");
     else switchNav("overview");

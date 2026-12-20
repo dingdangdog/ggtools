@@ -145,6 +145,7 @@ class Win32HelperTests(unittest.TestCase):
 class GuideCliModeTests(unittest.TestCase):
     def test_dump_and_help_use_cli_stdio(self) -> None:
         self.assertTrue(_wants_cli(["--dump"]))
+        self.assertTrue(_wants_cli(["--dump-keys"]))
         self.assertTrue(_wants_cli(["--help"]))
         self.assertTrue(_wants_cli(["--save", "DS30000.sl2"]))
         self.assertFalse(_wants_cli([]))

@@ -23,7 +23,7 @@ gamemods/
 
 | 目录 | 作用 | 入口 |
 | --- | --- | --- |
-| `projects/ds3-achievement-toolbox` | **全成就指引工具-黑暗之魂3**：总览仪表盘、只读成就指引、剧情装备全收集、迷你穿透 HUD、全屏适配、本地存档备份与应用、离线掉落率助手 | 开发看最新界面用 `start_dev.bat`；已打包程序用 `dist/DS3AchievementGuide-<版本号>.exe` / `start_toolbox.bat` |
+| `projects/ds3-achievement-toolbox` | **全成就指引工具-黑暗之魂3**：总览仪表盘、只读成就指引、剧情装备全收集、重要物收集、迷你穿透 HUD、全屏适配、本地存档备份与应用、离线掉落率助手 | 开发看最新界面用 `start_dev.bat`；已打包程序用 `dist/DS3AchievementGuide-<版本号>.exe` / `start_toolbox.bat` |
 
 ## 通用约束
 

@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import struct
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
-from ..guide.save import find_inventory_offset, parse_inventory_entry
+from ..gear.inventory import inventory_scan_range
 
 GOODS_CATEGORY = 0x40000000
-KEY_HANDLE_MASK = 0xF0000000
 KEY_HANDLE_GOODS = 0xB0000000
-MAX_INVENTORY = 1920
+INVENTORY_SLOTS = 1920
 MAX_KEY_ITEMS = 256
 
 
@@ -20,45 +19,36 @@ def goods_id_from_item(item_id: int) -> Optional[int]:
     return None
 
 
-def scan_held_goods(plain: bytes) -> Dict[int, int]:
+def scan_held_goods(plain: bytes) -> Optional[Dict[int, int]]:
+    span = inventory_scan_range(plain)
+    if span is None:
+        return None
+    start, end = span
     owned: Dict[int, int] = {}
-    offset = find_inventory_offset(plain)
-    if offset is None:
-        return owned
-    for index in range(MAX_INVENTORY):
-        pos = offset + index * 16
-        if pos + 16 > len(plain):
-            break
-        handle, item_id, qty, _display = parse_inventory_entry(plain, pos)
+    pos = start
+    while pos + 16 <= end:
+        handle, item_id, qty, _order = struct.unpack_from("<IIiI", plain, pos)
+        pos += 16
         if handle == 0 and item_id == 0:
             continue
         goods_id = goods_id_from_item(item_id)
-        if goods_id is None:
+        if goods_id is None or qty <= 0:
             continue
-        owned[goods_id] = owned.get(goods_id, 0) + max(qty, 1)
+        owned[goods_id] = owned.get(goods_id, 0) + qty
     return owned
 
 
 def find_key_item_list_offset(plain: bytes) -> Optional[int]:
-    inv = find_inventory_offset(plain)
-    if inv is None:
+    span = inventory_scan_range(plain)
+    if span is None:
         return None
-    for extra in (4, 0, 8):
-        start = inv + MAX_INVENTORY * 16 + extra
-        if start + 8 > len(plain):
-            continue
-        count = struct.unpack_from("<I", plain, start)[0]
-        if 0 <= count <= MAX_KEY_ITEMS:
-            return start
-    # Fallback: search a short window after inventory for a plausible count.
-    start = inv + MAX_INVENTORY * 16
-    end = min(len(plain) - 8, start + 64)
-    for pos in range(start, end, 4):
-        count = struct.unpack_from("<I", plain, pos)[0]
-        if 0 < count <= MAX_KEY_ITEMS:
-            handle = struct.unpack_from("<I", plain, pos + 4)[0]
-            if (handle & KEY_HANDLE_MASK) == KEY_HANDLE_GOODS:
-                return pos
+    start, _end = span
+    offset = start + INVENTORY_SLOTS * 16
+    if offset + 4 > len(plain):
+        return None
+    count = struct.unpack_from("<I", plain, offset)[0]
+    if 0 <= count <= MAX_KEY_ITEMS:
+        return offset
     return None
 
 
@@ -72,10 +62,10 @@ def scan_key_item_list(plain: bytes) -> Dict[int, int]:
     for _ in range(min(count, MAX_KEY_ITEMS)):
         if pos + 16 > len(plain):
             break
-        handle, item_id, qty, _display = parse_inventory_entry(plain, pos)
+        handle, item_id, qty, _order = struct.unpack_from("<IIiI", plain, pos)
         pos += 16
         goods_id = goods_id_from_item(item_id)
-        if goods_id is None and (handle & KEY_HANDLE_MASK) == KEY_HANDLE_GOODS:
+        if goods_id is None and (handle & 0xF0000000) == KEY_HANDLE_GOODS:
             goods_id = handle & 0x0FFFFFFF
         if goods_id is None:
             continue
@@ -83,8 +73,11 @@ def scan_key_item_list(plain: bytes) -> Dict[int, int]:
     return owned
 
 
-def scan_owned_goods(plain: bytes) -> Dict[int, int]:
-    owned = scan_held_goods(plain)
+def scan_owned_goods(plain: bytes) -> Optional[Dict[int, int]]:
+    held = scan_held_goods(plain)
+    if held is None:
+        return None
+    owned = dict(held)
     for goods_id, qty in scan_key_item_list(plain).items():
         owned[goods_id] = max(owned.get(goods_id, 0), qty)
     return owned
@@ -98,3 +91,10 @@ def flask_upgrade_level(owned: Dict[int, int]) -> int:
         elif 190 <= item_id <= 211:
             level = max(level, (item_id - 190) // 2)
     return level
+
+
+def collect_owned_key_goods(plain: bytes) -> Optional[Tuple[Dict[int, int], int]]:
+    owned = scan_owned_goods(plain)
+    if owned is None:
+        return None
+    return owned, flask_upgrade_level(owned)

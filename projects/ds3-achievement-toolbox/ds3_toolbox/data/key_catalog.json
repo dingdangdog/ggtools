@@ -1,0 +1,1152 @@
+{
+  "items": [
+    {
+      "item_id": 2141,
+      "category": "flask",
+      "name_zh": "原素碎片",
+      "name_en": "Estus Shard",
+      "name_ja": "エストのかけら",
+      "icon_id": 195,
+      "extra_ids": [],
+      "flags": [
+        53000000,
+        53000650,
+        53100450,
+        53300030,
+        53300530,
+        53410100,
+        53500200,
+        53700090,
+        53800590,
+        54000180,
+        53900995
+      ],
+      "total": 11,
+      "dlc": "",
+      "how_zh": "全游戏共 11 片。墓地、高墙、不死聚落、活祭品之路、幽邃教堂、卡萨斯地下墓地、冷冽谷伊鲁席尔、大书库、伊鲁席尔拟态，以及洛斯里克城相关位置各有分布。交给铁匠安德烈可强化原素瓶。已使用的碎片仍会计入收集。",
+      "how_en": "There are 11 Estus Shards. They are found in Cemetery of Ash, High Wall, Undead Settlement, Road of Sacrifices, Cathedral of the Deep, Catacombs, Irithyll, Grand Archives, the Irithyll mimic, and related Lothric areas. Give them to Andre to reinforce the Estus Flask. Used shards still count as collected.",
+      "how_ja": "全部で11個。墓地、ロスリックの高壁、不死街、生贄の道、深みの聖堂、カーサスの地下墓、イルシール、大書庫、イルシールの擬態などにあります。アンドレイに渡すとエスト瓶を強化できます。使用済みでも収集済みとして数えます。"
+    },
+    {
+      "item_id": 2143,
+      "category": "flask",
+      "name_zh": "不死人遗骨",
+      "name_en": "Undead Bone Shard",
+      "name_ja": "不死の遺骨",
+      "icon_id": 202,
+      "extra_ids": [],
+      "flags": [
+        53010100,
+        53100010,
+        53300270,
+        53410620,
+        53500040,
+        53700240,
+        53800450,
+        53800900,
+        53900900,
+        53800941
+      ],
+      "total": 10,
+      "dlc": "",
+      "how_zh": "全游戏共 10 个。不死聚落、活祭品之路、幽邃教堂、卡萨斯地下墓地、烟熏湖、冷冽谷、地下监牢、洛斯里克城、大书库等地可取得。在营火燃烧后会提升原素瓶回复量。已使用的遗骨仍会计入收集。",
+      "how_en": "There are 10 Undead Bone Shards. Find them in Undead Settlement, Road of Sacrifices, Cathedral of the Deep, Catacombs, Smouldering Lake, Irithyll, Irithyll Dungeon, Lothric Castle, and Grand Archives. Burn them at a bonfire to strengthen Estus healing. Used shards still count as collected.",
+      "how_ja": "全部で10個。不死街、生贄の道、深みの聖堂、カーサス、燻りの湖、イルシール、地下牢、ロスリック城、大書庫などで入手できます。篝火で焼くとエストの回復量が増えます。使用済みでも収集済みとして数えます。"
+    },
+    {
+      "item_id": 2107,
+      "category": "ash",
+      "name_zh": "安葬者骨灰",
+      "name_en": "Mortician's Ashes",
+      "name_ja": "埋葬者の遺灰",
+      "icon_id": 143,
+      "extra_ids": [],
+      "flags": [
+        53100030
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "不死聚落篝火「不死聚落」附近，墓地入口的拾取物。交给传火祭祀场侍女后商店会追加商品。",
+      "how_en": "Near the Undead Settlement bonfire, by the graveyard entrance. Give it to the Shrine Handmaid to expand her shop.",
+      "how_ja": "不死街の篝火近く、墓地入口で拾えます。祭祀場の侍女に渡すと商品が増えます。"
+    },
+    {
+      "item_id": 2108,
+      "category": "ash",
+      "name_zh": "逐梦者骨灰",
+      "name_en": "Dreamchaser's Ashes",
+      "name_ja": "夢追い人の遺灰",
+      "icon_id": 144,
+      "extra_ids": [],
+      "flags": [
+        53300420
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "活祭品之路，教堂前篝火附近的遗体。交给侍女后可购买更多道具。",
+      "how_en": "Road of Sacrifices, near the Halfway Fortress bonfire. Give it to the Handmaid.",
+      "how_ja": "生贄の道、砦前の篝火付近の遺体。侍女に渡します。"
+    },
+    {
+      "item_id": 2109,
+      "category": "ash",
+      "name_zh": "圣骑士骨灰",
+      "name_en": "Paladin's Ashes",
+      "name_ja": "聖騎士の遺灰",
+      "icon_id": 145,
+      "extra_ids": [],
+      "flags": [
+        53500080
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "幽邃教堂，洛斯里克城方向电梯附近。交给侍女。",
+      "how_en": "Cathedral of the Deep, near the lift toward Lothric. Give it to the Handmaid.",
+      "how_ja": "深みの聖堂、ロスリック方面のリフト付近。侍女に渡します。"
+    },
+    {
+      "item_id": 2110,
+      "category": "ash",
+      "name_zh": "守墓人骨灰",
+      "name_en": "Grave Warden's Ashes",
+      "name_ja": "墓守の遺灰",
+      "icon_id": 146,
+      "extra_ids": [],
+      "flags": [
+        53800190
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "卡萨斯地下墓地，吊桥后的区域。交给侍女。",
+      "how_en": "Catacombs of Carthus, after the drawbridge. Give it to the Handmaid.",
+      "how_ja": "カーサスの地下墓、跳ね橋の先。侍女に渡します。"
+    },
+    {
+      "item_id": 2111,
+      "category": "ash",
+      "name_zh": "葛雷瑞特的骨灰",
+      "name_en": "Greirat's Ashes",
+      "name_ja": "グレイラットの遺灰",
+      "icon_id": 147,
+      "extra_ids": [],
+      "flags": [
+        50006121
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "小偷葛雷瑞特死亡后，会在传火祭祀场出现其骨灰。把他送去两次偷窃且不救援时较容易错过。",
+      "how_en": "Appears at Firelink after Greirat dies. Easy to miss if his scavenging quest is left unfinished.",
+      "how_ja": "グレイラットが死亡すると祭祀場に遺灰が現れます。"
+    },
+    {
+      "item_id": 2112,
+      "category": "ash",
+      "name_zh": "欧贝克的骨灰",
+      "name_en": "Orbeck's Ashes",
+      "name_ja": "オーベックの遺灰",
+      "icon_id": 148,
+      "extra_ids": [],
+      "flags": [
+        50006132
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "彼海姆的欧贝克死亡后出现。需先把他救到祭祀场。",
+      "how_en": "Appears after Orbeck of Vinheim dies. Rescue him first.",
+      "how_ja": "オーベックが死亡すると現れます。先に祭祀場へ呼びます。"
+    },
+    {
+      "item_id": 2113,
+      "category": "ash",
+      "name_zh": "柯弭库斯的骨灰",
+      "name_en": "Cornyx's Ashes",
+      "name_ja": "コルニクスの遺灰",
+      "icon_id": 149,
+      "extra_ids": [],
+      "flags": [
+        50006142
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "大沼的柯弭库斯死亡后出现。需先在不死聚落救出他。",
+      "how_en": "Appears after Cornyx of the Great Swamp dies. Rescue him in Undead Settlement first.",
+      "how_ja": "コルニクスが死亡すると現れます。先に不死街で救出します。"
+    },
+    {
+      "item_id": 2114,
+      "category": "ash",
+      "name_zh": "卡露拉的骨灰",
+      "name_en": "Karla's Ashes",
+      "name_ja": "カルラの遺灰",
+      "icon_id": 150,
+      "extra_ids": [],
+      "flags": [
+        50006151
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "卡露拉死亡后出现。需先用狱吏钥匙串救出她。",
+      "how_en": "Appears after Karla dies. Free her with the Jailer's Key Ring first.",
+      "how_ja": "カルラが死亡すると現れます。先に獄吏の鍵束で救出します。"
+    },
+    {
+      "item_id": 2115,
+      "category": "ash",
+      "name_zh": "伊莉娜的骨灰",
+      "name_en": "Irina's Ashes",
+      "name_ja": "イリーナの遺灰",
+      "icon_id": 151,
+      "extra_ids": [],
+      "flags": [
+        50006164
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "卡利姆的伊莉娜死亡，或她成为防火女后出现。",
+      "how_en": "Appears after Irina of Carim dies or becomes a Fire Keeper.",
+      "how_ja": "イリーナが死亡するか火防女になると現れます。"
+    },
+    {
+      "item_id": 2116,
+      "category": "ash",
+      "name_zh": "尤莉雅的骨灰",
+      "name_en": "Yuria's Ashes",
+      "name_ja": "ユリアの遺灰",
+      "icon_id": 152,
+      "extra_ids": [],
+      "flags": [
+        50006043
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "隆道尔的尤莉雅死亡后出现。需先完成尤艾尔相关流程让她到来。",
+      "how_en": "Appears after Yuria of Londor dies. She arrives after Yoel's recruitment.",
+      "how_ja": "ユリアが死亡すると現れます。先にヨエル経由で祭祀場に来ます。"
+    },
+    {
+      "item_id": 2146,
+      "category": "ash",
+      "name_zh": "沾屎骨灰",
+      "name_en": "Excrement-covered Ashes",
+      "name_ja": "糞塗れの遺灰",
+      "icon_id": 209,
+      "extra_ids": [],
+      "flags": [
+        53700400
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "冷冽谷伊鲁席尔下水道区域。交给侍女。",
+      "how_en": "Irithyll of the Boreal Valley, sewer area. Give it to the Handmaid.",
+      "how_ja": "イルシールの下水道付近。侍女に渡します。"
+    },
+    {
+      "item_id": 2147,
+      "category": "ash",
+      "name_zh": "监牢老大骨灰",
+      "name_en": "Prisoner Chief's Ashes",
+      "name_ja": "牢名主の遺灰",
+      "icon_id": 210,
+      "extra_ids": [],
+      "flags": [
+        53900820
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "伊鲁席尔地下监牢，巨人附近。交给侍女。",
+      "how_en": "Irithyll Dungeon, near the giant. Give it to the Handmaid.",
+      "how_ja": "イルシールの地下牢、巨人付近。侍女に渡します。"
+    },
+    {
+      "item_id": 2148,
+      "category": "ash",
+      "name_zh": "研究者骨灰",
+      "name_en": "Xanthous Ashes",
+      "name_ja": "探究者の遺灰",
+      "icon_id": 211,
+      "extra_ids": [],
+      "flags": [
+        53900480
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "伊鲁席尔地下监牢，牢房区域。交给侍女。",
+      "how_en": "Irithyll Dungeon, cell area. Give it to the Handmaid.",
+      "how_ja": "イルシールの地下牢、牢屋付近。侍女に渡します。"
+    },
+    {
+      "item_id": 2149,
+      "category": "ash",
+      "name_zh": "游魂骨灰",
+      "name_en": "Hollow's Ashes",
+      "name_ja": "亡者の遺灰",
+      "icon_id": 212,
+      "extra_ids": [],
+      "flags": [
+        54000320
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "灰烬墓地，伊古恩Boss前的遗体。交给侍女。",
+      "how_en": "Cemetery of Ash, before Iudex Gundyr. Give it to the Handmaid.",
+      "how_ja": "灰の墓所、グンダ戦前の遺体。侍女に渡します。"
+    },
+    {
+      "item_id": 2150,
+      "category": "ash",
+      "name_zh": "帕奇的骨灰",
+      "name_en": "Patches' Ashes",
+      "name_ja": "パッチの遺灰",
+      "icon_id": 213,
+      "extra_ids": [],
+      "flags": [
+        50006203
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "尤利亚线或帕奇相关流程后，帕奇死亡时出现。",
+      "how_en": "Appears after Patches dies, depending on his questline.",
+      "how_ja": "パッチが死亡すると現れます。"
+    },
+    {
+      "item_id": 2151,
+      "category": "ash",
+      "name_zh": "逐龙者骨灰",
+      "name_en": "Dragon Chaser's Ashes",
+      "name_ja": "竜追い人の遺灰",
+      "icon_id": 235,
+      "extra_ids": [],
+      "flags": [
+        53200280
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "古龙顶端相关区域。交给侍女。",
+      "how_en": "Archdragon Peak. Give it to the Handmaid.",
+      "how_ja": "古竜の頂。侍女に渡します。"
+    },
+    {
+      "item_id": 2152,
+      "category": "ash",
+      "name_zh": "东方人骨灰",
+      "name_en": "Easterner's Ashes",
+      "name_ja": "東人の遺灰",
+      "icon_id": 251,
+      "extra_ids": [],
+      "flags": [
+        53700630
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "冷冽谷伊鲁席尔，远处宅邸附近。交给侍女。",
+      "how_en": "Irithyll, near the distant manor. Give it to the Handmaid.",
+      "how_ja": "イルシール、遠方の邸宅付近。侍女に渡します。"
+    },
+    {
+      "item_id": 2154,
+      "category": "ash",
+      "name_zh": "骑士长的骨灰",
+      "name_en": "Captain's Ashes",
+      "name_ja": "騎士長の遺灰",
+      "icon_id": 255,
+      "extra_ids": [],
+      "flags": [
+        54500070
+      ],
+      "total": 1,
+      "dlc": "dlc1",
+      "how_zh": "阿里安德尔绘画世界。交给侍女。需拥有 DLC。",
+      "how_en": "Painted World of Ariandel. Give it to the Handmaid. Requires the DLC.",
+      "how_ja": "アリアンデル絵画世界。侍女に渡します。DLCが必要です。"
+    },
+    {
+      "item_id": 2157,
+      "category": "ash",
+      "name_zh": "老妪骨灰",
+      "name_en": "Old Woman's Ashes",
+      "name_ja": "老女の遺灰",
+      "icon_id": 261,
+      "extra_ids": [],
+      "flags": [
+        50006660
+      ],
+      "total": 1,
+      "dlc": "dlc2",
+      "how_zh": "环印城，隆道尔老妪相关。交给侍女。需拥有 DLC。",
+      "how_en": "The Ringed City, related to the old woman of Londor. Give it to the Handmaid. Requires the DLC.",
+      "how_ja": "リングドシティ、ロンドールの老婆関連。侍女に渡します。DLCが必要です。"
+    },
+    {
+      "item_id": 2103,
+      "category": "coal",
+      "name_zh": "法兰余烬",
+      "name_en": "Farron Coal",
+      "name_ja": "ファランの種火",
+      "icon_id": 139,
+      "extra_ids": [],
+      "flags": [
+        53300790
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "活祭品之路 / 法兰要塞外围。交给铁匠安德烈后可做厚重、锋利、毒等质变。",
+      "how_en": "Road of Sacrifices / Farron Keep outskirts. Give it to Andre for Heavy, Sharp, and Poison infusions.",
+      "how_ja": "生贄の道／ファランの城塞周辺。アンドレイに渡すと重厚・鋭利・毒派生が可能になります。"
+    },
+    {
+      "item_id": 2104,
+      "category": "coal",
+      "name_zh": "老者余烬",
+      "name_en": "Sage's Coal",
+      "name_ja": "古老の種火",
+      "icon_id": 140,
+      "extra_ids": [],
+      "flags": [
+        53300570
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "活祭品之路，结晶老者区域附近。交给安德烈后可做结晶、祝福质变。",
+      "how_en": "Road of Sacrifices, near Crystal Sage. Give it to Andre for Crystal and Blessed infusions.",
+      "how_ja": "生贄の道、結晶の古老付近。アンドレイに渡すと結晶・祝福派生が可能になります。"
+    },
+    {
+      "item_id": 2105,
+      "category": "coal",
+      "name_zh": "巨人余烬",
+      "name_en": "Giant's Coal",
+      "name_ja": "巨人の種火",
+      "icon_id": 141,
+      "extra_ids": [],
+      "flags": [
+        53700800
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "冷冽谷伊鲁席尔。交给安德烈后可做雷电质变。",
+      "how_en": "Irithyll of the Boreal Valley. Give it to Andre for Lightning infusion.",
+      "how_ja": "イルシール。アンドレイに渡すと雷派生が可能になります。"
+    },
+    {
+      "item_id": 2106,
+      "category": "coal",
+      "name_zh": "罪业余烬",
+      "name_en": "Profaned Coal",
+      "name_ja": "罪の種火",
+      "icon_id": 142,
+      "extra_ids": [],
+      "flags": [
+        53900240
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "伊鲁席尔地下监牢 / 罪业之都方向。交给安德烈后可做混沌、黑暗质变。",
+      "how_en": "Irithyll Dungeon / toward Profaned Capital. Give it to Andre for Chaos and Dark infusions.",
+      "how_ja": "地下牢／罪の都方面。アンドレイに渡すと混沌・闇派生が可能になります。"
+    },
+    {
+      "item_id": 2001,
+      "category": "key",
+      "name_zh": "升降机房间的钥匙",
+      "name_en": "Lift Chamber Key",
+      "name_ja": "リフト部屋の鍵",
+      "icon_id": 87,
+      "extra_ids": [],
+      "flags": [
+        50006091
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "洛斯里克高墙，升降机房间。",
+      "how_en": "High Wall of Lothric, lift chamber.",
+      "how_ja": "ロスリックの高壁、リフト部屋。"
+    },
+    {
+      "item_id": 2007,
+      "category": "key",
+      "name_zh": "窗栏的钥匙",
+      "name_en": "Jailbreaker's Key",
+      "name_ja": "窓格子の鍵",
+      "icon_id": 180,
+      "extra_ids": [],
+      "flags": [
+        53900040
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "不死聚落，救出伊莉娜相关的窗栏钥匙。",
+      "how_en": "Undead Settlement, used to free Irina.",
+      "how_ja": "不死街。イリーナ救出に使います。"
+    },
+    {
+      "item_id": 2008,
+      "category": "key",
+      "name_zh": "狱卒的钥匙",
+      "name_en": "Jailer's Key Ring",
+      "name_ja": "獄吏の鍵束",
+      "icon_id": 181,
+      "extra_ids": [],
+      "flags": [
+        53900520,
+        53900930
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "伊鲁席尔地下监牢，狱卒掉落或拾取的钥匙串，用于救出卡露拉。",
+      "how_en": "Irithyll Dungeon. Used to free Karla.",
+      "how_ja": "イルシールの地下牢。カルラ救出に使います。"
+    },
+    {
+      "item_id": 2009,
+      "category": "key",
+      "name_zh": "墓地的钥匙",
+      "name_en": "Grave Key",
+      "name_ja": "墓地の鍵",
+      "icon_id": 183,
+      "extra_ids": [],
+      "flags": [
+        74001090,
+        74001091,
+        74001092,
+        74001093,
+        74001094,
+        74001095,
+        74001096,
+        74001097
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "把安葬者骨灰交给传火祭祀场侍女后，可向她购买墓地的钥匙。用于打开不死聚落地下水道的铁门。",
+      "how_en": "Give Mortician's Ashes to the Shrine Handmaid, then buy the Grave Key. It opens the sewer door in Undead Settlement.",
+      "how_ja": "墓守の遺灰を祭祀場の侍女に渡すと購入できます。不死街の地下水路の扉を開けます。"
+    },
+    {
+      "item_id": 2010,
+      "category": "key",
+      "name_zh": "监牢的钥匙",
+      "name_en": "Cell Key",
+      "name_ja": "牢の鍵",
+      "icon_id": 186,
+      "extra_ids": [],
+      "flags": [
+        53000210
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "不死聚落，监牢钥匙。",
+      "how_en": "Undead Settlement cell key.",
+      "how_ja": "不死街の牢の鍵。"
+    },
+    {
+      "item_id": 2012,
+      "category": "key",
+      "name_zh": "古老监牢的钥匙",
+      "name_en": "Old Cell Key",
+      "name_ja": "古牢の鍵",
+      "icon_id": 192,
+      "extra_ids": [],
+      "flags": [
+        53900610
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "伊鲁席尔地下监牢，古老监牢钥匙。",
+      "how_en": "Irithyll Dungeon old cell key.",
+      "how_ja": "地下牢の古牢の鍵。"
+    },
+    {
+      "item_id": 2013,
+      "category": "key",
+      "name_zh": "塔的钥匙",
+      "name_en": "Tower Key",
+      "name_ja": "塔の鍵",
+      "icon_id": 199,
+      "extra_ids": [
+        2015
+      ],
+      "flags": [
+        50006160,
+        54000180,
+        54000190,
+        74001020,
+        74001021,
+        74001022,
+        74001023,
+        74001024,
+        74001025,
+        74001026,
+        74001027
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "传火祭祀场侍女出售，售价 20000 魂。杀死伊莉娜也会掉落。用于打开祭祀场后方钟塔。已使用的钥匙仍会计入收集。",
+      "how_en": "Sold by the Shrine Handmaid for 20,000 souls, or dropped by Irina of Carim. Opens the bell tower behind Firelink. A used key still counts as collected.",
+      "how_ja": "祭祀場の侍女が20000ソウルで販売。イリーナを倒しても入手できます。使用済みでも収集済みとして数えます。"
+    },
+    {
+      "item_id": 2014,
+      "category": "key",
+      "name_zh": "大书库的钥匙",
+      "name_en": "Grand Archives Key",
+      "name_ja": "大書庫の鍵",
+      "icon_id": 200,
+      "extra_ids": [],
+      "flags": [
+        50006700
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "洛斯里克城，黑手哥德希尔特掉落。用于打开大书库。",
+      "how_en": "Dropped by Black Hand Gotthard in Lothric Castle. Opens the Grand Archives.",
+      "how_ja": "ロスリック城のゴットハルトが落とします。大書庫の鍵です。"
+    },
+    {
+      "item_id": 2155,
+      "category": "key",
+      "name_zh": "机关钥匙",
+      "name_en": "Contraption Key",
+      "name_ja": "仕掛けの鍵",
+      "icon_id": 256,
+      "extra_ids": [],
+      "flags": [
+        50006520
+      ],
+      "total": 1,
+      "dlc": "dlc1",
+      "how_zh": "阿里安德尔绘画世界，维赫勒相关。需拥有 DLC。",
+      "how_en": "Painted World of Ariandel, related to Sir Vilhelm. Requires the DLC.",
+      "how_ja": "アリアンデル。ヴィルヘルム関連。DLCが必要です。"
+    },
+    {
+      "item_id": 2119,
+      "category": "tome",
+      "name_zh": "卡利姆点字圣典",
+      "name_en": "Braille Divine Tome of Carim",
+      "name_ja": "カリムの点字聖書",
+      "icon_id": 154,
+      "extra_ids": [],
+      "flags": [
+        53300640
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "不死聚落。交给伊莉娜后可学习卡利姆奇迹。",
+      "how_en": "Undead Settlement. Give it to Irina for Carim miracles.",
+      "how_ja": "不死街。イリーナに渡すとカリムの奇跡を学べます。"
+    },
+    {
+      "item_id": 2120,
+      "category": "tome",
+      "name_zh": "洛斯里克点字圣典",
+      "name_en": "Braille Divine Tome of Lothric",
+      "name_ja": "ロスリックの点字聖書",
+      "icon_id": 155,
+      "extra_ids": [],
+      "flags": [
+        53010370
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "洛斯里克城。交给伊莉娜。",
+      "how_en": "Lothric Castle. Give it to Irina.",
+      "how_ja": "ロスリック城。イリーナに渡します。"
+    },
+    {
+      "item_id": 2144,
+      "category": "tome",
+      "name_zh": "幽邃点字圣典",
+      "name_en": "Deep Braille Divine Tome",
+      "name_ja": "深みの点字聖書",
+      "icon_id": 203,
+      "extra_ids": [],
+      "flags": [
+        50006162,
+        53500980
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "幽邃教堂。交给卡露拉，不要交给伊莉娜。",
+      "how_en": "Cathedral of the Deep. Give it to Karla, not Irina.",
+      "how_ja": "深みの聖堂。カルラに渡します。イリーナには渡さないでください。"
+    },
+    {
+      "item_id": 2145,
+      "category": "tome",
+      "name_zh": "隆道尔点字圣典",
+      "name_en": "Londor Braille Divine Tome",
+      "name_ja": "ロンドールの点字聖書",
+      "icon_id": 204,
+      "extra_ids": [],
+      "flags": [
+        50006163
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "隆道尔相关。交给卡露拉。",
+      "how_en": "Londor-related. Give it to Karla.",
+      "how_ja": "ロンドール関連。カルラに渡します。"
+    },
+    {
+      "item_id": 2127,
+      "category": "tome",
+      "name_zh": "大沼咒术书",
+      "name_en": "Great Swamp Pyromancy Tome",
+      "name_ja": "大沼の呪術書",
+      "icon_id": 164,
+      "extra_ids": [],
+      "flags": [
+        53300120
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "活祭品之路大螃蟹附近。交给柯弭库斯。",
+      "how_en": "Road of Sacrifices, near the giant crab. Give it to Cornyx.",
+      "how_ja": "生贄の道の大蟹付近。コルニクスに渡します。"
+    },
+    {
+      "item_id": 2128,
+      "category": "tome",
+      "name_zh": "卡萨斯咒术书",
+      "name_en": "Carthus Pyromancy Tome",
+      "name_ja": "カーサスの呪術書",
+      "icon_id": 165,
+      "extra_ids": [],
+      "flags": [
+        53800130
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "卡萨斯地下墓地入口桥下。交给柯弭库斯。",
+      "how_en": "Catacombs entrance, under the bridge. Give it to Cornyx.",
+      "how_ja": "カーサス地下墓入口の橋下。コルニクスに渡します。"
+    },
+    {
+      "item_id": 2129,
+      "category": "tome",
+      "name_zh": "伊札里斯咒术书",
+      "name_en": "Izalith Pyromancy Tome",
+      "name_ja": "イザリスの呪術書",
+      "icon_id": 166,
+      "extra_ids": [],
+      "flags": [
+        53800360
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "烟熏湖老王前室。交给柯弭库斯。",
+      "how_en": "Smouldering Lake, Old King's Antechamber. Give it to Cornyx.",
+      "how_ja": "燻りの湖、老王の前室。コルニクスに渡します。"
+    },
+    {
+      "item_id": 2130,
+      "category": "tome",
+      "name_zh": "克拉娜的咒术书",
+      "name_en": "Quelana Pyromancy Tome",
+      "name_ja": "クラーナの呪術書",
+      "icon_id": 167,
+      "extra_ids": [],
+      "flags": [
+        53800410
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "烟熏湖恶魔遗迹深处。交给卡露拉。",
+      "how_en": "Smouldering Lake demon ruins. Give it to Karla.",
+      "how_ja": "燻りの湖のデーモン遺跡。カルラに渡します。"
+    },
+    {
+      "item_id": 2131,
+      "category": "tome",
+      "name_zh": "守墓人咒术书",
+      "name_en": "Grave Warden Pyromancy Tome",
+      "name_ja": "墓守の呪術書",
+      "icon_id": 168,
+      "extra_ids": [],
+      "flags": [
+        53800500
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "卡萨斯地下墓地，沃尼尔Boss房附近。交给卡露拉。",
+      "how_en": "Catacombs, near Wolnir. Give it to Karla.",
+      "how_ja": "カーサス、ウォルニール付近。カルラに渡します。"
+    },
+    {
+      "item_id": 2132,
+      "category": "tome",
+      "name_zh": "老者卷轴",
+      "name_en": "Sage's Scroll",
+      "name_ja": "古老のスクロール",
+      "icon_id": 169,
+      "extra_ids": [],
+      "flags": [
+        53300410
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "法兰要塞，城塞大门附近。交给欧贝克。",
+      "how_en": "Farron Keep, near Keep Ruins. Give it to Orbeck.",
+      "how_ja": "ファランの城塞。オーベックに渡します。"
+    },
+    {
+      "item_id": 2133,
+      "category": "tome",
+      "name_zh": "罗根卷轴",
+      "name_en": "Logan's Scroll",
+      "name_ja": "ローガンのスクロール",
+      "icon_id": 170,
+      "extra_ids": [],
+      "flags": [
+        50006820
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "伊鲁席尔地下监牢。交给欧贝克。",
+      "how_en": "Irithyll Dungeon. Give it to Orbeck.",
+      "how_ja": "イルシールの地下牢。オーベックに渡します。"
+    },
+    {
+      "item_id": 2134,
+      "category": "tome",
+      "name_zh": "结晶卷轴",
+      "name_en": "Crystal Scroll",
+      "name_ja": "結晶のスクロール",
+      "icon_id": 171,
+      "extra_ids": [],
+      "flags": [
+        53410908
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "大书库。交给欧贝克。",
+      "how_en": "Grand Archives. Give it to Orbeck.",
+      "how_ja": "大書庫。オーベックに渡します。"
+    },
+    {
+      "item_id": 2140,
+      "category": "tome",
+      "name_zh": "黄金卷轴",
+      "name_en": "Golden Scroll",
+      "name_ja": "黄金のスクロール",
+      "icon_id": 194,
+      "extra_ids": [],
+      "flags": [
+        53300400
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "伊鲁席尔地下监牢。交给欧贝克。",
+      "how_en": "Irithyll Dungeon. Give it to Orbeck.",
+      "how_ja": "イルシールの地下牢。オーベックに渡します。"
+    },
+    {
+      "item_id": 351,
+      "category": "quest",
+      "name_zh": "螺旋剑的残破碎片",
+      "name_en": "Coiled Sword Fragment",
+      "name_ja": "螺旋剣の破片",
+      "icon_id": 100,
+      "extra_ids": [],
+      "flags": [
+        54000340
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "传火祭祀场外，英雄墓地附近。用于返回祭祀场。",
+      "how_en": "Outside Firelink, near the Cemetery of Ash path. Used to return to the shrine.",
+      "how_ja": "祭祀場の外、墓地方面。祭祀場へ戻る際に使います。"
+    },
+    {
+      "item_id": 390,
+      "category": "quest",
+      "name_zh": "被污染的防火女灵魂",
+      "name_en": "Fire Keeper Soul",
+      "name_ja": "穢れた火防女の魂",
+      "icon_id": 49,
+      "extra_ids": [],
+      "flags": [
+        54000190
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "把防火女的眼眸交给防火女后，可在后续流程中取得被污染的防火女灵魂。",
+      "how_en": "Available after giving the Eyes of a Fire Keeper to the Fire Keeper, depending on the ending path.",
+      "how_ja": "火防女の瞳を渡した後、エンディング分岐で入手できる場合があります。"
+    },
+    {
+      "item_id": 2005,
+      "category": "quest",
+      "name_zh": "小人偶",
+      "name_en": "Small Doll",
+      "name_ja": "小さな人形",
+      "icon_id": 174,
+      "extra_ids": [],
+      "flags": [
+        50002110
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "击败幽邃主教群后获得，用于进入幽邃教堂深处。",
+      "how_en": "Obtained after the Deacons of the Deep. Used to enter the Cathedral depths.",
+      "how_ja": "深みの主教たち撃破後に入手。聖堂奥へ進むために使います。"
+    },
+    {
+      "item_id": 2102,
+      "category": "quest",
+      "name_zh": "洛斯里克小环旗",
+      "name_en": "Small Lothric Banner",
+      "name_ja": "ロスリックの小環旗",
+      "icon_id": 138,
+      "extra_ids": [],
+      "flags": [
+        50006232
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "舞娘Boss前，艾玛相关流程。用于前往洛斯里克城。",
+      "how_en": "Related to Emma before the Dancer. Used to reach Lothric Castle.",
+      "how_ja": "踊り子前、エマ関連。ロスリック城へ行くために使います。"
+    },
+    {
+      "item_id": 2117,
+      "category": "quest",
+      "name_zh": "誓言水盆",
+      "name_en": "Basin of Vows",
+      "name_ja": "誓いの水盆",
+      "icon_id": 158,
+      "extra_ids": [],
+      "flags": [
+        50006230
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "击败舞娘后与艾玛对话获得，交给洛斯里克城方向。",
+      "how_en": "Obtained from Emma after the Dancer.",
+      "how_ja": "踊り子撃破後、エマから入手します。"
+    },
+    {
+      "item_id": 2123,
+      "category": "quest",
+      "name_zh": "薪王柴薪（法兰不死队）",
+      "name_en": "Cinders of a Lord (Abyss Watchers)",
+      "name_ja": "王の薪（深淵の監視者）",
+      "icon_id": 159,
+      "extra_ids": [],
+      "flags": [
+        50002100
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "击败法兰不死队后获得。放到传火祭祀场的薪王座上。",
+      "how_en": "Obtained after the Abyss Watchers. Place it on a Firelink throne.",
+      "how_ja": "深淵の監視者撃破後に入手し、祭祀場の玉座に置きます。"
+    },
+    {
+      "item_id": 2124,
+      "category": "quest",
+      "name_zh": "薪王柴薪（艾尔德利奇）",
+      "name_en": "Cinders of a Lord (Aldrich)",
+      "name_ja": "王の薪（アルドリッチ）",
+      "icon_id": 160,
+      "extra_ids": [],
+      "flags": [
+        50002130
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "击败艾尔德利奇后获得。放到薪王座上。",
+      "how_en": "Obtained after Aldrich. Place it on a throne.",
+      "how_ja": "アルドリッチ撃破後に入手し、玉座に置きます。"
+    },
+    {
+      "item_id": 2125,
+      "category": "quest",
+      "name_zh": "薪王柴薪（巨人尤姆）",
+      "name_en": "Cinders of a Lord (Yhorm)",
+      "name_ja": "王の薪（巨人ヨーム）",
+      "icon_id": 161,
+      "extra_ids": [],
+      "flags": [
+        50002170
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "击败巨人尤姆后获得。放到薪王座上。",
+      "how_en": "Obtained after Yhorm. Place it on a throne.",
+      "how_ja": "巨人ヨーム撃破後に入手し、玉座に置きます。"
+    },
+    {
+      "item_id": 2126,
+      "category": "quest",
+      "name_zh": "薪王柴薪（孪生王子）",
+      "name_en": "Cinders of a Lord (Twin Princes)",
+      "name_ja": "王の薪（王子たち）",
+      "icon_id": 162,
+      "extra_ids": [],
+      "flags": [
+        50002040
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "击败孪生王子后获得。放到薪王座上。",
+      "how_en": "Obtained after the Twin Princes. Place it on a throne.",
+      "how_ja": "王子たち撃破後に入手し、玉座に置きます。"
+    },
+    {
+      "item_id": 2135,
+      "category": "quest",
+      "name_zh": "冶炼炉",
+      "name_en": "Transposing Kiln",
+      "name_ja": "錬成炉",
+      "icon_id": 172,
+      "extra_ids": [],
+      "flags": [
+        50002060
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "击败咒蚀大树后获得。交给鲁道斯可进行灵魂炼成。",
+      "how_en": "Obtained after the Curse-rotted Greatwood. Give it to Ludleth to transpose souls.",
+      "how_ja": "呪腹の大樹撃破後に入手。ルドレスに渡すとソウル錬成ができます。"
+    },
+    {
+      "item_id": 2137,
+      "category": "quest",
+      "name_zh": "螺旋剑",
+      "name_en": "Coiled Sword",
+      "name_ja": "螺旋の剣",
+      "icon_id": 177,
+      "extra_ids": [],
+      "flags": [
+        50002180,
+        50002500
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "击败伊古恩后插入传火祭祀场。也可在无火祭祀场再次取得。",
+      "how_en": "Obtained after Iudex Gundyr and placed in Firelink. Can also be taken in the Untended Graves shrine.",
+      "how_ja": "グンダ撃破後に祭祀場へ差します。火の無い祭祀場でも入手できます。"
+    },
+    {
+      "item_id": 2138,
+      "category": "quest",
+      "name_zh": "防火女的眼眸",
+      "name_en": "Eyes of a Fire Keeper",
+      "name_ja": "火防女の瞳",
+      "icon_id": 184,
+      "extra_ids": [],
+      "flags": [
+        50006020,
+        54000280
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "无火祭祀场的防火女相关拾取。交给现任防火女可开启熄火结局。",
+      "how_en": "Found with the Fire Keeper in Untended Graves. Give them to the shrine Fire Keeper for the End of Fire ending.",
+      "how_ja": "火の無い祭祀場で拾い、祭祀場の火防女に渡すと火を継がない終わりに進めます。"
+    },
+    {
+      "item_id": 2139,
+      "category": "quest",
+      "name_zh": "定约剑",
+      "name_en": "Sword of Avowal",
+      "name_ja": "契りの剣",
+      "icon_id": 188,
+      "extra_ids": [],
+      "flags": [
+        50006301
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "隆道尔婚礼流程中获得。",
+      "how_en": "Obtained during the Londor wedding rite.",
+      "how_ja": "ロンドールの結婚の儀で入手します。"
+    },
+    {
+      "item_id": 2142,
+      "category": "quest",
+      "name_zh": "霍克伍德的剑草",
+      "name_en": "Hawkwood's Swordgrass",
+      "name_ja": "ホークウッドの剣草",
+      "icon_id": 201,
+      "extra_ids": [],
+      "flags": [
+        50006100
+      ],
+      "total": 1,
+      "dlc": "",
+      "how_zh": "霍克伍德相关。击败法兰不死队后与他对话可获得。",
+      "how_en": "Obtained from Hawkwood after the Abyss Watchers.",
+      "how_ja": "深淵の監視者撃破後、ホークウッドから入手します。"
+    },
+    {
+      "item_id": 2153,
+      "category": "quest",
+      "name_zh": "王者遗骨",
+      "name_en": "Champion's Bones",
+      "name_ja": "王者の遺骨",
+      "icon_id": 253,
+      "extra_ids": [],
+      "flags": [
+        50002310,
+        50006623
+      ],
+      "total": 1,
+      "dlc": "dlc1",
+      "how_zh": "阿里安德尔绘画世界，冠军的墓地相关。需拥有 DLC。",
+      "how_en": "Painted World of Ariandel, Champion's Gravetender area. Requires the DLC.",
+      "how_ja": "アリアンデル、王者の墓関連。DLCが必要です。"
+    },
+    {
+      "item_id": 2156,
+      "category": "quest",
+      "name_zh": "特使小环旗",
+      "name_en": "Small Envoy Banner",
+      "name_ja": "勅使の小環旗",
+      "icon_id": 259,
+      "extra_ids": [],
+      "flags": [
+        55000600
+      ],
+      "total": 1,
+      "dlc": "dlc2",
+      "how_zh": "环印城。需拥有 DLC。",
+      "how_en": "The Ringed City. Requires the DLC.",
+      "how_ja": "リングドシティ。DLCが必要です。"
+    },
+    {
+      "item_id": 2158,
+      "category": "quest",
+      "name_zh": "黑暗灵魂之血",
+      "name_en": "Blood of the Dark Soul",
+      "name_ja": "暗い魂の血",
+      "icon_id": 262,
+      "extra_ids": [],
+      "flags": [
+        50002360
+      ],
+      "total": 1,
+      "dlc": "dlc2",
+      "how_zh": "击败奴隶骑士盖尔后获得。需拥有 DLC。",
+      "how_en": "Obtained after Slave Knight Gael. Requires the DLC.",
+      "how_ja": "奴隷騎士ゲール撃破後に入手。DLCが必要です。"
+    },
+    {
+      "item_id": 2159,
+      "category": "quest",
+      "name_zh": "嫩芽泪滴石",
+      "name_en": "Young Grass Dew",
+      "name_ja": "若草の雫",
+      "icon_id": 267,
+      "extra_ids": [],
+      "flags": [
+        6831
+      ],
+      "total": 1,
+      "dlc": "dlc2",
+      "how_zh": "教堂之枪誓约达到等级 1 后获得，需向祭坛奉献 10 个费莲诺尔枪饰。需拥有 DLC。",
+      "how_en": "Spears of the Church rank 1 reward after offering 10 Filianore's Spear Ornaments. Requires the DLC.",
+      "how_ja": "教会の槍のランク1報酬。フィリアノールの槍飾りを10個捧げる必要があります。DLCが必要です。"
+    }
+  ]
+}

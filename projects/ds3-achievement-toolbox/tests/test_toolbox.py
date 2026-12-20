@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from ds3_toolbox.covenant_link import (
     COVENANT_REWARD_LINKS,
@@ -246,7 +247,15 @@ class WebBridgeTests(unittest.TestCase):
         self.assertIn("assets/hero_banner.webp", html_overlay)
         self.assertNotIn("overlay_preview.png", html_overlay)
         self.assertNotIn("写入本机分辨率窗口配置", html_overlay)
-        self.assertIn('id="tool-panel-hub"', html_overlay)
+        self.assertNotIn('id="page-toolbox"', html_overlay)
+        self.assertNotIn('id="tool-panel-hub"', html_overlay)
+        self.assertNotIn('data-nav="toolbox"', html_overlay)
+        self.assertIn('data-nav="drop"', html_overlay)
+        self.assertIn('data-nav="save"', html_overlay)
+        self.assertIn('data-nav="overlay"', html_overlay)
+        self.assertIn('id="page-drop"', html_overlay)
+        self.assertIn('id="page-save"', html_overlay)
+        self.assertIn('id="page-overlay"', html_overlay)
         self.assertIn("游戏内浮窗工具", html_overlay)
         self.assertIn("道具掉落率修改", html_overlay)
         self.assertIn("存档备份与恢复", html_overlay)
@@ -263,8 +272,8 @@ class WebBridgeTests(unittest.TestCase):
         self.assertNotIn('id="btn-quick-backup"', html_overlay)
         self.assertIn('id="btn-create-backup"', html_overlay)
         self.assertIn('id="btn-apply-selected-bk"', html_overlay)
-        self.assertIn("tbx-card-title-line", html_overlay)
-        self.assertIn("返回工具箱", html_overlay)
+        self.assertNotIn("返回工具箱", html_overlay)
+        self.assertNotIn("tbx-card-title-line", html_overlay)
         self.assertNotIn("按缺口勾选", html_overlay)
         self.assertNotIn("drop-link-summary", html_overlay)
         self.assertNotIn('id="settings-panel-save"', html_overlay)
@@ -882,6 +891,89 @@ class GearCollectionTests(unittest.TestCase):
         self.assertEqual(weapon_base_id(2010000), 2010000)
         self.assertEqual(weapon_base_id(2010010), 2010000)
         self.assertEqual(weapon_base_id(2011300), 2010000)
+
+
+class KeyItemCollectionTests(unittest.TestCase):
+    def test_catalog_covers_shards_ashes_and_guides(self) -> None:
+        from ds3_toolbox.keyitems.catalog import all_key_items, catalog_counts, load_key_catalog
+        from ds3_toolbox.keyitems.defs import guide_for
+        from ds3_toolbox.keyitems.icons import bundled_key_icons_ready
+
+        load_key_catalog.cache_clear()
+        items = all_key_items()
+        counts = catalog_counts()
+        self.assertGreaterEqual(len(items), 60)
+        self.assertEqual(counts["flask"], 2)
+        self.assertGreaterEqual(counts["ash"], 18)
+        by_id = {item.item_id: item for item in items}
+        self.assertEqual(by_id[2141].total, 11)
+        self.assertEqual(by_id[2143].total, 10)
+        self.assertEqual(len(by_id[2141].flags), 11)
+        self.assertEqual(len(by_id[2143].flags), 10)
+        self.assertIn(2015, by_id[2013].extra_ids)
+        self.assertNotIn(2011, by_id)
+        self.assertNotIn(2121, by_id)
+        for item in items:
+            how_zh, how_en, how_ja = guide_for(item.item_id)
+            self.assertTrue(item.name_zh and item.name_en and item.name_ja)
+            self.assertTrue(how_zh and how_en and how_ja)
+            self.assertTrue(item.flags)
+        self.assertTrue(bundled_key_icons_ready())
+
+    def test_flag_reader_maps_pickup_and_shop_flags(self) -> None:
+        from ds3_toolbox.guide.flags import flag_offset
+
+        self.assertIsNotNone(flag_offset(53000000))
+        self.assertIsNotNone(flag_offset(50002100))
+        self.assertIsNotNone(flag_offset(50006121))
+        self.assertIsNotNone(flag_offset(74001020))
+        self.assertIsNotNone(flag_offset(74001094))
+        self.assertIsNotNone(flag_offset(6831))
+
+    def test_bridge_exposes_key_item_page(self) -> None:
+        from ds3_toolbox.i18n import reset_for_tests
+        from ds3_toolbox.ui.web_bridge import ToolboxController
+
+        reset_for_tests(preference="zh-CN")
+        payload = ToolboxController(initial_tab="keys").get_state()
+        items = payload["keys"]["items"]
+        self.assertEqual(len(items), payload["keys"]["total_count"])
+        estus = next(item for item in items if item["item_id"] == 2141)
+        self.assertEqual(estus["total"], 11)
+        self.assertTrue(estus["name"])
+        html = (Path(__file__).resolve().parents[1] / "ds3_toolbox" / "ui" / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-nav="keys"', html)
+        self.assertIn('id="page-keys"', html)
+        reset_for_tests(preference="system")
+
+    def test_live_save_detects_consumed_key_items(self) -> None:
+        from ds3_toolbox.guide.save import find_save_files, load_save
+        from ds3_toolbox.keyitems.inventory import scan_owned_goods
+        from ds3_toolbox.keyitems.tracker import build_key_report
+
+        saves = find_save_files()
+        if not saves:
+            self.skipTest("本机没有黑暗之魂 3 存档")
+        save = load_save(saves[0])
+        slot = next((s for s in save.slots if s.occupied and s.raw), None)
+        if slot is None:
+            self.skipTest("存档中没有可解析角色")
+        owned = scan_owned_goods(slot.raw)
+        self.assertIsNotNone(owned)
+        report = build_key_report(save_path=saves[0], slot_index=slot.index)
+        self.assertTrue(report.scan_ok)
+        self.assertGreater(report.total_count, 50)
+        by_id = {status.item.item_id: status for status in report.items}
+        if slot.name == "oldmoon":
+            self.assertEqual(by_id[2141].collected, 11)
+            self.assertEqual(by_id[2143].collected, 10)
+            self.assertTrue(by_id[2141].owned)
+            self.assertTrue(by_id[2143].owned)
+            self.assertTrue(by_id[2103].owned)
+            self.assertTrue(by_id[2009].owned)
+            self.assertTrue(by_id[2013].owned)
+            self.assertFalse(by_id[2149].owned)
+            self.assertEqual(owned.get(2141, 0), 0)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 
 | 目录 | 说明 | 详细用法 |
 | --- | --- | --- |
-| [`projects/ds3-achievement-toolbox`](projects/ds3-achievement-toolbox) | 只读成就指引、剧情装备全收集、迷你浮窗、存档备份、离线掉落率助手 | [项目 README](projects/ds3-achievement-toolbox/README.md) |
+| [`projects/ds3-achievement-toolbox`](projects/ds3-achievement-toolbox) | 只读成就指引、剧情装备全收集、重要物收集、迷你浮窗、存档备份、离线掉落率助手 | [项目 README](projects/ds3-achievement-toolbox/README.md) |
 
 界面操作见 [`docs/20261220_130340_全成就工具箱使用说明.md`](docs/20261220_130340_全成就工具箱使用说明.md)。
 

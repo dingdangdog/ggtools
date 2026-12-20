@@ -35,6 +35,7 @@ from ..guide.save import find_save_files
 from ..guide.tracker import AchievementStatus, GuideReport, build_report
 from ..gear.tags import gear_display_labels
 from ..gear.tracker import GearReport, build_gear_report
+from ..keyitems.tracker import KeyItemReport, build_key_report
 from ..paths import output_dir
 from ..save_backup import SaveBackupManager
 from ..guide.localize import (
@@ -115,6 +116,7 @@ class ToolboxController:
         self.initial_tab = initial_tab
         self.report: Optional[GuideReport] = None
         self.gear_report: Optional[GearReport] = None
+        self.key_report: Optional[KeyItemReport] = None
         self.slot_index: Optional[int] = None
         self.explicit_pinned_id: Optional[str] = None
         self.data0_path: str = ""
@@ -363,6 +365,41 @@ class ToolboxController:
             "items": items,
         }
 
+    def _serialize_keys(self) -> Dict[str, object]:
+        report = self.key_report
+        if report is None:
+            report = build_key_report(
+                save_path=self.custom_save_path if (self.custom_save_path and self.custom_save_path.is_file()) else None,
+                slot_index=self.slot_index,
+            )
+            self.key_report = report
+        items = []
+        for status in report.items:
+            items.append(
+                {
+                    "item_id": status.item.item_id,
+                    "category": status.item.category,
+                    "category_label": t(f"keys.cat_{status.item.category}"),
+                    "name": status.item.name(),
+                    "name_en": status.item.name_en,
+                    "how": status.item.how(),
+                    "owned": bool(status.owned),
+                    "icon": status.icon,
+                    "dlc": status.item.dlc,
+                    "collected": status.collected,
+                    "total": status.total,
+                    "quantity": status.quantity,
+                }
+            )
+        return {
+            "owned_count": report.owned_count,
+            "total_count": report.total_count,
+            "scan_ok": report.scan_ok,
+            "category_owned": report.category_owned,
+            "category_total": report.category_total,
+            "items": items,
+        }
+
     def build_state_payload(self) -> Dict[str, object]:
         report = self.report
         total = report.total_count if report else 43
@@ -459,6 +496,7 @@ class ToolboxController:
             "explicit_pinned_id": self.explicit_pinned_id,
             "achievements": achievements,
             "gear": self._serialize_gear(),
+            "keys": self._serialize_keys(),
             "collectible_chips": chip_rows,
             "covenants": covenants,
             "recommended_covenants": recommended,
@@ -496,6 +534,7 @@ class ToolboxController:
         if self.report and self.report.character:
             self.slot_index = self.report.character.index
         self.gear_report = build_gear_report(save_path=save_arg, slot_index=self.slot_index)
+        self.key_report = build_key_report(save_path=save_arg, slot_index=self.slot_index)
         self._notify_report_updated()
         return self.build_state_payload()
 

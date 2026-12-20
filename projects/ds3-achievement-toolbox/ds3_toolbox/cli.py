@@ -31,6 +31,7 @@ from .paths import output_dir
 _CLI_FLAGS = {
     "--dump",
     "--dump-gear",
+    "--dump-keys",
     "--all",
     "--save",
     "--slot",
@@ -231,12 +232,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mini", action="store_true", help=t("cli.help_mini"))
     parser.add_argument(
         "--tab",
-        choices=("overview", "guide", "gear", "drop", "overlay", "save", "toolbox"),
+        choices=("overview", "guide", "gear", "keys", "drop", "overlay", "save", "toolbox"),
         default="overview",
         help=t("cli.help_tab"),
     )
     parser.add_argument("--dump", action="store_true", help=t("cli.help_dump"))
     parser.add_argument("--dump-gear", action="store_true", help=t("cli.help_dump_gear"))
+    parser.add_argument("--dump-keys", action="store_true", help=t("cli.help_dump_keys"))
     parser.add_argument("--all", action="store_true", help=t("cli.help_all"))
     parser.add_argument("--save", type=str, default="", help=t("cli.help_save"))
     parser.add_argument("--slot", type=int, default=None, help=t("cli.help_slot"))
@@ -289,6 +291,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         save = Path(args.save) if args.save else None
         report = build_gear_report(save_path=save, slot_index=args.slot)
         sys.stdout.write(format_gear_report_text(report, only_missing=not args.all))
+        return 0
+
+    if args.dump_keys:
+        from .keyitems.tracker import build_key_report, format_key_report_text
+
+        save = Path(args.save) if args.save else None
+        report = build_key_report(save_path=save, slot_index=args.slot)
+        sys.stdout.write(format_key_report_text(report, only_missing=not args.all))
         return 0
 
     drop_cli_requested = any(

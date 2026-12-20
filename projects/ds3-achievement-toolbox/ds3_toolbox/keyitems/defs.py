@@ -39,14 +39,12 @@ KEYITEM_ROWS: Tuple[dict, ...] = (
     {"item_id": 2008, "category": "key", "dlc": ""},
     {"item_id": 2009, "category": "key", "dlc": ""},
     {"item_id": 2010, "category": "key", "dlc": ""},
-    {"item_id": 2011, "category": "key", "dlc": ""},
     {"item_id": 2012, "category": "key", "dlc": ""},
     {"item_id": 2013, "category": "key", "extra_ids": (2015,), "dlc": ""},
     {"item_id": 2014, "category": "key", "dlc": ""},
     {"item_id": 2155, "category": "key", "dlc": "dlc1"},
     {"item_id": 2119, "category": "tome", "dlc": ""},
     {"item_id": 2120, "category": "tome", "dlc": ""},
-    {"item_id": 2121, "category": "tome", "dlc": ""},
     {"item_id": 2144, "category": "tome", "dlc": ""},
     {"item_id": 2145, "category": "tome", "dlc": ""},
     {"item_id": 2127, "category": "tome", "dlc": ""},
@@ -115,16 +113,14 @@ GUIDES: Dict[int, Tuple[str, str, str]] = {
     2001: ("洛斯里克高墙，升降机房间。", "High Wall of Lothric, lift chamber.", "ロスリックの高壁、リフト部屋。"),
     2007: ("不死聚落，救出伊莉娜相关的窗栏钥匙。", "Undead Settlement, used to free Irina.", "不死街。イリーナ救出に使います。"),
     2008: ("伊鲁席尔地下监牢，狱卒掉落或拾取的钥匙串，用于救出卡露拉。", "Irithyll Dungeon. Used to free Karla.", "イルシールの地下牢。カルラ救出に使います。"),
-    2009: ("幽邃教堂，墓地钥匙。", "Cathedral of the Deep grave key.", "深みの聖堂の墓地の鍵。"),
+    2009: ("把安葬者骨灰交给传火祭祀场侍女后，可向她购买墓地的钥匙。用于打开不死聚落地下水道的铁门。", "Give Mortician's Ashes to the Shrine Handmaid, then buy the Grave Key. It opens the sewer door in Undead Settlement.", "墓守の遺灰を祭祀場の侍女に渡すと購入できます。不死街の地下水路の扉を開けます。"),
     2010: ("不死聚落，监牢钥匙。", "Undead Settlement cell key.", "不死街の牢の鍵。"),
-    2011: ("伊鲁席尔地下监牢一楼钥匙。", "Irithyll Dungeon ground floor key.", "地下牢1階の鍵。"),
     2012: ("伊鲁席尔地下监牢，古老监牢钥匙。", "Irithyll Dungeon old cell key.", "地下牢の古牢の鍵。"),
-    2013: ("防火女伊莉娜线可获得塔的钥匙；也可在相关流程中取得。用于打开传火祭祀场塔楼。", "Obtained from Irina's quest or the related Firelink tower path.", "イリーナ関連で入手し、祭祀場の塔を開けます。"),
+    2013: ("传火祭祀场侍女出售，售价 20000 魂。杀死伊莉娜也会掉落。用于打开祭祀场后方钟塔。已使用的钥匙仍会计入收集。", "Sold by the Shrine Handmaid for 20,000 souls, or dropped by Irina of Carim. Opens the bell tower behind Firelink. A used key still counts as collected.", "祭祀場の侍女が20000ソウルで販売。イリーナを倒しても入手できます。使用済みでも収集済みとして数えます。"),
     2014: ("洛斯里克城，黑手哥德希尔特掉落。用于打开大书库。", "Dropped by Black Hand Gotthard in Lothric Castle. Opens the Grand Archives.", "ロスリック城のゴットハルトが落とします。大書庫の鍵です。"),
     2155: ("阿里安德尔绘画世界，维赫勒相关。需拥有 DLC。", "Painted World of Ariandel, related to Sir Vilhelm. Requires the DLC.", "アリアンデル。ヴィルヘルム関連。DLCが必要です。"),
     2119: ("不死聚落。交给伊莉娜后可学习卡利姆奇迹。", "Undead Settlement. Give it to Irina for Carim miracles.", "不死街。イリーナに渡すとカリムの奇跡を学べます。"),
     2120: ("洛斯里克城。交给伊莉娜。", "Lothric Castle. Give it to Irina.", "ロスリック城。イリーナに渡します。"),
-    2121: ("洛斯里克城阳光祭坛附近。交给伊莉娜。", "Near the Lothric Castle sunlight altar. Give it to Irina.", "ロスリック城の太陽祭壇付近。イリーナに渡します。"),
     2144: ("幽邃教堂。交给卡露拉，不要交给伊莉娜。", "Cathedral of the Deep. Give it to Karla, not Irina.", "深みの聖堂。カルラに渡します。イリーナには渡さないでください。"),
     2145: ("隆道尔相关。交给卡露拉。", "Londor-related. Give it to Karla.", "ロンドール関連。カルラに渡します。"),
     2127: ("活祭品之路大螃蟹附近。交给柯弭库斯。", "Road of Sacrifices, near the giant crab. Give it to Cornyx.", "生贄の道の大蟹付近。コルニクスに渡します。"),
@@ -153,7 +149,20 @@ GUIDES: Dict[int, Tuple[str, str, str]] = {
     2153: ("阿里安德尔绘画世界，冠军的墓地相关。需拥有 DLC。", "Painted World of Ariandel, Champion's Gravetender area. Requires the DLC.", "アリアンデル、王者の墓関連。DLCが必要です。"),
     2156: ("环印城。需拥有 DLC。", "The Ringed City. Requires the DLC.", "リングドシティ。DLCが必要です。"),
     2158: ("击败奴隶骑士盖尔后获得。需拥有 DLC。", "Obtained after Slave Knight Gael. Requires the DLC.", "奴隷騎士ゲール撃破後に入手。DLCが必要です。"),
-    2159: ("环印城相关誓约流程。需拥有 DLC。", "The Ringed City covenant path. Requires the DLC.", "リングドシティの誓約関連。DLCが必要です。"),
+    2159: ("教堂之枪誓约达到等级 1 后获得，需向祭坛奉献 10 个费莲诺尔枪饰。需拥有 DLC。", "Spears of the Church rank 1 reward after offering 10 Filianore's Spear Ornaments. Requires the DLC.", "教会の槍のランク1報酬。フィリアノールの槍飾りを10個捧げる必要があります。DLCが必要です。"),
+}
+
+# Flags that ItemLotParam does not record, or records incorrectly.
+EXTRA_FLAGS = {
+    2013: (50006160, 54000180, 54000190),  # Irina drop, tower Estus Shard, Fire Keeper Soul
+    2159: (6831,),  # Spears of the Church rank 1
+}
+
+# Quantity-1 shop stock flags. DS3 stores the sold count as an event value,
+# so prepare.py expands each base flag into an 8-bit window.
+SHOP_STOCK_FLAGS = {
+    2009: 74001090,  # Grave Key
+    2013: 74001020,  # Tower Key
 }
 
 

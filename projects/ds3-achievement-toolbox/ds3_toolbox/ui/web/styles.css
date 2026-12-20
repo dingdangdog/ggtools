@@ -398,12 +398,16 @@ code {
   justify-content: space-between;
   padding: 16px 10px 14px 10px;
   z-index: 15;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .nav-list {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .nav-item {
@@ -480,7 +484,8 @@ code {
 }
 
 .main-stage:has(#page-guide.active),
-.main-stage:has(#page-gear.active) {
+.main-stage:has(#page-gear.active),
+.main-stage:has(#page-keys.active) {
   overflow: hidden;
 }
 
@@ -495,7 +500,8 @@ code {
 }
 
 #page-guide.active,
-#page-gear.active {
+#page-gear.active,
+#page-keys.active {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -1466,16 +1472,21 @@ button:disabled {
 }
 
 /* ================= SUBPAGES COMMON ================= */
-#page-toolbox,
+#page-drop,
+#page-overlay,
+#page-save,
 #page-guide,
 #page-gear,
+#page-keys,
 #page-settings,
 #page-about {
   padding: 20px 26px 26px 26px;
   min-width: 0;
 }
 
-#page-toolbox .page-head {
+#page-drop .page-head,
+#page-overlay .page-head,
+#page-save .page-head {
   flex-wrap: wrap;
 }
 
@@ -1573,12 +1584,10 @@ button:disabled {
   box-shadow: inset 0 1px 0 rgba(255, 232, 174, 0.25);
 }
 
-.tool-subpanel,
 .settings-subpanel {
   display: none;
 }
 
-.tool-subpanel.active,
 .settings-subpanel.active {
   display: block;
 }
@@ -2229,134 +2238,14 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* ================= TOOLBOX HUB (design/3_2_new) ================= */
-.tbx-runtime-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-
-.tbx-runtime-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.tbx-runtime-text {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text);
-}
-
-.tbx-runtime-muted,
-.tbx-runtime-hint,
-.tbx-card-meta {
-  font-size: 12px;
-  color: var(--text-sub);
-}
-
-.tbx-runtime-split {
-  color: var(--text-muted);
-}
-
-.tbx-tool-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  align-items: stretch;
-}
-
-.tbx-tool-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  min-height: 188px;
-}
-
-.tbx-tool-card:hover {
-  border-color: var(--border-gold);
-}
-
-.tbx-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.tbx-card-title-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.tbx-card-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid var(--border-gold);
-  background: rgba(46, 41, 35, 0.9);
-  color: var(--gold);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.tbx-card-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
-}
-
-.tbx-card-desc {
-  margin: 0;
-  flex: 1;
-  font-size: 12.4px;
-  line-height: 1.55;
-  color: var(--text-sub);
-}
-
-.tbx-card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-soft);
-}
-
-.tbx-back-btn {
-  align-self: flex-start;
-  margin-bottom: 6px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--gold);
-  font-size: 12.2px;
-  cursor: pointer;
-}
-
-.tbx-back-btn:hover {
-  color: var(--gold-bright);
-}
-
-#page-toolbox .page-head {
+#page-drop .page-head,
+#page-overlay .page-head,
+#page-save .page-head {
   align-items: flex-start;
 }
 
-/* ================= TOOLBOX: OVERLAY PANEL (design/4) ================= */
-#tool-panel-overlay {
+/* ================= OVERLAY PANEL (design/4) ================= */
+#page-overlay {
   min-width: 0;
   max-width: 100%;
   overflow-x: hidden;
@@ -2865,9 +2754,16 @@ kbd {
 
 #page-guide .page-head,
 #page-gear .page-head,
+#page-keys .page-head {
+  flex-wrap: wrap;
+}
+
+#page-keys .page-head,
 #page-guide .guide-toolbar,
 #page-gear .guide-toolbar,
-#page-gear .gear-summary {
+#page-keys .guide-toolbar,
+#page-gear .gear-summary,
+#page-keys .gear-summary {
   flex-shrink: 0;
 }
 
@@ -3456,8 +3352,7 @@ kbd {
   .two-col-equal,
   .settings-grid,
   .ovl-status-bar,
-  .ovl-workspace,
-  .tbx-tool-grid {
+  .ovl-workspace {
     grid-template-columns: 1fr;
   }
   .ovl-status-end {
