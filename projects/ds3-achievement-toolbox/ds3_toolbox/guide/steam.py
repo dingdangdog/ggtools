@@ -23,10 +23,14 @@ class SteamAchievement:
     group: str
     name_zh: str
     name_en: str
+    name_ja: str
     desc_zh: str
     desc_en: str
+    desc_ja: str
     unlocked: bool
     unlock_time: Optional[int]
+    icon: str = ""
+    icon_gray: str = ""
 
 
 def find_steam_root() -> Optional[Path]:
@@ -93,7 +97,9 @@ def _parse_binary_kv(data: bytes) -> dict:
                 out[key] = int.from_bytes(data[i : i + 8], "little")
                 i += 8
             else:
-                raise SteamError(f"无法解析 Steam KeyValues 类型 {kind}")
+                from ..i18n import t
+
+                raise SteamError(t("steam.bad_kv", kind=kind))
         return out
 
     return parse_dict()
@@ -147,15 +153,21 @@ def find_steam_user_stats_path(steam_root: Optional[Path] = None) -> Optional[Pa
 def load_steam_achievements(steam_root: Optional[Path] = None) -> List[SteamAchievement]:
     root = steam_root or find_steam_root()
     if root is None:
-        raise SteamError("未找到 Steam 安装目录")
+        from ..i18n import t
+
+        raise SteamError(t("steam.no_root"))
     stats_dir = root / "appcache" / "stats"
     schema_path = stats_dir / f"UserGameStatsSchema_{APP_ID}.bin"
     if not schema_path.is_file():
-        raise SteamError(f"未找到成就定义文件：{schema_path}")
+        from ..i18n import t
+
+        raise SteamError(t("steam.no_schema", path=schema_path))
 
     user_path = find_steam_user_stats_path(root)
     if user_path is None:
-        raise SteamError("未找到本机黑暗之魂 3 成就进度文件")
+        from ..i18n import t
+
+        raise SteamError(t("steam.no_user"))
 
     schema = _parse_binary_kv(schema_path.read_bytes())
     user = _parse_binary_kv(user_path.read_bytes())
@@ -174,10 +186,14 @@ def load_steam_achievements(steam_root: Optional[Path] = None) -> List[SteamAchi
                 group=group,
                 name_zh=str(names.get("schinese") or names.get("english") or ach_id),
                 name_en=str(names.get("english") or ach_id),
+                name_ja=str(names.get("japanese") or names.get("english") or ach_id),
                 desc_zh=str(descs.get("schinese") or descs.get("english") or ""),
                 desc_en=str(descs.get("english") or ""),
+                desc_ja=str(descs.get("japanese") or descs.get("english") or ""),
                 unlocked=unlocked,
                 unlock_time=stamp,
+                icon=str(display.get("icon") or ""),
+                icon_gray=str(display.get("icon_gray") or ""),
             )
         )
     return achievements

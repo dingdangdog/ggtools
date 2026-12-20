@@ -9,10 +9,15 @@ from pathlib import Path
 import re
 from typing import Dict, Optional, Set, Tuple
 
+from ..i18n import t
+
 
 IS_WINDOWS = os.name == "nt"
 
 # Virtual keys
+VK_F5 = 0x74
+VK_F6 = 0x75
+VK_F7 = 0x76
 VK_F8 = 0x77
 VK_F9 = 0x78
 VK_F10 = 0x79
@@ -46,6 +51,11 @@ SWP_NOZORDER = 0x0004
 SWP_NOACTIVATE = 0x0010
 SWP_FRAMECHANGED = 0x0020
 SWP_SHOWWINDOW = 0x0040
+
+SW_SHOW = 5
+SW_RESTORE = 9
+VK_MENU = 0x12
+KEYEVENTF_KEYUP = 0x0002
 
 # GetAncestor / Monitor flags
 GA_ROOT = 2
@@ -232,6 +242,59 @@ def ensure_topmost_noactivate(hwnd: int) -> None:
         pass
 
 
+def activate_window(hwnd: int) -> bool:
+    """Show a top-level window and give it keyboard focus, even if another app is foreground."""
+    if not IS_WINDOWS or not hwnd:
+        return False
+    try:
+        user32 = ctypes.windll.user32
+        kernel32 = ctypes.windll.kernel32
+        hwnd_t = wintypes.HWND(hwnd)
+
+        if user32.IsIconic(hwnd_t):
+            user32.ShowWindow(hwnd_t, SW_RESTORE)
+        else:
+            user32.ShowWindow(hwnd_t, SW_SHOW)
+
+        if int(user32.GetForegroundWindow() or 0) == int(hwnd):
+            user32.SetFocus(hwnd_t)
+            return True
+
+        fg = user32.GetForegroundWindow()
+        current_tid = int(kernel32.GetCurrentThreadId())
+        fg_tid = int(user32.GetWindowThreadProcessId(fg, None) or 0) if fg else 0
+        target_tid = int(user32.GetWindowThreadProcessId(hwnd_t, None) or 0)
+
+        attached_fg = False
+        attached_target = False
+        try:
+            if fg_tid and fg_tid != current_tid:
+                attached_fg = bool(user32.AttachThreadInput(current_tid, fg_tid, True))
+            if target_tid and target_tid != current_tid and target_tid != fg_tid:
+                attached_target = bool(user32.AttachThreadInput(current_tid, target_tid, True))
+            user32.BringWindowToTop(hwnd_t)
+            user32.SetForegroundWindow(hwnd_t)
+            user32.SetActiveWindow(hwnd_t)
+            user32.SetFocus(hwnd_t)
+        finally:
+            if attached_target:
+                user32.AttachThreadInput(current_tid, target_tid, False)
+            if attached_fg:
+                user32.AttachThreadInput(current_tid, fg_tid, False)
+
+        if int(user32.GetForegroundWindow() or 0) == int(hwnd):
+            return True
+
+        # Synthesized Alt unlocks SetForegroundWindow when Windows still blocks focus steal.
+        user32.keybd_event(VK_MENU, 0, 0, 0)
+        user32.SetForegroundWindow(hwnd_t)
+        user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
+        user32.SetFocus(hwnd_t)
+        return int(user32.GetForegroundWindow() or 0) == int(hwnd)
+    except Exception:
+        return False
+
+
 def is_key_down(vk: int) -> bool:
     """Check global key state without hooking or stealing focus."""
     if not IS_WINDOWS:
@@ -393,7 +456,7 @@ def configure_ds3_borderless_graphics_xml(target_w: Optional[int] = None, target
     """
     path = find_graphics_config_path()
     if path is None:
-        return False, "还没找到游戏画面设置。请先打开过一次《黑暗之魂 3》。"
+        return False, t("overlay.xml_missing")
 
     if not target_w or not target_h:
         mon, _ = get_monitor_bounds(find_ds3_window())
@@ -425,10 +488,10 @@ def configure_ds3_borderless_graphics_xml(target_w: Optional[int] = None, target
         path.write_bytes(new_text.encode(enc))
         running = find_ds3_window() is not None
         if running:
-            return True, f"已把游戏设为窗口模式（{target_w}×{target_h}）。请先退出游戏再重新打开，进入标题画面后即可看到浮窗。"
-        return True, f"已把游戏设为窗口模式（{target_w}×{target_h}）。现在打开游戏就能看到浮窗；进入标题画面后，如需铺满屏幕可再点「铺满屏幕」。"
+            return True, t("overlay.windowed_running", w=target_w, h=target_h)
+        return True, t("overlay.windowed_idle", w=target_w, h=target_h)
     except OSError as exc:
-        return False, f"设置窗口模式失败：{exc}"
+        return False, t("overlay.windowed_fail", error=exc)
 
 
 def get_ds3_window_status() -> Tuple[str, Optional[int]]:
@@ -466,18 +529,18 @@ def apply_ds3_borderless(hwnd: Optional[int] = None) -> Tuple[bool, str]:
     """Convert a fully-loaded windowed Dark Souls III window into borderless fullscreen."""
     target = hwnd or find_ds3_window()
     if not target:
-        return False, "还没检测到正在运行的游戏。请先打开《黑暗之魂 3》，进入标题画面后再铺满屏幕。"
+        return False, t("overlay.fill_need_game")
     if IS_WINDOWS and not ctypes.windll.user32.IsWindowVisible(wintypes.HWND(target)):
-        return False, "游戏窗口还没准备好，请等到进入标题画面后再铺满屏幕。"
+        return False, t("overlay.fill_not_ready")
     uptime = get_window_process_uptime_seconds(target)
     if uptime is not None and uptime < MIN_DS3_UPTIME_SECONDS:
         wait_s = int(MIN_DS3_UPTIME_SECONDS - uptime) + 1
-        return False, f"游戏刚启动，请再等约 {wait_s} 秒，进入标题画面后再铺满屏幕。"
+        return False, t("overlay.fill_wait", n=wait_s)
     status, _ = get_ds3_window_status()
     if status == "exclusive_fullscreen":
-        return False, "游戏现在是全屏，浮窗会被挡住。请先改成窗口模式，再铺满屏幕。"
+        return False, t("overlay.fill_need_windowed")
     if status == "borderless":
-        return True, "游戏已经铺满屏幕，浮窗可以正常显示。"
+        return True, t("overlay.fill_already")
     try:
         mon, _ = get_monitor_bounds(target)
         ml, mt, mr, mb = mon
@@ -496,18 +559,18 @@ def apply_ds3_borderless(hwnd: Optional[int] = None) -> Tuple[bool, str]:
             SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
         )
         _CONVERTED_BORDERLESS_HWNDS.add(target)
-        return True, f"已铺满屏幕（{mw}×{mh}），浮窗可以正常显示。"
+        return True, t("overlay.fill_ok", w=mw, h=mh)
     except Exception as exc:
-        return False, f"铺满屏幕失败：{exc}"
+        return False, t("overlay.fill_fail", error=exc)
 
 
 def restore_ds3_windowed() -> Tuple[bool, str]:
     """Restore a previously borderless Dark Souls III window back to a normal framed window."""
     status, hwnd = get_ds3_window_status()
     if not hwnd:
-        return False, "还没检测到正在运行的游戏。"
+        return False, t("overlay.restore_need_game")
     if status != "borderless":
-        return False, "当前不是铺满屏幕状态，无需恢复。"
+        return False, t("overlay.restore_not_needed")
 
     try:
         mon, _ = get_monitor_bounds(hwnd)
@@ -530,9 +593,9 @@ def restore_ds3_windowed() -> Tuple[bool, str]:
             SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
         )
         _CONVERTED_BORDERLESS_HWNDS.discard(hwnd)
-        return True, "已恢复成普通窗口。"
+        return True, t("overlay.restore_ok")
     except Exception as exc:
-        return False, f"恢复窗口失败：{exc}"
+        return False, t("overlay.restore_fail", error=exc)
 
 
 def toggle_ds3_borderless() -> Tuple[bool, str]:
@@ -542,9 +605,9 @@ def toggle_ds3_borderless() -> Tuple[bool, str]:
     """
     status, hwnd = get_ds3_window_status()
     if not hwnd:
-        return False, "还没检测到正在运行的游戏。请先把游戏设为窗口模式，打开后再铺满屏幕。"
+        return False, t("overlay.need_game")
     if status == "exclusive_fullscreen":
-        return False, "游戏现在是全屏，浮窗会被挡住。请先改成窗口模式。"
+        return False, t("overlay.need_windowed")
     if status == "windowed":
         return apply_ds3_borderless(hwnd)
     return restore_ds3_windowed()
@@ -553,10 +616,10 @@ def toggle_ds3_borderless() -> Tuple[bool, str]:
 def _screen_mode_label(mode: object) -> str:
     text = str(mode or "").strip().upper()
     if text == "WINDOW":
-        return "窗口模式"
+        return t("overlay.mode_window")
     if text == "FULLSCREEN":
-        return "全屏"
-    return "未知"
+        return t("overlay.mode_fullscreen")
+    return t("overlay.mode_unknown")
 
 
 def describe_ds3_overlay_setup() -> Dict[str, object]:
@@ -571,57 +634,57 @@ def describe_ds3_overlay_setup() -> Dict[str, object]:
         win_w = int(cfg.get("win_w") or 0)
         win_h = int(cfg.get("win_h") or 0)
         if win_w and win_h:
-            config_line = f"游戏画面设置：{mode_label} · {win_w}×{win_h}"
+            config_line = t("overlay.config_line", mode=mode_label, w=win_w, h=win_h)
         else:
-            config_line = f"游戏画面设置：{mode_label}"
+            config_line = t("overlay.config_mode", mode=mode_label)
         already_windowed_cfg = str(cfg.get("screen_mode") or "").upper() == "WINDOW"
     else:
-        config_line = f"还没找到游戏画面设置。请先打开过一次游戏。本机显示器：{mw}×{mh}"
+        config_line = t("overlay.config_missing", w=mw, h=mh)
         already_windowed_cfg = False
 
     if status == "not_running":
         if already_windowed_cfg:
-            short_label = "游戏未打开"
-            status_text = "游戏还没打开。画面已是窗口模式，打开后就能看到浮窗。"
-            next_hint = "直接打开游戏即可。进入标题画面后，如需铺满屏幕，回到本页点「重新检测」，再点「铺满屏幕」。"
+            short_label = t("overlay.not_running_windowed_short")
+            status_text = t("overlay.not_running_windowed_text")
+            next_hint = t("overlay.not_running_windowed_hint")
             status_level = "ok"
             show_windowed_btn = False
         else:
-            short_label = "游戏未打开"
-            status_text = "游戏还没打开。若要用浮窗，请先把游戏设为窗口模式。"
-            next_hint = "点「把游戏设为窗口模式」，然后再打开游戏。也可以进游戏后，在「系统 → 画面设定」里改成窗口模式。"
+            short_label = t("overlay.not_running_short")
+            status_text = t("overlay.not_running_text")
+            next_hint = t("overlay.not_running_hint")
             status_level = ""
             show_windowed_btn = True
         show_fill_btn = False
         show_restore_btn = False
     elif status == "exclusive_fullscreen":
-        short_label = "全屏中，浮窗被挡住"
-        status_text = "游戏现在是全屏，浮窗会被挡住。"
-        next_hint = "请在游戏「系统 → 画面设定」里改成窗口模式；或先退出游戏，再点「把游戏设为窗口模式」。"
+        short_label = t("overlay.fullscreen_short")
+        status_text = t("overlay.fullscreen_text")
+        next_hint = t("overlay.fullscreen_hint")
         status_level = "danger"
         show_windowed_btn = True
         show_fill_btn = False
         show_restore_btn = False
     elif status == "windowed":
-        short_label = "窗口模式，浮窗可用"
-        status_text = "游戏正在窗口模式运行，浮窗可以显示。"
-        next_hint = "进入标题画面后，点「铺满屏幕」。看起来仍是全屏，浮窗会继续显示。"
+        short_label = t("overlay.windowed_short")
+        status_text = t("overlay.windowed_text")
+        next_hint = t("overlay.windowed_hint")
         status_level = "warn"
         show_windowed_btn = False
         show_fill_btn = True
         show_restore_btn = False
     elif status == "borderless":
-        short_label = "已铺满，浮窗可用"
-        status_text = "游戏已铺满屏幕，浮窗可以正常显示。"
-        next_hint = "按 F8 打开或收起迷你浮窗。若要改回普通窗口，点「恢复成普通窗口」。"
+        short_label = t("overlay.borderless_short")
+        status_text = t("overlay.borderless_text")
+        next_hint = t("overlay.borderless_hint")
         status_level = "ok"
         show_windowed_btn = False
         show_fill_btn = False
         show_restore_btn = True
     else:
-        short_label = "状态未知"
-        status_text = "暂时无法判断游戏画面状态。"
-        next_hint = "请点「重新检测」。"
+        short_label = t("overlay.unknown_short")
+        status_text = t("overlay.unknown_text")
+        next_hint = t("overlay.unknown_hint")
         status_level = ""
         show_windowed_btn = True
         show_fill_btn = False

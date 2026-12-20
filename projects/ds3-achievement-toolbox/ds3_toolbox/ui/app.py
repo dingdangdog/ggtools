@@ -8,7 +8,9 @@ import tkinter as tk
 from typing import Callable, Dict, List, Optional, Tuple
 
 from .. import __version__
+from ..guide.localize import ng_short, report_ng_label
 from ..guide.tracker import AchievementStatus, GuideReport, build_report
+from ..i18n import current_preference, ensure_initialized, set_preference, t
 from ..paths import app_icon_path
 from .drop_view import DropView
 from .guide_view import GuideView
@@ -47,9 +49,13 @@ from .theme import (
 from .widgets import PillButton, ScrollArea, bind_window_drag
 from .win32_overlay import (
     DWMWCP_ROUND,
+    VK_F5,
+    VK_F6,
+    VK_F7,
     VK_F8,
     VK_F9,
     VK_F10,
+    activate_window,
     apply_dwm_modern_style,
     apply_overlay_exstyle,
     enable_dpi_awareness,
@@ -60,11 +66,12 @@ from .win32_overlay import (
 )
 
 NAV_TABS: Tuple[Tuple[str, str, Optional[str]], ...] = (
-    ("overview", "总览", None),
-    ("guide", "成就指引", None),
-    ("drop", "掉落助手", "离线"),
-    ("overlay", "悬浮适配", None),
+    ("overview", "tk.nav_overview", None),
+    ("guide", "tk.nav_guide", None),
+    ("drop", "tk.nav_drop", "tk.offline"),
+    ("overlay", "tk.nav_overlay", None),
 )
+LANG_CYCLE = ("system", "zh-CN", "ja", "en")
 
 
 def apply_window_icon(window: tk.Misc) -> None:
@@ -91,8 +98,9 @@ class ToolboxApp:
         prefilled_data0: Optional[Path] = None,
     ) -> None:
         enable_dpi_awareness()
+        ensure_initialized()
         self.root = tk.Tk()
-        self.root.title("黑暗之魂 3 全成就工具箱")
+        self.root.title(t("app.window_title"))
         apply_window_icon(self.root)
         self.root.configure(bg=BORDER_GOLD)
         self.root.overrideredirect(True)
@@ -118,11 +126,15 @@ class ToolboxApp:
         self._save_mtime = 0.0
         self._steam_mtime = 0.0
         self._poll_tick = 0
+        self._f5_down = False
+        self._f6_down = False
+        self._f7_down = False
         self._f8_down = False
         self._f9_down = False
         self._f10_down = False
         self._resize_origin = (0, 0, 0, 0)
         self._toast_after_id: Optional[str] = None
+        self._prefilled_data0 = prefilled_data0
 
         self._nav_items: Dict[str, Tuple[tk.Frame, tk.Label, tk.Frame]] = {}
         self._views: Dict[str, tk.Frame] = {}
@@ -142,7 +154,6 @@ class ToolboxApp:
 
         # Global wheel & shortcuts
         self.root.bind_all("<MouseWheel>", self._on_mouse_wheel)
-        self.root.bind("<F5>", lambda _e: self.refresh(user_initiated=True))
         self.root.bind("<Escape>", lambda _e: self.switch_mode("mini"))
 
         # Initial data load & render
@@ -179,7 +190,7 @@ class ToolboxApp:
         dot.pack(side="left", padx=(0, 6))
         bind_window_drag(dot, self.root)
 
-        title = tk.Label(brand, text="黑暗之魂 3 · 全成就工具箱", bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_TITLE)
+        title = tk.Label(brand, text=t("app.title"), bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_TITLE)
         title.pack(side="left")
         bind_window_drag(title, self.root)
 
@@ -190,7 +201,7 @@ class ToolboxApp:
         # Character dropdown button
         self.char_btn = PillButton(
             header,
-            "读取角色中… ▾",
+            t("tk.loading_chars"),
             self._open_character_menu,
             bg=BG_CARD,
             hover_bg=BG_CARD_HOVER,
@@ -209,7 +220,7 @@ class ToolboxApp:
 
         self.ds3_status_btn = PillButton(
             actions,
-            "全屏适配",
+            t("tk.fullscreen"),
             lambda: self.switch_tab("overlay"),
             padx=8,
             pady=3,
@@ -218,7 +229,7 @@ class ToolboxApp:
 
         self.topmost_btn = PillButton(
             actions,
-            "置顶",
+            t("tk.topmost"),
             self._toggle_topmost,
             bg=BADGE_PIN_BG,
             fg=GOLD_BRIGHT,
@@ -239,7 +250,7 @@ class ToolboxApp:
 
         self.dock_btn = PillButton(
             actions,
-            "靠左",
+            t("tk.dock_left"),
             self._toggle_dock_side,
             padx=7,
             pady=3,
@@ -248,7 +259,7 @@ class ToolboxApp:
 
         PillButton(
             actions,
-            "刷新",
+            t("tk.refresh"),
             lambda: self.refresh(user_initiated=True),
             padx=7,
             pady=3,
@@ -256,7 +267,7 @@ class ToolboxApp:
 
         PillButton(
             actions,
-            "迷你 F8",
+            t("tk.mini"),
             lambda: self.switch_mode("mini"),
             bg=BADGE_PIN_BG,
             hover_bg="#3d2f1b",
@@ -266,6 +277,14 @@ class ToolboxApp:
             padx=9,
             pady=3,
         ).pack(side="left", padx=(4, 2))
+
+        PillButton(
+            actions,
+            t("tk.lang"),
+            self._cycle_language,
+            padx=7,
+            pady=3,
+        ).pack(side="left", padx=2)
 
         PillButton(
             actions,
@@ -290,20 +309,20 @@ class ToolboxApp:
         nav_left = tk.Frame(nav, bg=BG_PANEL)
         nav_left.pack(side="left", fill="y", padx=(14, 0))
 
-        for key, label, badge_text in NAV_TABS:
+        for key, label_key, badge_key in NAV_TABS:
             tab_wrap = tk.Frame(nav_left, bg=BG_PANEL, cursor="hand2")
             tab_wrap.pack(side="left", fill="y", padx=(0, 6))
 
             inner = tk.Frame(tab_wrap, bg=BG_PANEL)
             inner.pack(fill="both", expand=True, padx=10)
 
-            lbl = tk.Label(inner, text=label, bg=BG_PANEL, fg=TEXT_SUB, font=FONT_BODY_BOLD)
+            lbl = tk.Label(inner, text=t(label_key), bg=BG_PANEL, fg=TEXT_SUB, font=FONT_BODY_BOLD)
             lbl.pack(side="left", pady=(7, 5))
 
-            if badge_text:
+            if badge_key:
                 b = tk.Label(
                     inner,
-                    text=badge_text,
+                    text=t(badge_key),
                     bg=MISS_BG,
                     fg=MISS,
                     font=(FONT_FAMILY, 7, "bold"),
@@ -324,7 +343,7 @@ class ToolboxApp:
         # Right side of nav: live achievement pill
         self.nav_summary_lbl = tk.Label(
             nav,
-            text="Steam 成就 0 / 43",
+            text=t("tk.steam_progress0"),
             bg=BG_PANEL,
             fg=GOLD,
             font=FONT_SMALL_BOLD,
@@ -389,7 +408,7 @@ class ToolboxApp:
 
         self.status_lbl = tk.Label(
             footer,
-            text="● 只读同步 · 营火休息后自动刷新",
+            text=t("tk.readonly_sync"),
             bg=BG_PANEL,
             fg=TEXT_MUTED,
             font=FONT_SMALL,
@@ -404,7 +423,7 @@ class ToolboxApp:
 
         tk.Label(
             footer,
-            text="F8 迷你/展开   ·   F9 穿透/拖动   ·   F10 隐藏",
+            text=t("tk.hotkeys"),
             bg=BG_PANEL,
             fg=TEXT_MUTED,
             font=FONT_SMALL,
@@ -498,6 +517,8 @@ class ToolboxApp:
             self.root.update_idletasks()
             self._apply_window_styles()
             self.root.lift()
+            self.root.focus_force()
+            activate_window(get_root_hwnd(self.root))
         elif target == "mini":
             self.root.withdraw()
             self._render_mini()
@@ -514,8 +535,8 @@ class ToolboxApp:
             self.mini_hud.position()
             self.mini_hud.apply_styles()
         else:
-            state = "穿透锁定" if self.mini_hud.click_through else "已解锁可拖动"
-            self._toast(f"迷你浮窗已切换为：{state}", GOLD_BRIGHT)
+            state = t("tk.mini_locked") if self.mini_hud.click_through else t("tk.mini_unlocked")
+            self._toast(t("tk.mini_switched", state=state), GOLD_BRIGHT)
         if self.active_tab == "overlay":
             self.overlay_view.refresh_status()
 
@@ -538,10 +559,10 @@ class ToolboxApp:
         )
         if self.topmost:
             self.topmost_btn.set_palette(bg=BADGE_PIN_BG, fg=GOLD_BRIGHT, border=BORDER_GOLD)
-            self._toast("窗口已置顶（悬浮于游戏之上）", GOLD_BRIGHT)
+            self._toast(t("tk.topmost_on"), GOLD_BRIGHT)
         else:
             self.topmost_btn.set_palette(bg=BG_CARD, fg=TEXT_SUB, border=BORDER)
-            self._toast("已取消窗口置顶（普通桌面窗口模式）", TEXT_SUB)
+            self._toast(t("tk.topmost_off"), TEXT_SUB)
 
     def _cycle_alpha(self) -> None:
         self.alpha_index = (self.alpha_index + 1) % len(WINDOW_ALPHAS)
@@ -551,7 +572,7 @@ class ToolboxApp:
 
     def _toggle_dock_side(self) -> None:
         self.dock_side = "left" if self.dock_side == "right" else "right"
-        self.dock_btn.configure(text="靠右" if self.dock_side == "left" else "靠左")
+        self.dock_btn.configure(text=t("tk.dock_right") if self.dock_side == "left" else t("tk.dock_left"))
         self._position_drawer()
 
     def _get_prefs_summary(self) -> dict:
@@ -565,22 +586,22 @@ class ToolboxApp:
     def _update_ds3_button_state(self) -> str:
         status, _ = get_ds3_window_status()
         if status == "borderless":
-            self.ds3_status_btn.configure(text="已铺满")
+            self.ds3_status_btn.configure(text=t("tk.filled"))
             self.ds3_status_btn.set_palette(fg=OK, border=OK_BORDER)
         elif status == "exclusive_fullscreen":
-            self.ds3_status_btn.configure(text="全屏挡住浮窗")
+            self.ds3_status_btn.configure(text=t("tk.fullscreen_block"))
             self.ds3_status_btn.set_palette(fg=MISS, border=MISS)
         elif status == "windowed":
-            self.ds3_status_btn.configure(text="窗口模式")
+            self.ds3_status_btn.configure(text=t("tk.windowed"))
             self.ds3_status_btn.set_palette(fg=GOLD_BRIGHT, border=BORDER_GOLD)
         else:
-            self.ds3_status_btn.configure(text="浮窗设置")
+            self.ds3_status_btn.configure(text=t("tk.overlay_setup"))
             self.ds3_status_btn.set_palette(fg=TEXT_SUB, border=BORDER)
         return status
 
     def _open_character_menu(self) -> None:
         if not self.report or not self.report.characters:
-            self._toast("未检测到可用角色存档。", MISS)
+            self._toast(t("tk.no_char"), MISS)
             return
         menu = tk.Menu(
             self.root,
@@ -594,11 +615,11 @@ class ToolboxApp:
             font=FONT_BODY,
         )
         for c in self.report.characters:
-            ng = {0: "一周目", 1: "二周目", 2: "三周目"}.get(c.ng_cycle, f"周目{c.ng_cycle + 1}")
+            ng = ng_short(c.ng_cycle)
             if c.cleared_current_cycle:
-                ng += "（已通关）"
+                ng = t("ng.cleared", base=ng)
             mark = "✓ " if self.report.character and c.index == self.report.character.index else "   "
-            label = f"{mark}{c.index + 1}. {c.name or '未命名'}  Lv{c.level} · {ng}"
+            label = f"{mark}{c.index + 1}. {c.name or t('tk.unnamed')}  Lv{c.level} · {ng}"
             menu.add_command(label=label, command=lambda idx=c.index: self._select_slot(idx))
         x = self.char_btn.winfo_rootx()
         y = self.char_btn.winfo_rooty() + self.char_btn.winfo_height() + 2
@@ -668,9 +689,9 @@ class ToolboxApp:
         if self.pinned_ach_id:
             st = self._find_status(self.pinned_ach_id)
             if st:
-                self._toast(f"已将「{display_name(st)}」钉到迷你浮窗", GOLD_BRIGHT)
+                self._toast(t("tk.pinned", name=display_name(st)), GOLD_BRIGHT)
         else:
-            self._toast("已取消固定，迷你浮窗将自动追踪未完成收集项", TEXT_SUB)
+            self._toast(t("tk.unpinned"), TEXT_SUB)
 
     def _cycle_pinned(self, step: int) -> None:
         if not self.report:
@@ -678,13 +699,14 @@ class ToolboxApp:
         candidates = [
             st.definition.ach_id
             for st in self.report.achievements
-            if (not st.unlocked) or st.missing
+            if not st.unlocked
         ]
         if not candidates:
             candidates = [st.definition.ach_id for st in self.report.achievements]
         cur = self._resolved_pinned_id()
         idx = candidates.index(cur) if cur in candidates else 0
         self.pinned_ach_id = candidates[(idx + step) % len(candidates)]
+        self.guide_view.refresh_pin_markers()
         self._render_mini()
         if self.mode == "mini":
             self.mini_hud.position()
@@ -707,15 +729,15 @@ class ToolboxApp:
     def _restore_status_line(self) -> None:
         self._toast_after_id = None
         if not self.report:
-            self.status_lbl.configure(text="● 只读同步中", fg=TEXT_MUTED)
+            self.status_lbl.configure(text=t("tk.syncing"), fg=TEXT_MUTED)
             return
         if not self.report.save_path:
-            self.status_lbl.configure(text="● 未找到本地存档（请先启动游戏生成 DS30000.sl2）", fg=MISS)
+            self.status_lbl.configure(text=t("tk.no_save"), fg=MISS)
         elif not self.report.steam_available:
-            self.status_lbl.configure(text=f"● 只读存档已加载 · Steam 缓存不可用（{self.report.steam_error}）", fg=GOLD)
+            self.status_lbl.configure(text=t("tk.steam_unavailable", error=self.report.steam_error), fg=GOLD)
         else:
             stamp = datetime.now().strftime("%H:%M:%S")
-            self.status_lbl.configure(text=f"● 只读同步正常 · 上次同步 {stamp} · 营火休息自动刷新", fg=TEXT_MUTED)
+            self.status_lbl.configure(text=t("tk.sync_ok", stamp=stamp), fg=TEXT_MUTED)
 
     def refresh(self, *, user_initiated: bool = False) -> None:
         self.report = build_report(slot_index=self.slot_index)
@@ -727,12 +749,12 @@ class ToolboxApp:
         if self.report.character:
             self.slot_index = self.report.character.index
             c = self.report.character
-            self.char_btn.configure(text=f"{c.name or '未命名'} · Lv{c.level} · {self.report.ng_label_zh} ▾")
+            self.char_btn.configure(text=t("tk.char_btn", name=c.name or t("tk.unnamed"), level=c.level, ng=report_ng_label(self.report)))
         else:
-            self.char_btn.configure(text="未找到存档 ▾")
+            self.char_btn.configure(text=t("tk.no_save_short"))
 
         pct = int(round((self.report.unlocked_count / max(1, self.report.total_count)) * 100))
-        self.nav_summary_lbl.configure(text=f"Steam 成就 {self.report.unlocked_count} / {self.report.total_count}  ({pct}%)")
+        self.nav_summary_lbl.configure(text=t("tk.steam_progress", unlocked=self.report.unlocked_count, total=self.report.total_count, pct=pct))
 
         ds3_status = self._update_ds3_button_state()
         self.overview_view.update_data(self.report, ds3_status)
@@ -746,12 +768,27 @@ class ToolboxApp:
             self.mini_hud.position()
 
         if user_initiated:
-            self._toast("已重新同步存档与 Steam 成就进度", OK)
+            self._toast(t("tk.rescanned"), OK)
         else:
             self._restore_status_line()
 
     # ── Global Hotkeys & File Watcher ───────────────────────────────────────
     def _poll(self) -> None:
+        f5 = is_key_down(VK_F5)
+        if f5 and not self._f5_down:
+            self.refresh(user_initiated=True)
+        self._f5_down = f5
+
+        f6 = is_key_down(VK_F6)
+        if f6 and not self._f6_down:
+            self._cycle_pinned(-1)
+        self._f6_down = f6
+
+        f7 = is_key_down(VK_F7)
+        if f7 and not self._f7_down:
+            self._cycle_pinned(1)
+        self._f7_down = f7
+
         f8 = is_key_down(VK_F8)
         if f8 and not self._f8_down:
             self.switch_mode("mini" if self.mode == "drawer" else "drawer")
@@ -786,13 +823,26 @@ class ToolboxApp:
                     pass
             if changed:
                 self.refresh()
-                self._toast("检测到存档或 Steam 成就更新，已自动刷新", OK)
+                self._toast(t("tk.auto_refresh"), OK)
 
             self._update_ds3_button_state()
             if self.mode == "mini":
                 self.mini_hud.keep_topmost()
 
         self.root.after(80, self._poll)
+
+    def _cycle_language(self) -> None:
+        pref = current_preference()
+        idx = LANG_CYCLE.index(pref) if pref in LANG_CYCLE else 0
+        set_preference(LANG_CYCLE[(idx + 1) % len(LANG_CYCLE)])
+        tab = self.active_tab
+        self.shell.destroy()
+        self._nav_items.clear()
+        self.root.title(t("app.window_title"))
+        self._build_shell(prefilled_data0=self._prefilled_data0)
+        self.switch_tab(tab)
+        self.refresh()
+        self._toast(t("tk.lang_switched"), GOLD_BRIGHT)
 
     def _quit(self) -> None:
         self.mini_hud.destroy()

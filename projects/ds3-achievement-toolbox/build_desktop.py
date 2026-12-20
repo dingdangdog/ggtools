@@ -7,16 +7,20 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import venv
 
 
 ROOT = Path(__file__).resolve().parent
 VENV_DIR = ROOT / ".venv-build"
 SPEC = ROOT / "DS3AchievementToolbox.spec"
-DIST_EXE = ROOT / "dist" / "DS3全成就工具箱.exe"
+DIST_EXE = ROOT / "dist" / "DS3AchievementGuide.exe"
 WORKSPACE_ICON = ROOT.parent.parent / "logo" / "app.ico"
 PYINSTALLER_SPEC = "pyinstaller>=6.15,<7"
 PYWEBVIEW_SPEC = "pywebview>=5.3,<7"
+
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def _venv_python(vdir: Path) -> Path:
@@ -62,7 +66,7 @@ def _ensure_dist_exe_writable() -> None:
             pass
     except OSError as exc:
         raise SystemExit(
-            "无法覆盖 dist\\DS3全成就工具箱.exe：请先关闭正在运行的工具箱，再重新打包。"
+            "无法覆盖 dist\\DS3AchievementGuide.exe：请先关闭正在运行的工具，再重新打包。"
         ) from exc
 
 
@@ -73,6 +77,15 @@ def build() -> Path:
         raise SystemExit(f"未找到打包配置：{SPEC}")
     if not WORKSPACE_ICON.is_file():
         raise SystemExit(f"未找到工作区共用图标：{WORKSPACE_ICON}")
+
+    from prepare_icons import bundled_ui_icons_ready, prepare_bundled_icons
+
+    try:
+        prepare_bundled_icons()
+    except Exception as exc:
+        raise SystemExit(f"无法准备内置界面图标：{exc}") from exc
+    if not bundled_ui_icons_ready():
+        raise SystemExit("内置界面图标不完整，已停止打包。")
 
     python = ensure_build_python()
     _ensure_dist_exe_writable()

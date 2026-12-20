@@ -14,6 +14,7 @@ from .crypto import (
     encrypt_ds3_regulation,
 )
 from .dcx import decompress_dcx
+from ..i18n import current_locale, t
 from .param import ParamFile
 
 
@@ -36,13 +37,27 @@ VALID_CATEGORIES: Set[int] = {
     CAT_GOODS,
 }
 
-CATEGORY_NAMES: Dict[int, str] = {
-    CAT_NONE: "空(无掉落)",
-    CAT_WEAPON: "武器",
-    CAT_PROTECTOR: "防具",
-    CAT_ACCESSORY: "戒指/誓约徽章",
-    CAT_GOODS: "道具/消耗品",
+CATEGORY_NAME_KEYS: Dict[int, str] = {
+    CAT_NONE: "lot.cat_none",
+    CAT_WEAPON: "lot.cat_weapon",
+    CAT_PROTECTOR: "lot.cat_protector",
+    CAT_ACCESSORY: "lot.cat_accessory",
+    CAT_GOODS: "lot.cat_goods",
 }
+
+
+def category_name(category: int) -> str:
+    key = CATEGORY_NAME_KEYS.get(category)
+    return t(key) if key else str(category)
+
+
+def covenant_display_name(item: CovenantItem) -> str:
+    loc = current_locale()
+    if loc == "zh-CN":
+        return item.name_zh
+    if loc == "ja":
+        return t(f"item.{item.key}")
+    return item.name_en
 
 MIN_ITEMLOT_ROW_SIZE = 0x94  # 148 bytes (DS3 is typically 148 or 152 bytes)
 MAX_ITEMLOT_ROW_SIZE = 0xB0
@@ -348,9 +363,9 @@ def patch_item_lot_param(
                 continue
             if item_id in target_covenants:
                 cov = target_covenants[item_id]
-                target_slots.append((idx, f"{cov.name_zh} ({cov.name_en}, ID={item_id})"))
+                target_slots.append((idx, f"{covenant_display_name(cov)} ({cov.name_en}, ID={item_id})"))
             elif item_id in extra_ids:
-                target_slots.append((idx, f"自定义道具 (Goods ID={item_id})"))
+                target_slots.append((idx, t("item.custom", id=item_id)))
 
         # Never modify one-time world pickups / chests / quest rewards / boss drops
         if not data.is_repeatable_drop:
@@ -401,7 +416,7 @@ def patch_item_lot_param(
             for idx, label in repeatable_target_slots:
                 item_id = data.item_ids[idx]
                 if item_id in target_covenants:
-                    cname = target_covenants[item_id].name_zh
+                    cname = covenant_display_name(target_covenants[item_id])
                 else:
                     cname = f"Goods#{item_id}"
                 covenant_counts[cname] = covenant_counts.get(cname, 0) + 1
@@ -437,10 +452,10 @@ def patch_item_lot_param(
                     empty_points += pt
                 elif data.is_real_item_slot(idx) and data.slot_flags[idx] <= 0:
                     real_points += pt
-                    cat_name = CATEGORY_NAMES.get(data.categories[idx], str(data.categories[idx]))
+                    cat_name = category_name(data.categories[idx])
                     if data.categories[idx] == CAT_GOODS and data.item_ids[idx] in COVENANT_BY_ID:
                         cov = COVENANT_BY_ID[data.item_ids[idx]]
-                        real_labels.append(f"{cov.name_zh} (ID={cov.item_id})")
+                        real_labels.append(f"{covenant_display_name(cov)} (ID={cov.item_id})")
                     else:
                         real_labels.append(f"{cat_name}#{data.item_ids[idx]}")
 
@@ -477,7 +492,7 @@ def inspect_regulation_bytes(encrypted_data: bytes) -> Dict[str, object]:
     param = ParamFile(archive.get_entry_data(entry))
     validate_item_lot_param(param)
 
-    covenant_hits: Dict[str, List[Dict[str, object]]] = {c.name_zh: [] for c in COVENANT_ITEMS}
+    covenant_hits: Dict[str, List[Dict[str, object]]] = {covenant_display_name(c): [] for c in COVENANT_ITEMS}
     repeatable_drop_rows = 0
 
     for row in param.rows:
@@ -494,7 +509,7 @@ def inspect_regulation_bytes(encrypted_data: bytes) -> Dict[str, object]:
                 cov = COVENANT_BY_ID[data.item_ids[idx]]
                 pt = data.base_points[idx]
                 pct = (pt / total_pts * 100.0) if total_pts > 0 else 0.0
-                covenant_hits[cov.name_zh].append(
+                covenant_hits[covenant_display_name(cov)].append(
                     {
                         "row_id": row.row_id,
                         "repeatable": data.is_repeatable_drop and data.slot_flags[idx] <= 0,
@@ -575,62 +590,74 @@ def patch_regulation_bytes(
 
 
 def format_patch_report(summary: PatchSummary) -> str:
-    """Render a detailed Chinese human-readable patch report."""
+    """Render a localized human-readable patch report."""
     mode_desc = {
-        "covenant": "誓约道具必定掉落模式 (仅修改誓约道具掉落组)",
-        "all": "全物品必定掉落模式 - 誓约优先 (移除所有空掉落，含誓约组 100% 必出誓约道具)",
-        "all-fair": "全物品必定掉落模式 - 保留权重 (移除所有空掉落，保留各物品原始比例)",
+        "covenant": t("lot.mode_covenant"),
+        "all": t("lot.mode_all"),
+        "all-fair": t("lot.mode_fair"),
     }.get(summary.mode, summary.mode)
 
     lines = [
         "=" * 72,
-        "黑暗之魂 3 (Dark Souls III) 物品必定掉落 Mod 修改报告",
+        t("lot.title"),
         "=" * 72,
-        f"模式: {mode_desc}",
-        f"内部参数文件: {summary.itemlot_entry_name}",
-        f"ItemLotParam 总行数: {summary.total_rows} (单行 {summary.itemlot_row_size} 字节)",
-        f"加密填充方式: {summary.padding_mode}",
-        f"已修改总行数: {summary.modified_rows}",
-        f"  - 誓约/指定道具掉落组: {summary.covenant_rows_modified} 行",
-        f"  - 其余怪物掉落组(移除空掉落): {summary.other_rows_modified} 行",
-        f"已跳过的一次性世界拾取/宝箱/剧情奖励: {summary.skipped_world_pickups} 行 (保持原版不变)",
+        t("lot.mode", mode=mode_desc),
+        t("lot.inner", name=summary.itemlot_entry_name),
+        t("lot.rows", rows=summary.total_rows, size=summary.itemlot_row_size),
+        t("lot.padding", mode=summary.padding_mode),
+        t("lot.modified", n=summary.modified_rows),
+        t("lot.cov_rows", n=summary.covenant_rows_modified),
+        t("lot.other_rows", n=summary.other_rows_modified),
+        t("lot.skipped", n=summary.skipped_world_pickups),
         "",
     ]
 
     if summary.covenant_counts:
-        lines.append("【誓约道具修改统计】")
+        lines.append(t("lot.cov_stats"))
         for name, count in sorted(summary.covenant_counts.items()):
-            lines.append(f"  * {name}: {count} 个怪物掉落组已改为 100% 必掉")
+            lines.append(t("lot.cov_stat_line", name=name, count=count))
         lines.append("")
 
     covenant_changes = [c for c in summary.changes if c.reason.startswith("誓约")]
     if covenant_changes:
-        lines.append("【誓约/指定道具修改明细】")
+        lines.append(t("lot.cov_detail"))
         for ch in covenant_changes:
             items_str = ", ".join(ch.matched_items)
             qty_str = ""
             if ch.old_qty is not None and ch.new_qty is not None and ch.old_qty != ch.new_qty:
-                qty_str = f" | 掉落数量: {ch.old_qty} -> {ch.new_qty}"
+                qty_str = t("lot.qty_change", old=ch.old_qty, new=ch.new_qty)
             lines.append(
-                f"  Row {ch.row_id:<10} | {items_str} | "
-                f"原掉率 {ch.old_chance_pct:5.2f}% ({ch.old_target_points}/{ch.old_total_points}) "
-                f"-> 100.00% ({ch.new_target_points}/{ch.new_total_points}){qty_str}"
+                t(
+                    "lot.cov_line",
+                    id=ch.row_id,
+                    items=items_str,
+                    chance=ch.old_chance_pct,
+                    old=ch.old_target_points,
+                    total=ch.old_total_points,
+                    new=ch.new_target_points,
+                    new_total=ch.new_total_points,
+                    qty=qty_str,
+                )
             )
         lines.append("")
 
     other_changes = [c for c in summary.changes if not c.reason.startswith("誓约")]
     if other_changes:
         preview_limit = 60
-        lines.append(f"【其他怪物掉落组修改明细 (共 {len(other_changes)} 行，展示前 {min(len(other_changes), preview_limit)} 行)】")
+        lines.append(t("lot.other_detail", total=len(other_changes), shown=min(len(other_changes), preview_limit)))
         for ch in other_changes[:preview_limit]:
             items_str = ", ".join(ch.matched_items)
             lines.append(
-                f"  Row {ch.row_id:<10} | {items_str} | "
-                f"综合掉率 {ch.old_chance_pct:5.2f}% -> 100.00%"
+                t(
+                    "lot.other_line",
+                    id=ch.row_id,
+                    items=items_str,
+                    chance=ch.old_chance_pct,
+                )
             )
         if len(other_changes) > preview_limit:
-            lines.append(f"  ... 其余 {len(other_changes) - preview_limit} 行已省略 ...")
+            lines.append(t("lot.omitted", n=len(other_changes) - preview_limit))
         lines.append("")
 
-    lines.append("安全提示: 请务必在离线模式或配合 Mod Engine (blockNetworkAccess=1) 使用本 Mod！")
+    lines.append(t("lot.safety"))
     return "\n".join(lines) + "\n"

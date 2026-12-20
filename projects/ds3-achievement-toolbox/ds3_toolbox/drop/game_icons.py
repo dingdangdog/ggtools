@@ -1,7 +1,7 @@
-"""Read original DS3 item icons from the local game install at runtime.
+"""Load original DS3 covenant item icons.
 
-Icons are extracted from the player's own archives and cached beside the app.
-They are never bundled, committed, or redistributed.
+Runtime prefers icons bundled with the app. Pack-time collection may extract
+them from a local game install and cache the PNG files beside the project.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import struct
 from typing import Dict, Iterable, Optional
 import zlib
 
-from ..paths import output_dir
+from ..paths import output_dir, web_ui_dir
 from .bnd4 import BND4Archive
 from .crypto import DS3_REGULATION_KEY, decrypt_ds3_regulation
 from .dcx import decompress_dcx, is_dcx
@@ -104,27 +104,71 @@ def game_dir_from_data0(data0_path: str | Path | None) -> Optional[Path]:
     return None
 
 
-def load_covenant_icon_files(game_dir: Optional[Path]) -> Dict[str, Path]:
-    """Return cached PNG paths extracted from the local game, if available."""
+def bundled_covenant_icon_dir() -> Path:
+    return web_ui_dir() / "assets" / "covenant"
+
+
+def bundled_covenant_icons_ready() -> bool:
+    folder = bundled_covenant_icon_dir()
+    return all((folder / f"{item.key}.png").is_file() for item in COVENANT_ITEMS)
+
+
+def collect_bundled_covenant_icons(game_dir: Optional[Path]) -> Path:
+    """Extract covenant icons from a local game install into bundled web assets."""
     if game_dir is None or not game_dir.is_dir():
-        return {}
+        raise RuntimeError("打包机需要本机黑暗之魂 3 游戏目录，才能收集誓约物图标。")
+    extracted = _extract_covenant_icon_files(game_dir)
+    missing = [item.key for item in COVENANT_ITEMS if item.key not in extracted]
+    if missing:
+        raise RuntimeError("未能从本机游戏收集誓约物图标：" + ", ".join(missing))
+    dest_dir = bundled_covenant_icon_dir()
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for item in COVENANT_ITEMS:
+        dest_dir.joinpath(f"{item.key}.png").write_bytes(extracted[item.key].read_bytes())
+    if not bundled_covenant_icons_ready():
+        raise RuntimeError("誓约物图标收集完成，但内置资源仍不完整。")
+    return dest_dir
+
+
+def load_covenant_icon_files(game_dir: Optional[Path] = None) -> Dict[str, Path]:
+    """Return bundled PNG paths, or cached extracts from the local game."""
+    bundled = _load_bundled_covenant_files()
+    if len(bundled) == len(COVENANT_ITEMS):
+        return bundled
+    if game_dir is None or not game_dir.is_dir():
+        return bundled
     cache_key = str(game_dir.resolve()).lower()
     cached = _FILE_CACHE.get(cache_key)
     if cached is not None:
-        return cached
+        merged = dict(bundled)
+        merged.update(cached)
+        return merged
     try:
         files = _extract_covenant_icon_files(game_dir)
     except Exception:
         files = {}
     _FILE_CACHE[cache_key] = files
-    return files
+    merged = dict(bundled)
+    merged.update(files)
+    return merged
 
 
-def load_covenant_icon_sources(game_dir: Optional[Path]) -> Dict[str, str]:
-    """Return data-URL icons for WebView, falling back to the bundled generic icon."""
+def load_covenant_icon_sources(game_dir: Optional[Path] = None) -> Dict[str, str]:
+    """Return bundled asset paths or data-URL icons, falling back to a generic icon."""
     fallback = {item.key: FALLBACK_ICON for item in COVENANT_ITEMS}
+    bundled_files = _load_bundled_covenant_files()
+    if len(bundled_files) == len(COVENANT_ITEMS):
+        return {item.key: f"assets/covenant/{item.key}.png" for item in COVENANT_ITEMS}
     if game_dir is None:
-        return fallback
+        sources = dict(fallback)
+        sources.update(
+            {
+                key: "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+                for key, path in bundled_files.items()
+                if path.is_file()
+            }
+        )
+        return sources
     cache_key = str(game_dir.resolve()).lower()
     cached = _MEMORY_CACHE.get(cache_key)
     if cached is not None:
@@ -139,6 +183,16 @@ def load_covenant_icon_sources(game_dir: Optional[Path]) -> Dict[str, str]:
             sources[key] = "data:image/png;base64," + base64.b64encode(payload).decode("ascii")
     _MEMORY_CACHE[cache_key] = sources
     return sources
+
+
+def _load_bundled_covenant_files() -> Dict[str, Path]:
+    folder = bundled_covenant_icon_dir()
+    found: Dict[str, Path] = {}
+    for item in COVENANT_ITEMS:
+        path = folder / f"{item.key}.png"
+        if path.is_file() and path.stat().st_size > 32:
+            found[item.key] = path
+    return found
 
 
 def _extract_covenant_icon_files(game_dir: Path) -> Dict[str, Path]:

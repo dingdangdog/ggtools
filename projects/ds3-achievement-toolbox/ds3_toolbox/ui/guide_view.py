@@ -6,7 +6,9 @@ import tkinter as tk
 from typing import Callable, Dict, List, Optional
 
 from ..covenant_link import covenant_offering_name, is_covenant_related_achievement, link_for_item
-from ..guide.tracker import AchievementStatus, CATEGORY_LABELS, CollectibleStatus, GuideReport
+from ..guide.localize import category_label, collectible_how, collectible_name, status_guide, status_hint
+from ..guide.tracker import AchievementStatus, CollectibleStatus, GuideReport
+from ..i18n import t
 from .theme import (
     BADGE_NG_BG,
     BADGE_PIN_BG,
@@ -20,7 +22,7 @@ from .theme import (
     BORDER,
     BORDER_GOLD,
     BORDER_SUBTLE,
-    COLLECTIBLE_CHIPS,
+    collectible_chips,
     EMBER,
     EMBER_BG,
     FONT_BODY,
@@ -92,10 +94,10 @@ class GuideView(tk.Frame):
         tabs = tk.Frame(top_bar, bg=BG_DEEP)
         tabs.pack(side="left")
         for key, label in (
-            ("missing", "未完成"),
-            ("collectible", "收集类"),
-            ("covenant", "誓约相关"),
-            ("all", "全部 43 项"),
+            ("missing", t("guide.filter_missing")),
+            ("collectible", t("guide.filter_collectible")),
+            ("covenant", t("guide.filter_covenant")),
+            ("all", t("guide.filter_all")),
         ):
             btn = PillButton(
                 tabs,
@@ -143,8 +145,8 @@ class GuideView(tk.Frame):
         # Quick-jump collectible chips row
         chip_row = tk.Frame(self, bg=BG_DEEP)
         chip_row.pack(fill="x", padx=14, pady=(0, 8))
-        tk.Label(chip_row, text="快捷跳转：", bg=BG_DEEP, fg=TEXT_MUTED, font=FONT_SMALL).pack(side="left", padx=(0, 4))
-        for ach_id, short_label in COLLECTIBLE_CHIPS:
+        tk.Label(chip_row, text=t("guide.jump"), bg=BG_DEEP, fg=TEXT_MUTED, font=FONT_SMALL).pack(side="left", padx=(0, 4))
+        for ach_id, short_label in collectible_chips():
             chip = PillButton(
                 chip_row,
                 f"{short_label} --",
@@ -186,7 +188,7 @@ class GuideView(tk.Frame):
     def update_data(self, report: Optional[GuideReport]) -> None:
         self._report = report
         if report:
-            for ach_id, short_label in COLLECTIBLE_CHIPS:
+            for ach_id, short_label in collectible_chips():
                 chip = self._chip_widgets.get(ach_id)
                 st = self._find_status(ach_id)
                 if not chip or not st:
@@ -239,7 +241,7 @@ class GuideView(tk.Frame):
 
     def _set_search_placeholder(self) -> None:
         self._search_placeholder_active = True
-        self.search_var.set("搜索成就 / 物品 / 动作…")
+        self.search_var.set(t("guide.search_tk"))
         self.search_entry.configure(fg=TEXT_MUTED)
 
     def _on_search_focus_in(self, _e: object = None) -> None:
@@ -281,11 +283,12 @@ class GuideView(tk.Frame):
             if self.filter_mode == "covenant" and not is_covenant_related_achievement(st.definition.ach_id):
                 continue
             if query:
-                name_zh = display_name(st)
-                hay = f"{name_zh} {st.definition.name_zh} {st.definition.name_en} {st.definition.desc_zh}".lower()
+                hay = f"{display_name(st)} {display_desc(st)} {st.definition.name_zh} {st.definition.name_en} {st.definition.desc_zh}".lower()
                 if query not in hay:
                     if not any(
-                        query in r.item.name_zh.lower() or query in r.item.name_en.lower()
+                        query in collectible_name(r.item).lower()
+                        or query in r.item.name_zh.lower()
+                        or query in r.item.name_en.lower()
                         for r in (st.missing + st.owned)
                     ):
                         continue
@@ -298,14 +301,14 @@ class GuideView(tk.Frame):
         if not items:
             tk.Label(
                 self.list_scroll.inner,
-                text="当前筛选下没有匹配成就\n可清空搜索或切换到「全部 43 项」",
+                text=t("guide.empty_filter"),
                 bg=BG_PANEL,
                 fg=TEXT_MUTED,
                 font=FONT_BODY,
                 justify="center",
                 pady=36,
             ).pack(fill="x")
-            self._render_empty_detail("当前筛选下没有成就。可切换到「全部 43 项」查看完整清单。")
+            self._render_empty_detail(t("guide.empty_all"))
             return
 
         ids = [st.definition.ach_id for st in items]
@@ -366,7 +369,7 @@ class GuideView(tk.Frame):
             badge_fg = OK if (st.unlocked and not st.missing) else (GOLD_BRIGHT if selected else GOLD)
             badge_bg = OK_BG if (st.unlocked and not st.missing) else BADGE_NG_BG
         else:
-            badge_text = "已解锁" if st.unlocked else "未解锁"
+            badge_text = t("status.unlocked") if st.unlocked else t("status.locked")
             badge_fg = OK if st.unlocked else MISS
             badge_bg = OK_BG if st.unlocked else MISS_BG
 
@@ -447,7 +450,7 @@ class GuideView(tk.Frame):
 
         tk.Label(
             h_right,
-            text="✓ Steam 已解锁" if st.unlocked else "◆ 尚未解锁",
+            text=t("guide.unlocked_steam") if st.unlocked else t("guide.locked_yet"),
             bg=OK_BG if st.unlocked else MISS_BG,
             fg=OK if st.unlocked else MISS,
             font=FONT_SMALL_BOLD,
@@ -458,7 +461,7 @@ class GuideView(tk.Frame):
         is_pinned = self._get_explicit_pinned_id() == ach_id
         PillButton(
             h_right,
-            "📌 已钉在迷你窗" if is_pinned else "📌 钉到迷你浮窗",
+            t("guide.pinned_mini") if is_pinned else t("guide.pin_mini"),
             lambda aid=ach_id: self._on_toggle_pin(aid),
             bg=BADGE_PIN_BG if is_pinned else BG_PANEL,
             hover_bg="#3a2d1b",
@@ -483,11 +486,11 @@ class GuideView(tk.Frame):
         if st.total_count:
             p_row = tk.Frame(h_pad, bg=BG_CARD)
             p_row.pack(fill="x", pady=(10, 0))
-            cat_name = CATEGORY_LABELS.get(st.definition.collect_category or "", "收集项")
+            cat_name = category_label(st.definition.collect_category)
             pct = int(round((st.owned_count / max(1, st.total_count)) * 100))
             tk.Label(
                 p_row,
-                text=f"{cat_name}进度：{st.owned_count} / {st.total_count}  ({pct}%)",
+                text=t("guide.progress", cat=cat_name, owned=st.owned_count, total=st.total_count, pct=pct),
                 bg=BG_CARD,
                 fg=OK if (st.unlocked and not st.missing) else GOLD,
                 font=FONT_SMALL_BOLD,
@@ -495,7 +498,7 @@ class GuideView(tk.Frame):
             if st.missing:
                 tk.Label(
                     p_row,
-                    text=f"还差 {len(st.missing)} 项",
+                    text=t("guide.missing_n", n=len(st.missing)),
                     bg=BG_CARD,
                     fg=MISS,
                     font=FONT_SMALL_BOLD,
@@ -513,7 +516,7 @@ class GuideView(tk.Frame):
         c_body = tk.Frame(callout, bg=BG_CALLOUT)
         c_body.pack(side="left", fill="x", expand=True, padx=12, pady=9)
 
-        hint = st.hint_zh or st.definition.guide_zh
+        hint = status_hint(st)
         tk.Label(
             c_body,
             text=hint,
@@ -525,10 +528,11 @@ class GuideView(tk.Frame):
             wraplength=avail_w - 16,
         ).pack(fill="x")
 
-        if st.definition.guide_zh and st.definition.guide_zh != hint:
+        guide_text = status_guide(st)
+        if guide_text and guide_text != hint:
             tk.Label(
                 c_body,
-                text=f"指引：{st.definition.guide_zh}",
+                text=t("guide.guide_line", text=guide_text),
                 bg=BG_CALLOUT,
                 fg=TEXT_SUB,
                 font=FONT_SMALL,
@@ -539,12 +543,12 @@ class GuideView(tk.Frame):
 
         # ── Missing Collectibles Section ────────────────────────────────────
         if st.missing:
-            cat_label = CATEGORY_LABELS.get(st.definition.collect_category or "", "项目")
+            cat_label = category_label(st.definition.collect_category) if st.definition.collect_category else t("cat.item")
             sec_head = tk.Frame(wrap, bg=BG_DEEP)
             sec_head.pack(fill="x", pady=(0, 6), padx=(0, 4))
             tk.Label(
                 sec_head,
-                text=f"未收集的{cat_label} ({len(st.missing)})",
+                text=t("guide.uncollected", cat=cat_label, n=len(st.missing)),
                 bg=BG_DEEP,
                 fg=GOLD,
                 font=FONT_SECTION,
@@ -562,7 +566,7 @@ class GuideView(tk.Frame):
                 all_active = self.ng_filter is None
                 b_all = PillButton(
                     ng_bar,
-                    f"全部 ({len(st.missing)})",
+                    t("guide.all_n", n=len(st.missing)),
                     lambda: _set_ng(None),
                     padx=8,
                     pady=2,
@@ -596,7 +600,7 @@ class GuideView(tk.Frame):
             arrow = "▾" if self.show_collected else "▸"
             PillButton(
                 toggle_row,
-                f"{arrow} 已收集项目 ({len(st.owned)})",
+                f"{arrow} {t('guide.collected_n', n=len(st.owned))}",
                 lambda aid=ach_id: self._toggle_collected(aid),
                 bg=BG_PANEL,
                 hover_bg=BG_CARD,
@@ -616,7 +620,7 @@ class GuideView(tk.Frame):
                     r_line = tk.Frame(inner_pad, bg=BG_PANEL)
                     r_line.pack(fill="x", pady=1)
                     tk.Label(r_line, text="✓", bg=BG_PANEL, fg=OK, font=FONT_SMALL_BOLD).pack(side="left", padx=(0, 6))
-                    tk.Label(r_line, text=row.item.name_zh, bg=BG_PANEL, fg=TEXT_SUB, font=FONT_BODY).pack(side="left")
+                    tk.Label(r_line, text=collectible_name(row.item), bg=BG_PANEL, fg=TEXT_SUB, font=FONT_BODY).pack(side="left")
                     tk.Label(r_line, text=row.item.name_en, bg=BG_PANEL, fg=TEXT_MUTED, font=FONT_SMALL).pack(side="left", padx=(8, 0))
 
     def _toggle_collected(self, ach_id: str) -> None:
@@ -641,7 +645,7 @@ class GuideView(tk.Frame):
         head = tk.Frame(pad, bg=BG_CARD)
         head.pack(fill="x")
 
-        tk.Label(head, text=row.item.name_zh, bg=BG_CARD, fg=TEXT, font=FONT_BODY_BOLD).pack(side="left")
+        tk.Label(head, text=collectible_name(row.item), bg=BG_CARD, fg=TEXT, font=FONT_BODY_BOLD).pack(side="left")
         tk.Label(head, text=row.item.name_en, bg=BG_CARD, fg=TEXT_MUTED, font=FONT_SMALL).pack(side="left", padx=(8, 0))
 
         if row.item.ng_cycle > 0:
@@ -657,7 +661,7 @@ class GuideView(tk.Frame):
 
         tk.Label(
             pad,
-            text=row.item.how_zh,
+            text=collectible_how(row.item),
             bg=BG_CARD,
             fg=TEXT_SUB,
             font=FONT_SMALL,
@@ -673,7 +677,7 @@ class GuideView(tk.Frame):
             act_row.pack(fill="x", pady=(7, 0))
             PillButton(
                 act_row,
-                f"⚙ 需刷「{offering_name}」×{cov_link.required_count} · 前往掉落助手 →",
+                t("guide.farm_jump", name=offering_name, n=cov_link.required_count),
                 lambda key=cov_link.covenant_key: self._on_jump_to_drop([key]),
                 bg=EMBER_BG,
                 hover_bg="#3d2618",

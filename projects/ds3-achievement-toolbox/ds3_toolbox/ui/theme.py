@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Tuple
 
+from ..guide.localize import ng_badge, status_desc, status_name
 from ..guide.tracker import AchievementStatus
+from ..i18n import t
 
 # ── Color Palette: Ember Obsidian & Antique Gold ────────────────────────────
 BG_DEEP = "#0c0b0a"
@@ -59,28 +61,35 @@ FONT_SMALL = (FONT_FAMILY, 8)
 FONT_SMALL_BOLD = (FONT_FAMILY, 8, "bold")
 FONT_MONO = (FONT_MONO_FAMILY, 9)
 
-COLLECTIBLE_CHIPS: Tuple[Tuple[str, str], ...] = (
-    ("ACH10", "魔法"),
-    ("ACH11", "咒术"),
-    ("ACH12", "奇迹"),
-    ("ACH13", "戒指"),
-    ("ACH14", "肢体"),
+COLLECTIBLE_CHIP_IDS: Tuple[Tuple[str, str], ...] = (
+    ("ACH10", "chip.sorcery"),
+    ("ACH11", "chip.pyromancy"),
+    ("ACH12", "chip.miracle"),
+    ("ACH13", "chip.ring"),
+    ("ACH14", "chip.gesture"),
 )
+
+
+def collectible_chips() -> Tuple[Tuple[str, str], ...]:
+    return tuple((ach_id, t(key)) for ach_id, key in COLLECTIBLE_CHIP_IDS)
+
+
+COLLECTIBLE_CHIPS = COLLECTIBLE_CHIP_IDS
 
 WINDOW_ALPHAS: Tuple[float, ...] = (0.96, 0.88, 0.78)
 MINI_LOGICAL_WIDTH = 344
 
 
 def display_name(status: AchievementStatus) -> str:
-    return status.steam.name_zh if status.steam and status.steam.name_zh else status.definition.name_zh
+    return status_name(status)
 
 
 def display_desc(status: AchievementStatus) -> str:
-    return status.steam.desc_zh if status.steam and status.steam.desc_zh else status.definition.desc_zh
+    return status_desc(status)
 
 
 def ng_badge_text(ng_cycle: int) -> str:
-    return {0: "一周目", 1: "二周目", 2: "三周目"}.get(ng_cycle, f"周目{ng_cycle + 1}")
+    return ng_badge(ng_cycle)
 
 
 def truncate(text: str, limit: int) -> str:

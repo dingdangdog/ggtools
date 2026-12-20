@@ -6,6 +6,7 @@ from datetime import datetime
 import os
 from pathlib import Path
 import subprocess
+import webbrowser
 from typing import Callable, Dict, List, Optional, Sequence
 
 from .. import __version__
@@ -19,6 +20,8 @@ from ..drop.item_lot import COVENANT_ITEMS
 from ..drop.locate import find_ds3_data0_candidates
 from ..drop.service import (
     DropModError,
+    apply_drop_mod as apply_game_drop_mod,
+    classify_data0,
     generate_mod,
     get_backup_status,
     inspect_data0,
@@ -27,10 +30,22 @@ from ..drop.service import (
     resolve_input_path,
     restore_original_data0,
 )
+from ..guide.steam_icons import FALLBACK_ICON, load_achievement_icon_sources
+from ..guide.save import find_save_files
 from ..guide.tracker import AchievementStatus, GuideReport, build_report
 from ..paths import output_dir
 from ..save_backup import SaveBackupManager
-from .theme import COLLECTIBLE_CHIPS, display_desc, display_name, ng_badge_text
+from ..guide.localize import (
+    collectible_how,
+    collectible_name,
+    covenant_name,
+    ng_short,
+    report_ng_label,
+    status_guide,
+    status_hint,
+)
+from ..i18n import current_preference, ensure_initialized, i18n_payload, set_preference, t
+from .theme import collectible_chips, display_desc, display_name, ng_badge_text
 from .win32_overlay import (
     apply_ds3_borderless,
     configure_ds3_borderless_graphics_xml,
@@ -44,39 +59,24 @@ WEB_ALPHAS = (1.0, 0.94, 0.86)
 
 # Display names for farmable covenant offerings on the drop-rate tool page.
 COVENANT_UI_META: Dict[str, Dict[str, str]] = {
-    "concord": {"covenant_name": "暗月之剑"},
-    "shackle": {"covenant_name": "累积者"},
-    "sunlight": {"covenant_name": "太阳战士"},
-    "swordgrass": {"covenant_name": "法兰守卫"},
-    "dregs": {"covenant_name": "吞噬神明的守护人"},
-    "tongue": {"covenant_name": "罗莎莉亚的指头"},
-    "ornament": {"covenant_name": "教会之枪（DLC2）"},
+    "concord": {"covenant_key": "darkmoon"},
+    "shackle": {"covenant_key": "mound"},
+    "sunlight": {"covenant_key": "sunlight"},
+    "swordgrass": {"covenant_key": "watchdog"},
+    "dregs": {"covenant_key": "aldrich"},
+    "tongue": {"covenant_key": "rosaria"},
+    "ornament": {"covenant_key": "spear"},
 }
 
 
-def icon_for_achievement(ach_id: str, collect_category: Optional[str]) -> str:
-    """Map each DS3 achievement to an evocative dark-fantasy icon asset."""
-    if ach_id in ("ACH00", "ACH13"):
-        return "assets/icon_ring.webp"
-    if ach_id in ("ACH01", "ACH02", "ACH03", "ACH15", "ACH41", "ACH42"):
-        return "assets/icon_bonfire.webp"
-    if ach_id == "ACH16":
-        return "assets/icon_estus.webp"
-    if ach_id in ("ACH08", "ACH09"):
-        return "assets/icon_anvil.webp"
-    if collect_category in ("sorcery", "pyromancy", "miracle"):
-        return "assets/icon_spell.webp"
-    if ach_id == "ACH14":
-        return "assets/icon_covenant.webp"
-    if ach_id in ("ACH17", "ACH18", "ACH19", "ACH20", "ACH21", "ACH22", "ACH23", "ACH24"):
-        return "assets/icon_covenant.webp"
-    if ach_id in ("ACH04", "ACH05", "ACH06", "ACH07", "ACH32", "ACH36", "ACH37", "ACH40"):
-        return "assets/icon_crown.webp"
-    return "assets/icon_knight.webp"
+def icon_for_achievement(ach_id: str, collect_category: Optional[str] = None) -> str:
+    """Fallback bundled icon used only when Steam achievement art is unavailable."""
+    del ach_id, collect_category
+    return FALLBACK_ICON
 
 
 def _ng_short(ng_cycle: int) -> str:
-    return {0: "一周目", 1: "二周目", 2: "三周目"}.get(ng_cycle, f"第{ng_cycle + 1}周目")
+    return ng_short(ng_cycle)
 
 
 def _open_in_explorer(path: Path, *, select_file: bool = False) -> None:
@@ -109,16 +109,14 @@ class ToolboxController:
         on_browse_save: Optional[Callable[[], Optional[str]]] = None,
         on_browse_backup_dir: Optional[Callable[[], Optional[str]]] = None,
     ) -> None:
+        ensure_initialized()
         self.initial_tab = initial_tab
         self.report: Optional[GuideReport] = None
         self.slot_index: Optional[int] = None
         self.explicit_pinned_id: Optional[str] = None
         self.data0_path: str = ""
         self.custom_save_path: Optional[Path] = None
-        self.preview_snapshot_id: Optional[str] = None
-        self.preview_snapshot_name: str = ""
 
-        # Read-only local save backup manager
         self.save_backups = SaveBackupManager(state_root=backup_root)
 
         # Window & overlay preferences
@@ -148,14 +146,14 @@ class ToolboxController:
         self._maybe_run_startup_backup()
 
     def _maybe_run_startup_backup(self) -> None:
-        if not self.report or not self.report.save_path or self.preview_snapshot_id:
+        if not self.report or not self.report.save_path:
             return
         try:
             self.save_backups.ensure_startup_snapshot(
                 self.report.save_path,
                 character_name=self.report.character.name if self.report.character else "",
                 character_level=self.report.character.level if self.report.character else 0,
-                ng_label=self.report.ng_label_zh if self.report.character else "",
+                ng_label=report_ng_label(self.report) if self.report.character else "",
                 unlocked_count=self.report.unlocked_count,
                 total_count=self.report.total_count,
             )
@@ -210,13 +208,15 @@ class ToolboxController:
         return describe_ds3_overlay_setup()
 
     def _serialize_backup(self) -> Dict[str, str]:
-        bk = get_backup_status()
-        if bk.has_backup:
-            tag = "含旧版原版备份 ✓" if bk.is_legacy else "已存在原版备份 ✓"
-            if bk.installed_at:
-                tag = f"已备份 · {bk.installed_at}"
-            return {"text": tag, "level": "ok"}
-        return {"text": "尚未生成原版备份（安装时会自动备份）", "level": "warn"}
+        path = Path(self.data0_path) if self.data0_path else None
+        state = classify_data0(path if path and path.is_file() else None)
+        if state.kind == "modified":
+            return {"text": t("drop.status_modified"), "level": "warn", "kind": state.kind}
+        if state.kind == "vanilla":
+            return {"text": t("drop.status_vanilla"), "level": "ok", "kind": state.kind}
+        if state.kind in {"unknown", "modified_no_backup"}:
+            return {"text": t("drop.status_unknown"), "level": "warn", "kind": state.kind}
+        return {"text": t("drop.file_missing"), "level": "warn", "kind": state.kind}
 
     def _serialize_save_info(self) -> Dict[str, object]:
         save_path = self.report.save_path if self.report else None
@@ -236,9 +236,7 @@ class ToolboxController:
                 "steam_folder_id": folder_id,
                 "size_mb": size_mb,
                 "mtime_str": mtime_str,
-                "is_custom_path": self.custom_save_path is not None and self.preview_snapshot_id is None,
-                "preview_snapshot_id": self.preview_snapshot_id or "",
-                "preview_snapshot_name": self.preview_snapshot_name or "",
+                "is_custom_path": self.custom_save_path is not None,
             }
         return {
             "detected": False,
@@ -248,8 +246,6 @@ class ToolboxController:
             "size_mb": 0.0,
             "mtime_str": "",
             "is_custom_path": self.custom_save_path is not None,
-            "preview_snapshot_id": self.preview_snapshot_id or "",
-            "preview_snapshot_name": self.preview_snapshot_name or "",
         }
 
     def _serialize_save_backups(self) -> Dict[str, object]:
@@ -262,7 +258,11 @@ class ToolboxController:
             "snapshots": snaps,
         }
 
-    def _serialize_achievement(self, st: AchievementStatus) -> Dict[str, object]:
+    def _serialize_achievement(
+        self,
+        st: AchievementStatus,
+        icon_sources: Optional[Dict[str, str]] = None,
+    ) -> Dict[str, object]:
         ach_id = st.definition.ach_id
         missing_rows = []
         cov_keys: List[str] = []
@@ -273,19 +273,19 @@ class ToolboxController:
             missing_rows.append(
                 {
                     "item_id": item_st.item.item_id,
-                    "name": item_st.item.name_zh,
+                    "name": collectible_name(item_st.item),
                     "name_en": item_st.item.name_en,
-                    "how": item_st.item.how_zh,
+                    "how": collectible_how(item_st.item),
                     "ng_cycle": item_st.item.ng_cycle,
                     "ng_label": ng_badge_text(item_st.item.ng_cycle),
                     "covenant_key": link.covenant_key if link else "",
-                    "covenant_name": link.covenant_name_zh if link else "",
+                    "covenant_name": covenant_name(link.covenant_name_zh) if link else "",
                 }
             )
         owned_rows = [
             {
                 "item_id": item_st.item.item_id,
-                "name": item_st.item.name_zh,
+                "name": collectible_name(item_st.item),
                 "name_en": item_st.item.name_en,
             }
             for item_st in st.owned
@@ -295,8 +295,8 @@ class ToolboxController:
             "name": display_name(st),
             "name_en": st.definition.name_en,
             "desc": display_desc(st),
-            "guide": st.definition.guide_zh,
-            "hint": st.hint_zh,
+            "guide": status_guide(st),
+            "hint": status_hint(st),
             "unlocked": bool(st.unlocked),
             "collect_category": st.definition.collect_category,
             "owned_count": st.owned_count,
@@ -305,7 +305,7 @@ class ToolboxController:
             "owned": owned_rows,
             "missing_covenant_keys": cov_keys,
             "is_covenant_related": is_covenant_related_achievement(ach_id),
-            "icon": icon_for_achievement(ach_id, st.definition.collect_category),
+            "icon": (icon_sources or {}).get(ach_id) or icon_for_achievement(ach_id),
         }
 
     def build_state_payload(self) -> Dict[str, object]:
@@ -325,7 +325,7 @@ class ToolboxController:
                     "level": report.character.level,
                     "ng_cycle": report.character.ng_cycle,
                     "ng_short": _ng_short(report.character.ng_cycle),
-                    "ng_label": report.ng_label_zh,
+                    "ng_label": report_ng_label(report),
                 }
             for c in report.characters:
                 characters.append(
@@ -338,17 +338,23 @@ class ToolboxController:
                     }
                 )
 
-        achievements = [self._serialize_achievement(a) for a in (report.achievements if report else [])]
+        unlocked_by_id = {
+            item.definition.ach_id: bool(item.unlocked) for item in (report.achievements if report else [])
+        }
+        icon_sources = load_achievement_icon_sources(unlocked_by_id)
+        achievements = [
+            self._serialize_achievement(a, icon_sources) for a in (report.achievements if report else [])
+        ]
         by_id = {a["ach_id"]: a for a in achievements}
-        collectible_chips = []
-        for aid, short_label in COLLECTIBLE_CHIPS:
+        chip_rows = []
+        for aid, short_label in collectible_chips():
             st = by_id.get(aid)
             if not st:
                 continue
             owned_c = int(st["owned_count"])
             total_c = int(st["total_count"])
             done = bool(st["unlocked"]) or (total_c > 0 and len(st["missing"]) == 0)
-            collectible_chips.append(
+            chip_rows.append(
                 {
                     "ach_id": aid,
                     "label": short_label,
@@ -369,7 +375,8 @@ class ToolboxController:
                     "item_id": cov.item_id,
                     "name_zh": cov.name_zh,
                     "name_en": cov.name_en,
-                    "covenant_name": meta.get("covenant_name", cov.name_zh),
+                    "name": t(f"item.{cov.key}") if cov.key else cov.name_en,
+                    "covenant_name": t(f"covenant.{meta.get('covenant_key', '')}") if meta.get("covenant_key") else cov.name_zh,
                     "icon": icon_sources.get(cov.key, "assets/icon_covenant.webp"),
                     "is_dlc_only": cov.key == "ornament",
                 }
@@ -391,7 +398,7 @@ class ToolboxController:
             "pinned_ach_id": self.resolve_pinned_id(),
             "explicit_pinned_id": self.explicit_pinned_id,
             "achievements": achievements,
-            "collectible_chips": collectible_chips,
+            "collectible_chips": chip_rows,
             "covenants": covenants,
             "recommended_covenants": recommended,
             "drop": {
@@ -412,6 +419,8 @@ class ToolboxController:
                 "steam_stats_path": str(report.steam_stats_path) if (report and report.steam_stats_path) else "",
                 "output_dir": str(output_dir()),
             },
+            "i18n": i18n_payload(),
+            "locale_preference": current_preference(),
         }
 
     # ── JS API Methods ──────────────────────────────────────────────────────
@@ -439,49 +448,79 @@ class ToolboxController:
         self._notify_report_updated()
         return self.build_state_payload()
 
-    # ── Read-only Save Detection & Backup API ───────────────────────────────
+    def _path_inside_backup_dir(self, path: Path) -> bool:
+        try:
+            Path(path).resolve().relative_to(self.save_backups.backup_dir.resolve())
+            return True
+        except (OSError, ValueError):
+            return False
+
+    def _live_save_path(self) -> Optional[Path]:
+        if (
+            self.custom_save_path
+            and self.custom_save_path.is_file()
+            and not self._path_inside_backup_dir(self.custom_save_path)
+        ):
+            return self.custom_save_path
+        if (
+            self.report
+            and self.report.save_path
+            and self.report.save_path.is_file()
+            and not self._path_inside_backup_dir(self.report.save_path)
+        ):
+            return self.report.save_path
+        found = find_save_files()
+        return found[0] if found else None
+
+    def _apply_target_path(self, snapshot_source: str) -> Optional[Path]:
+        live = self._live_save_path()
+        if live:
+            return live
+        if snapshot_source:
+            source = Path(snapshot_source)
+            if source.parent.is_dir() and not self._path_inside_backup_dir(source):
+                return source
+        return None
+
+    # ── Save Detection & Backup API ─────────────────────────────────────────
     def browse_save_file(self) -> Dict[str, object]:
         if not self._on_browse_save:
-            return {"ok": False, "message": "当前运行环境不支持文件选择框。"}
+            return {"ok": False, "message": t("api.no_file_dialog")}
         chosen = self._on_browse_save()
         if not chosen:
             return {"ok": False, "message": ""}
         p = Path(chosen)
         if not p.is_file():
-            return {"ok": False, "message": "所选存档文件不存在。"}
+            return {"ok": False, "message": t("api.save_missing_file")}
         self.custom_save_path = p
-        self.preview_snapshot_id = None
-        self.preview_snapshot_name = ""
         self.slot_index = None
         try:
             state = self.refresh(user_initiated=True)
-            return {"ok": True, "message": f"已只读加载存档：{p.name}", "state": state}
+            return {"ok": True, "message": t("api.save_loaded", name=p.name), "state": state}
         except Exception as exc:
             self.custom_save_path = None
             state = self.refresh(user_initiated=False)
-            return {"ok": False, "message": f"存档解析失败：{exc}", "state": state}
+            return {"ok": False, "message": t("api.save_parse_fail", error=exc), "state": state}
 
     def reset_save_path(self) -> Dict[str, object]:
         self.custom_save_path = None
-        self.preview_snapshot_id = None
-        self.preview_snapshot_name = ""
         self.slot_index = None
         state = self.refresh(user_initiated=True)
-        return {"ok": True, "message": "已重新自动扫描本地游戏存档", "state": state}
+        return {"ok": True, "message": t("api.save_rescanned"), "state": state}
 
     def open_save_dir(self) -> Dict[str, object]:
         save_path = self.report.save_path if self.report else None
         if not save_path or not save_path.exists():
-            return {"ok": False, "message": "尚未检测到有效游戏存档目录。"}
+            return {"ok": False, "message": t("api.save_dir_missing")}
         try:
             _open_in_explorer(save_path, select_file=save_path.is_file())
-            return {"ok": True, "message": "已打开游戏存档目录"}
+            return {"ok": True, "message": t("api.save_dir_opened")}
         except Exception as exc:
             return {"ok": False, "message": str(exc)}
 
     def browse_backup_dir(self) -> Dict[str, object]:
         if not self._on_browse_backup_dir:
-            return {"ok": False, "message": "当前运行环境不支持目录选择框。"}
+            return {"ok": False, "message": t("api.no_dir_dialog")}
         chosen = self._on_browse_backup_dir()
         if not chosen:
             return {"ok": False, "message": ""}
@@ -489,107 +528,142 @@ class ToolboxController:
             new_dir = self.save_backups.set_backup_dir(Path(chosen))
             return {
                 "ok": True,
-                "message": f"已切换备份存放目录：{new_dir}",
+                "message": t("api.backup_dir_set", path=new_dir),
                 "state": self.build_state_payload(),
             }
         except OSError as exc:
-            return {"ok": False, "message": f"设置目录失败：{exc}"}
+            return {"ok": False, "message": t("api.backup_dir_fail", error=exc)}
 
     def open_backup_dir(self) -> Dict[str, object]:
         try:
             _open_in_explorer(self.save_backups.backup_dir, select_file=False)
-            return {"ok": True, "message": "已打开本地备份目录"}
+            return {"ok": True, "message": t("api.backup_dir_opened")}
         except Exception as exc:
             return {"ok": False, "message": str(exc)}
 
     def create_save_backup(self, name: str = "") -> Dict[str, object]:
-        source = self.report.save_path if self.report else None
+        source = self._live_save_path()
         if not source or not source.is_file():
-            return {"ok": False, "message": "未检测到有效存档文件，无法创建备份。"}
+            return {"ok": False, "message": t("api.backup_no_save")}
+        report = self.report
+        if not report or report.save_path != source:
+            try:
+                report = build_report(save_path=source, slot_index=self.slot_index)
+            except Exception:
+                report = self.report
         try:
             snap = self.save_backups.create_snapshot(
                 source,
                 name=name,
                 is_auto=False,
-                character_name=self.report.character.name if (self.report and self.report.character) else "",
-                character_level=self.report.character.level if (self.report and self.report.character) else 0,
-                ng_label=self.report.ng_label_zh if (self.report and self.report.character) else "",
-                unlocked_count=self.report.unlocked_count if self.report else 0,
-                total_count=self.report.total_count if self.report else 43,
+                character_name=report.character.name if (report and report.character) else "",
+                character_level=report.character.level if (report and report.character) else 0,
+                ng_label=report_ng_label(report) if (report and report.character) else "",
+                unlocked_count=report.unlocked_count if report else 0,
+                total_count=report.total_count if report else 43,
             )
             return {
                 "ok": True,
-                "message": f"已创建只读快照「{snap.name}」",
+                "message": t("api.backup_created", name=snap.name),
                 "snapshot_id": snap.snapshot_id,
                 "state": self.build_state_payload(),
             }
         except OSError as exc:
-            return {"ok": False, "message": f"备份失败：{exc}"}
+            return {"ok": False, "message": t("api.backup_fail", error=exc)}
 
     def rename_save_backup(self, snapshot_id: str, new_name: str) -> Dict[str, object]:
         updated = self.save_backups.rename_snapshot(snapshot_id, new_name)
         if not updated:
-            return {"ok": False, "message": "重命名失败，请确认快照存在且名称非空。"}
-        if self.preview_snapshot_id == snapshot_id:
-            self.preview_snapshot_name = updated.name
+            return {"ok": False, "message": t("api.rename_fail")}
         return {
             "ok": True,
-            "message": f"已重命名为「{updated.name}」",
+            "message": t("api.renamed", name=updated.name),
             "state": self.build_state_payload(),
         }
 
     def delete_save_backup(self, snapshot_id: str) -> Dict[str, object]:
-        if self.preview_snapshot_id == snapshot_id:
-            self.custom_save_path = None
-            self.preview_snapshot_id = None
-            self.preview_snapshot_name = ""
-            self.refresh(user_initiated=False)
         removed = self.save_backups.delete_snapshot(snapshot_id)
         if not removed:
-            return {"ok": False, "message": "未找到要删除的本地快照。"}
+            return {"ok": False, "message": t("api.snap_missing")}
         return {
             "ok": True,
-            "message": "已删除本地快照副本（未影响游戏存档）",
+            "message": t("api.snap_deleted"),
             "state": self.build_state_payload(),
         }
+
+    def apply_save_backup(self, snapshot_id: str) -> Dict[str, object]:
+        snap = self.save_backups.get_snapshot(snapshot_id)
+        if not snap:
+            return {"ok": False, "message": t("api.snap_not_found")}
+
+        overlay = describe_ds3_overlay_setup()
+        if overlay.get("game_running"):
+            return {"ok": False, "message": t("api.apply_game_running")}
+
+        target = self._apply_target_path(snap.source_path)
+        if not target:
+            return {"ok": False, "message": t("api.apply_no_target")}
+
+        pre_backup_name = ""
+        if target.is_file():
+            try:
+                live_report = self.report
+                if not live_report or live_report.save_path != target:
+                    try:
+                        live_report = build_report(save_path=target, slot_index=self.slot_index)
+                    except Exception:
+                        live_report = self.report
+                pre = self.save_backups.create_snapshot(
+                    target,
+                    name=t("save.pre_apply_name", stamp=datetime.now().strftime("%m-%d %H:%M")),
+                    is_auto=True,
+                    character_name=live_report.character.name if (live_report and live_report.character) else "",
+                    character_level=live_report.character.level if (live_report and live_report.character) else 0,
+                    ng_label=report_ng_label(live_report) if (live_report and live_report.character) else "",
+                    unlocked_count=live_report.unlocked_count if live_report else 0,
+                    total_count=live_report.total_count if live_report else 43,
+                )
+                pre_backup_name = pre.name
+            except Exception as exc:
+                return {"ok": False, "message": t("api.backup_fail", error=exc)}
+
+        try:
+            self.save_backups.apply_snapshot(snapshot_id, target)
+        except PermissionError:
+            return {"ok": False, "message": t("api.apply_busy")}
+        except (OSError, ValueError, FileNotFoundError) as exc:
+            return {"ok": False, "message": t("api.apply_fail", error=exc)}
+
+        keep_custom = (
+            self.custom_save_path is not None
+            and not self._path_inside_backup_dir(self.custom_save_path)
+        )
+        self.custom_save_path = target if keep_custom else None
+        self.slot_index = None
+        try:
+            state = self.refresh(user_initiated=True)
+        except Exception:
+            state = self.build_state_payload()
+
+        message = (
+            t("api.apply_ok_backed", name=snap.name, backup=pre_backup_name)
+            if pre_backup_name
+            else t("api.apply_ok", name=snap.name)
+        )
+        return {"ok": True, "message": message, "state": state}
 
     def reveal_snapshot(self, snapshot_id: str) -> Dict[str, object]:
         snap = self.save_backups.get_snapshot(snapshot_id)
         if not snap:
-            return {"ok": False, "message": "未找到该快照文件。"}
+            return {"ok": False, "message": t("api.snap_not_found")}
         fp = Path(snap.file_path)
         if not fp.is_file():
-            return {"ok": False, "message": "快照文件已不存在。"}
+            return {"ok": False, "message": t("api.snap_gone")}
         try:
             _open_in_explorer(fp, select_file=True)
-            return {"ok": True, "message": "已在资源管理器中定位该快照文件"}
+            return {"ok": True, "message": t("api.snap_revealed")}
         except Exception as exc:
             return {"ok": False, "message": str(exc)}
-
-    def preview_snapshot(self, snapshot_id: str) -> Dict[str, object]:
-        snap = self.save_backups.get_snapshot(snapshot_id)
-        if not snap or not Path(snap.file_path).is_file():
-            return {"ok": False, "message": "快照文件不存在，无法预览。"}
-        self.custom_save_path = Path(snap.file_path)
-        self.preview_snapshot_id = snap.snapshot_id
-        self.preview_snapshot_name = snap.name
-        self.slot_index = None
-        try:
-            state = self.refresh(user_initiated=True)
-            return {
-                "ok": True,
-                "message": f"正在只读预览快照「{snap.name}」的成就与收集进度",
-                "state": state,
-            }
-        except Exception as exc:
-            self.custom_save_path = None
-            self.preview_snapshot_id = None
-            self.preview_snapshot_name = ""
-            state = self.refresh(user_initiated=False)
-            return {"ok": False, "message": f"快照解析失败：{exc}", "state": state}
-
-    def exit_snapshot_preview(self) -> Dict[str, object]:
-        return self.reset_save_path()
 
     def update_backup_prefs(
         self,
@@ -602,7 +676,7 @@ class ToolboxController:
         )
         return {
             "ok": True,
-            "message": "已保存安全与备份策略",
+            "message": t("api.prefs_saved"),
             "state": self.build_state_payload(),
         }
 
@@ -636,13 +710,13 @@ class ToolboxController:
     def inspect_data0(self, raw_path: str) -> Dict[str, object]:
         path = resolve_input_path(raw_path or self.data0_path)
         if not path or not path.is_file():
-            return {"ok": False, "message": "未找到有效的 Data0.bdt，请先选择或扫描游戏路径。", "report": ""}
+            return {"ok": False, "message": t("api.data0_missing"), "report": ""}
         self.data0_path = str(path)
         try:
             rep = inspect_data0(path)
-            return {"ok": True, "message": "已完成只读掉率检查", "report": rep.text}
+            return {"ok": True, "message": t("api.inspect_ok"), "report": rep.text}
         except (DropModError, OSError, ValueError) as exc:
-            return {"ok": False, "message": f"检查失败：{exc}", "report": str(exc)}
+            return {"ok": False, "message": t("api.inspect_fail", error=exc), "report": str(exc)}
 
     def generate_drop_mod(
         self,
@@ -669,14 +743,49 @@ class ToolboxController:
         extra_goods_raw: str = "",
         quantity: int = 1,
     ) -> Dict[str, object]:
-        return self._run_drop_build(
-            raw_path=raw_path,
-            mode=mode,
-            covenant_keys=covenant_keys,
-            extra_goods_raw=extra_goods_raw,
-            quantity=quantity,
-            install=True,
-        )
+        return self.apply_drop_mod(raw_path, mode, covenant_keys, extra_goods_raw, quantity)
+
+    def apply_drop_mod(
+        self,
+        raw_path: str,
+        mode: str = "covenant",
+        covenant_keys: Optional[Sequence[str]] = None,
+        extra_goods_raw: str = "",
+        quantity: int = 1,
+    ) -> Dict[str, object]:
+        path = resolve_input_path(raw_path or self.data0_path)
+        if not path or not path.is_file():
+            return {"ok": False, "message": t("api.data0_required"), "log": ""}
+        self.data0_path = str(path)
+        try:
+            qty = max(1, min(99, int(quantity)))
+        except (TypeError, ValueError):
+            qty = 1
+        try:
+            extra_ids = parse_extra_goods(extra_goods_raw) if extra_goods_raw.strip() else []
+            keys_list = list(covenant_keys) if covenant_keys is not None else None
+            if mode == "covenant" and not keys_list and not extra_ids:
+                return {"ok": False, "message": t("api.need_covenant"), "log": ""}
+            installed = apply_game_drop_mod(
+                path,
+                mode=mode,
+                covenant_keys=keys_list,
+                extra_goods_ids=extra_ids,
+                quantity=qty,
+            )
+            return {
+                "ok": True,
+                "message": t("drop.apply_ok"),
+                "log": installed.message,
+                "state": self.build_state_payload(),
+            }
+        except (DropModError, OSError, ValueError) as exc:
+            return {
+                "ok": False,
+                "message": t("api.op_fail", error=exc),
+                "log": t("api.error_line", error=exc),
+                "state": self.build_state_payload(),
+            }
 
     def _run_drop_build(
         self,
@@ -690,7 +799,7 @@ class ToolboxController:
     ) -> Dict[str, object]:
         path = resolve_input_path(raw_path or self.data0_path)
         if not path or not path.is_file():
-            return {"ok": False, "message": "请先选择有效的 Data0.bdt 文件。", "log": ""}
+            return {"ok": False, "message": t("api.data0_required"), "log": ""}
         self.data0_path = str(path)
 
         try:
@@ -702,7 +811,7 @@ class ToolboxController:
             extra_ids = parse_extra_goods(extra_goods_raw) if extra_goods_raw.strip() else []
             keys_list = list(covenant_keys) if covenant_keys is not None else None
             if mode == "covenant" and not keys_list and not extra_ids:
-                return {"ok": False, "message": "请至少勾选一种誓约道具，或填写额外 Goods ID。", "log": ""}
+                return {"ok": False, "message": t("api.need_covenant"), "log": ""}
 
             generated = generate_mod(
                 path,
@@ -715,17 +824,17 @@ class ToolboxController:
             )
             lines = []
             if generated.used_backup:
-                lines.append(f"[*] 已基于干净的原版备份重新生成：{generated.source_path}")
+                lines.append(t("api.generated_from_backup", path=generated.source_path))
             lines.append(generated.report_text)
-            lines.append(f"[成功] Mod 包已输出到：{generated.output_dir.resolve()}")
-            lines.append(f"  - 参数文件：{generated.patched_bdt.resolve()}")
-            lines.append(f"  - Mod Engine 配置：{generated.modengine_ini.resolve()}")
+            lines.append(t("api.mod_ok", path=generated.output_dir.resolve()))
+            lines.append(t("api.mod_param", path=generated.patched_bdt.resolve()))
+            lines.append(t("api.mod_ini", path=generated.modengine_ini.resolve()))
 
-            msg = f"Mod 包已生成到 {generated.output_dir}"
+            msg = t("api.mod_generated", path=generated.output_dir)
             if install:
                 installed = install_generated_mod(path, generated)
                 lines.append("")
-                lines.append(f"[安装] {installed.message}")
+                lines.append(t("api.install_line", message=installed.message))
                 msg = installed.message
 
             return {
@@ -737,8 +846,8 @@ class ToolboxController:
         except (DropModError, OSError, ValueError) as exc:
             return {
                 "ok": False,
-                "message": f"操作失败：{exc}",
-                "log": f"[错误] {exc}",
+                "message": t("api.op_fail", error=exc),
+                "log": t("api.error_line", error=exc),
                 "state": self.build_state_payload(),
             }
 
@@ -750,11 +859,11 @@ class ToolboxController:
         )
         lines = [f"[*] {line}" for line in res.logs]
         if res.ok:
-            lines.append(f"[成功] {res.message}")
+            lines.append(t("api.success_line", message=res.message))
             if res.sha256:
                 lines.append(f"SHA-256: {res.sha256}")
         else:
-            lines.append(f"[错误] {res.message}")
+            lines.append(t("api.error_line", error=res.message))
         return {
             "ok": res.ok,
             "message": res.message,
@@ -815,7 +924,7 @@ class ToolboxController:
             self._on_reset_mini_pos()
         else:
             self._notify_prefs_changed()
-        return {"ok": True, "message": "已将迷你浮窗重置到默认位置", "state": self.build_state_payload()}
+        return {"ok": True, "message": t("api.mini_reset"), "state": self.build_state_payload()}
 
     def window_minimize(self) -> None:
         if self._on_window_action:
@@ -828,3 +937,20 @@ class ToolboxController:
     def window_close(self) -> None:
         if self._on_window_action:
             self._on_window_action("close")
+
+    def set_locale(self, preference: str) -> Dict[str, object]:
+        set_preference(preference or "system")
+        self._notify_prefs_changed()
+        self._notify_report_updated()
+        payload = self.build_state_payload()
+        payload["ok"] = True
+        payload["message"] = t("api.locale_saved")
+        return payload
+
+    def open_website(self) -> Dict[str, object]:
+        url = "https://maingamers.com"
+        try:
+            webbrowser.open(url)
+        except Exception as exc:
+            return {"ok": False, "message": t("api.website_fail", error=str(exc))}
+        return {"ok": True, "message": t("api.website_opened")}

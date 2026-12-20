@@ -6,7 +6,10 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from .drop.item_lot import COVENANT_BY_KEY, COVENANT_ITEMS, CovenantItem
+from .guide.localize import collectible_name, covenant_item_name
+from .guide.catalog import COLLECTIBLES_BY_CATEGORY
 from .guide.tracker import AchievementStatus, GuideReport
+from .i18n import t
 
 
 @dataclass(frozen=True)
@@ -128,11 +131,11 @@ class CovenantNeed:
     @property
     def badge_text(self) -> str:
         if self.is_dlc_only:
-            return "DLC2 可选 · 不计入全成就"
+            return t("link.dlc")
         if self.missing_rewards:
-            names = "、".join(r.reward_name_zh for r in self.missing_rewards)
-            return f"成就缺口 · 需约 {self.required_count} 个（{names}）"
-        return "✓ 对应成就奖励已齐"
+            names = "、".join(_reward_display_name(r) for r in self.missing_rewards)
+            return t("link.need", n=self.required_count, names=names)
+        return t("link.done")
 
 
 def link_for_item(item_id: int) -> Optional[CovenantRewardLink]:
@@ -191,6 +194,14 @@ def recommended_covenant_keys(report: Optional[GuideReport]) -> List[str]:
     return [cov.key for cov in COVENANT_ITEMS if needs[cov.key].needed_for_achievement]
 
 
+def _reward_display_name(link: CovenantRewardLink) -> str:
+    for group in COLLECTIBLES_BY_CATEGORY.values():
+        for item in group:
+            if item.item_id == link.item_id:
+                return collectible_name(item)
+    return link.reward_name_zh
+
+
 def covenant_offering_name(covenant_key: str) -> str:
     cov = COVENANT_BY_KEY.get(covenant_key)
-    return cov.name_zh if cov else covenant_key
+    return covenant_item_name(cov) if cov else covenant_key

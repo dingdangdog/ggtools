@@ -5,6 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 from typing import Callable, List
 
+from ..i18n import t
 from .theme import (
     BADGE_NG_BG,
     BADGE_PIN_BG,
@@ -82,8 +83,8 @@ class OverlayView(tk.Frame):
 
         d_head = tk.Frame(diag_card, bg=BG_PANEL)
         d_head.pack(fill="x", padx=14, pady=(10, 6))
-        tk.Label(d_head, text="边玩边看成就浮窗", bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SECTION).pack(side="left")
-        self.win_badge = make_badge(d_head, "检测中…", bg=BG_CARD, fg=TEXT_SUB)
+        tk.Label(d_head, text=t("ovl.play_title"), bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SECTION).pack(side="left")
+        self.win_badge = make_badge(d_head, t("ovl.detecting"), bg=BG_CARD, fg=TEXT_SUB)
         self.win_badge.pack(side="right")
 
         tk.Frame(diag_card, bg=BORDER_SUBTLE, height=1).pack(fill="x", padx=12)
@@ -93,7 +94,7 @@ class OverlayView(tk.Frame):
 
         lead = tk.Label(
             d_body,
-            text="游戏里按 F8 打开右上角小窗。要看到浮窗，游戏需要用窗口模式；想铺满屏幕时，进入标题画面后再点「铺满屏幕」。",
+            text=t("ovl.play_body"),
             bg=BG_PANEL,
             fg=TEXT_SUB,
             font=FONT_SMALL,
@@ -148,7 +149,7 @@ class OverlayView(tk.Frame):
         self.btn_row.pack(fill="x", pady=(0, 10))
         self.windowed_btn = PillButton(
             self.btn_row,
-            "把游戏设为窗口模式",
+            t("ovl.set_windowed"),
             self._do_write_xml,
             bg=BADGE_PIN_BG,
             hover_bg="#3d2f1b",
@@ -161,7 +162,7 @@ class OverlayView(tk.Frame):
         )
         self.fill_btn = PillButton(
             self.btn_row,
-            "铺满屏幕",
+            t("ovl.fill"),
             self._do_fill_now,
             font=FONT_SMALL_BOLD,
             padx=12,
@@ -169,7 +170,7 @@ class OverlayView(tk.Frame):
         )
         self.restore_btn = PillButton(
             self.btn_row,
-            "恢复成普通窗口",
+            t("ovl.restore"),
             self._do_restore_now,
             font=FONT_SMALL_BOLD,
             padx=12,
@@ -177,7 +178,7 @@ class OverlayView(tk.Frame):
         )
         self.refresh_btn = PillButton(
             self.btn_row,
-            "重新检测",
+            t("ovl.refresh"),
             self.refresh_status,
             font=FONT_SMALL_BOLD,
             padx=10,
@@ -189,11 +190,7 @@ class OverlayView(tk.Frame):
         tk.Frame(why_box, bg=GOLD, width=3).pack(side="left", fill="y")
         why_lbl = tk.Label(
             why_box,
-            text=(
-                "只需记住两步：\n"
-                "1. 把游戏设为窗口模式。游戏没开时点上面的按钮；游戏开着时，也可以在「系统 → 画面设定」里改。\n"
-                "2. 进入标题画面后，点「铺满屏幕」。看起来仍是全屏，浮窗可以正常显示。"
-            ),
+            text=t("ovl.two_steps"),
             bg=BG_CALLOUT,
             fg=TEXT_SUB,
             font=FONT_SMALL,
@@ -214,7 +211,7 @@ class OverlayView(tk.Frame):
 
         pref_card = tk.Frame(bottom, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
         pref_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
-        tk.Label(pref_card, text="浮窗外观", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
+        tk.Label(pref_card, text=t("ovl.appearance"), bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
         tk.Frame(pref_card, bg=BORDER_SUBTLE, height=1).pack(fill="x", padx=10)
 
         p_body = tk.Frame(pref_card, bg=BG_PANEL)
@@ -225,18 +222,18 @@ class OverlayView(tk.Frame):
 
         p_btns1 = tk.Frame(p_body, bg=BG_PANEL)
         p_btns1.pack(fill="x", pady=(0, 6))
-        self.topmost_btn = PillButton(p_btns1, "切换窗口置顶", self._handle_topmost, font=FONT_SMALL_BOLD, padx=10, pady=5)
+        self.topmost_btn = PillButton(p_btns1, t("ovl.toggle_topmost"), self._handle_topmost, font=FONT_SMALL_BOLD, padx=10, pady=5)
         self.topmost_btn.pack(side="left", padx=(0, 6))
-        self.alpha_btn = PillButton(p_btns1, "切换透明度", self._handle_alpha, font=FONT_SMALL_BOLD, padx=10, pady=5)
+        self.alpha_btn = PillButton(p_btns1, t("ovl.toggle_alpha"), self._handle_alpha, font=FONT_SMALL_BOLD, padx=10, pady=5)
         self.alpha_btn.pack(side="left", padx=(0, 6))
-        self.dock_btn = PillButton(p_btns1, "切换停靠侧", self._handle_dock, font=FONT_SMALL_BOLD, padx=10, pady=5)
+        self.dock_btn = PillButton(p_btns1, t("ovl.toggle_dock"), self._handle_dock, font=FONT_SMALL_BOLD, padx=10, pady=5)
         self.dock_btn.pack(side="left")
 
         p_btns2 = tk.Frame(p_body, bg=BG_PANEL)
         p_btns2.pack(fill="x", pady=(4, 0))
         PillButton(
             p_btns2,
-            "打开迷你浮窗 (F8)",
+            t("ovl.open_mini"),
             self._on_switch_mini,
             bg=BADGE_PIN_BG,
             hover_bg="#3d2f1b",
@@ -249,18 +246,20 @@ class OverlayView(tk.Frame):
 
         hotkey_card = tk.Frame(bottom, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
         hotkey_card.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
-        tk.Label(hotkey_card, text="快捷键", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
+        tk.Label(hotkey_card, text=t("ovl.hotkeys_title"), bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
         tk.Frame(hotkey_card, bg=BORDER_SUBTLE, height=1).pack(fill="x", padx=10)
 
         hk_body = tk.Frame(hotkey_card, bg=BG_PANEL)
         hk_body.pack(fill="both", expand=True, padx=12, pady=10)
 
         for key_name, desc in (
-            ("F8", "打开或收起迷你浮窗"),
-            ("F9", "锁定浮窗，或解锁后拖动"),
-            ("F10", "暂时隐藏或重新显示窗口"),
-            ("F5", "刷新存档与成就进度"),
-            ("右键卡片", "在成就指引里右键成就，钉到迷你浮窗"),
+            ("F6", t("ovl.hk_f6")),
+            ("F7", t("ovl.hk_f7")),
+            ("F8", t("ovl.hk_f8")),
+            ("F9", t("ovl.hk_f9")),
+            ("F10", t("ovl.hk_f10")),
+            ("F5", t("ovl.hk_f5")),
+            (t("guide.pin_mini"), t("ovl.hk_right")),
         ):
             r = tk.Frame(hk_body, bg=BG_PANEL)
             r.pack(fill="x", pady=(0, 5))
@@ -291,7 +290,7 @@ class OverlayView(tk.Frame):
         else:
             st_bg, st_fg = BG_CARD, TEXT_SUB
 
-        self.win_badge.configure(text=str(info.get("status_short") or "检测中…"), bg=st_bg, fg=st_fg)
+        self.win_badge.configure(text=str(info.get("status_short") or t("ovl.detecting")), bg=st_bg, fg=st_fg)
         self.status_box.configure(
             text=f"{info.get('status_text')}\n{info.get('config_line')}",
             fg=st_fg,
@@ -300,12 +299,12 @@ class OverlayView(tk.Frame):
         self._sync_action_buttons(info)
 
         prefs = self._get_prefs_summary()
-        topmost_str = "开启（显示在游戏上方）" if prefs.get("topmost") else "关闭"
+        topmost_str = t("ovl.topmost_on") if prefs.get("topmost") else t("ovl.topmost_off")
         alpha_str = f"{int(round(float(prefs.get('alpha', 0.96)) * 100))}%"
-        dock_str = "屏幕右侧" if prefs.get("dock_side") == "right" else "屏幕左侧"
-        mini_str = "已锁定，鼠标可点到游戏（F9 解锁）" if prefs.get("mini_click_through") else "已解锁，可拖动"
+        dock_str = t("settings.dock_right") if prefs.get("dock_side") == "right" else t("ovl.dock_left")
+        mini_str = t("ovl.mini_locked") if prefs.get("mini_click_through") else t("ovl.mini_unlocked")
         self.pref_info.configure(
-            text=f"窗口置顶：{topmost_str}\n透明度：{alpha_str}   ·   停靠：{dock_str}\n迷你浮窗：{mini_str}"
+            text=t("ovl.prefs_line", topmost=topmost_str, alpha=alpha_str, dock=dock_str, mini=mini_str)
         )
 
     def _sync_action_buttons(self, info: dict) -> None:

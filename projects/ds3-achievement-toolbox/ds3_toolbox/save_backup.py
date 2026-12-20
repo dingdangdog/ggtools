@@ -1,8 +1,7 @@
-"""Read-only local backup snapshot manager for Dark Souls III saves.
+"""Local backup snapshot manager for Dark Souls III saves.
 
-This module strictly reads the player's save file to create independent local
-backup copies. It NEVER writes to, patches, or overwrites the game's live
-DS30000.sl2 file.
+Creates independent local copies of the player's save file, and can restore a
+chosen snapshot back onto the live save after the caller confirms.
 """
 
 from __future__ import annotations
@@ -17,6 +16,7 @@ import shutil
 import uuid
 from typing import Dict, List, Optional
 
+from .i18n import t
 from .paths import save_backup_dir
 
 
@@ -68,7 +68,7 @@ def _safe_slug(text: str) -> str:
 
 
 class SaveBackupManager:
-    """Manages local read-only copies of DS30000.sl2 and snapshot metadata."""
+    """Manages local copies of DS30000.sl2 and snapshot metadata."""
 
     def __init__(self, state_root: Optional[Path] = None) -> None:
         self._state_root = Path(state_root) if state_root else save_backup_dir()
@@ -145,7 +145,7 @@ class SaveBackupManager:
                 items.append(
                     SaveSnapshot(
                         snapshot_id=str(entry.get("snapshot_id") or uuid.uuid4().hex[:10]),
-                        name=str(entry.get("name") or "未命名备份"),
+                        name=str(entry.get("name") or t("save.unnamed")),
                         file_path=fp,
                         source_path=str(entry.get("source_path") or ""),
                         created_at=str(entry.get("created_at") or ""),
@@ -193,7 +193,7 @@ class SaveBackupManager:
     ) -> SaveSnapshot:
         src = Path(source_save)
         if not src.is_file():
-            raise FileNotFoundError(f"未找到有效存档文件：{src}")
+            raise FileNotFoundError(t("save.no_file", path=src))
 
         self.backup_dir.mkdir(parents=True, exist_ok=True)
         now = datetime.now()
@@ -203,17 +203,16 @@ class SaveBackupManager:
         clean_name = name.strip()
         if not clean_name:
             if is_auto:
-                clean_name = f"自动保护快照 · {stamp_display}"
+                clean_name = t("save.auto_name", stamp=stamp_display)
             else:
                 prefix = f"{ng_label} · " if ng_label else ""
-                clean_name = f"{prefix}手动备份 {now.strftime('%m-%d %H:%M')}"
+                clean_name = t("save.manual_name", prefix=prefix, stamp=now.strftime("%m-%d %H:%M"))
 
         snap_id = f"bk_{uuid.uuid4().hex[:10]}"
         dest_folder = self.backup_dir / f"{stamp_file}_{_safe_slug(clean_name)}_{snap_id[-4:]}"
         dest_folder.mkdir(parents=True, exist_ok=True)
         dest_file = dest_folder / src.name
 
-        # Strictly read-only copy from source save into local backup folder
         shutil.copy2(src, dest_file)
         sha = _sha256_file(dest_file)
         size_bytes = dest_file.stat().st_size
@@ -257,7 +256,7 @@ class SaveBackupManager:
             return None
         return self.create_snapshot(
             Path(source_save),
-            name=f"自动备份 · 工具启动保护",
+            name=t("save.startup_name"),
             is_auto=True,
             character_name=character_name,
             character_level=character_level,
@@ -308,3 +307,35 @@ class SaveBackupManager:
 
         self._save_snapshots(kept)
         return True
+
+    def apply_snapshot(self, snapshot_id: str, target_save: Path) -> SaveSnapshot:
+        snap = self.get_snapshot(snapshot_id)
+        if snap is None:
+            raise FileNotFoundError(t("api.snap_not_found"))
+
+        src = Path(snap.file_path)
+        if not src.is_file():
+            raise FileNotFoundError(t("api.snap_gone"))
+
+        dest = Path(target_save)
+        if src.resolve() == dest.resolve():
+            raise ValueError(t("api.apply_same_file"))
+
+        expected = snap.sha256 or _sha256_file(src)
+        if snap.sha256 and _sha256_file(src) != snap.sha256:
+            raise ValueError(t("api.apply_hash"))
+
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_name(dest.name + ".applying")
+        try:
+            shutil.copy2(src, tmp)
+            if _sha256_file(tmp) != expected:
+                raise ValueError(t("api.apply_hash"))
+            tmp.replace(dest)
+        finally:
+            if tmp.exists():
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+        return snap

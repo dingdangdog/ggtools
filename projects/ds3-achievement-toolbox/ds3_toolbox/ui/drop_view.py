@@ -14,15 +14,13 @@ from ..drop.item_lot import COVENANT_ITEMS
 from ..drop.locate import find_ds3_data0_candidates
 from ..drop.service import (
     DropModError,
-    generate_mod,
-    get_backup_status,
-    inspect_data0,
-    install_generated_mod,
-    parse_extra_goods,
+    apply_drop_mod,
     resolve_input_path,
     restore_original_data0,
 )
+from ..guide.localize import covenant_item_name
 from ..guide.tracker import GuideReport
+from ..i18n import t
 from ..paths import output_dir
 from .theme import (
     BADGE_PIN_BG,
@@ -57,9 +55,9 @@ from .theme import (
 from .widgets import PillButton, ScrollArea, auto_wrap, clear_children, make_badge
 
 MODE_OPTIONS = (
-    ("covenant", "仅誓约道具必掉（推荐）", "只修改选中的誓约道具掉落组，其余掉落保持原版"),
-    ("all", "全物品必掉 · 誓约优先", "小怪必掉物品，含誓约道具的掉落组 100% 出誓约"),
-    ("all-fair", "全物品必掉 · 保留权重", "去掉空掉落，按原版比例随机掉落（适合刷武器/防具）"),
+    ("covenant", "drop.mode_covenant_tk", "drop.mode_covenant_tk_tip"),
+    ("all", "drop.mode_all_tk", "drop.mode_all_tk_tip"),
+    ("all-fair", "drop.mode_fair_tk", "drop.mode_fair_tk_tip"),
 )
 
 
@@ -117,11 +115,11 @@ class DropView(tk.Frame):
         w_body.pack(side="left", fill="x", expand=True, padx=12, pady=8)
         w_top = tk.Frame(w_body, bg=WARN_BG)
         w_top.pack(fill="x")
-        tk.Label(w_top, text="⚠ 离线辅助工具 · 仅在刷取誓约/掉落时使用", bg=WARN_BG, fg=WARN_FG, font=FONT_BODY_BOLD).pack(side="left")
-        make_badge(w_top, "必须离线", bg="#3d1d18", fg=MISS, border=MISS_BORDER).pack(side="right")
+        tk.Label(w_top, text=t("drop.offline_banner"), bg=WARN_BG, fg=WARN_FG, font=FONT_BODY_BOLD).pack(side="left")
+        make_badge(w_top, t("drop.must_offline"), bg="#3d1d18", fg=MISS, border=MISS_BORDER).pack(side="right")
         warn_desc = tk.Label(
             w_body,
-            text="成就指引为只读分析；本工具会修改 Data0.bdt 副本的掉落权重。挂着 Mod 时切勿连接官方服务器，否则可能软封号。默认仅生成 Mod Engine 外挂包（含 blockNetworkAccess=1），不改动游戏原文件；刷完后请点击「还原原版」再恢复联机。",
+            text=t("drop.warn_body"),
             bg=WARN_BG,
             fg="#e8c3b8",
             font=FONT_SMALL,
@@ -135,23 +133,23 @@ class DropView(tk.Frame):
         # ── 2. Item selection actions ───────────────────────────────────────
         select_bar = tk.Frame(wrap, bg=BG_DEEP)
         select_bar.pack(fill="x", pady=(0, 10), padx=(0, 4))
-        tk.Label(select_bar, text="勾选要改掉率的道具", bg=BG_DEEP, fg=TEXT_SUB, font=FONT_SMALL).pack(side="left")
-        PillButton(select_bar, "清空", lambda: self._set_all_covenants(False), padx=8, pady=3).pack(side="right")
-        PillButton(select_bar, "全选", lambda: self._set_all_covenants(True), padx=8, pady=3).pack(side="right", padx=(0, 4))
+        tk.Label(select_bar, text=t("drop.select_hint"), bg=BG_DEEP, fg=TEXT_SUB, font=FONT_SMALL).pack(side="left")
+        PillButton(select_bar, t("drop.select_none"), lambda: self._set_all_covenants(False), padx=8, pady=3).pack(side="right")
+        PillButton(select_bar, t("drop.select_all"), lambda: self._set_all_covenants(True), padx=8, pady=3).pack(side="right", padx=(0, 4))
 
         # ── 3. Data0.bdt Path Card ──────────────────────────────────────────
         path_card = tk.Frame(wrap, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
         path_card.pack(fill="x", pady=(0, 10), padx=(0, 4))
         p_head = tk.Frame(path_card, bg=BG_PANEL)
         p_head.pack(fill="x", padx=12, pady=(9, 4))
-        tk.Label(p_head, text="游戏参数文件（Data0.bdt）", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(side="left")
-        self.backup_badge = make_badge(p_head, "检测备份状态中…", bg=BG_CARD, fg=TEXT_MUTED)
-        self.backup_badge.pack(side="right")
+        tk.Label(p_head, text=t("drop.file_label"), bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(side="left")
+        self.backup_badge = make_badge(p_head, t("drop.ready"), bg=BG_CARD, fg=TEXT_MUTED)
+        self.backup_badge.pack_forget()
 
         p_row = tk.Frame(path_card, bg=BG_PANEL)
         p_row.pack(fill="x", padx=12, pady=(2, 10))
-        PillButton(p_row, "重新扫描", lambda: self._scan_game(silent=False), font=FONT_SMALL_BOLD, padx=10, pady=5).pack(side="right")
-        PillButton(p_row, "浏览…", self._browse, font=FONT_SMALL_BOLD, padx=10, pady=5).pack(side="right", padx=(0, 6))
+        PillButton(p_row, t("settings.rescan"), lambda: self._scan_game(silent=False), font=FONT_SMALL_BOLD, padx=10, pady=5).pack(side="right")
+        PillButton(p_row, t("drop.browse_ellipsis"), self._browse, font=FONT_SMALL_BOLD, padx=10, pady=5).pack(side="right", padx=(0, 6))
 
         entry_wrap = tk.Frame(p_row, bg=BG_INPUT, highlightthickness=1, highlightbackground=BORDER)
         entry_wrap.pack(side="left", fill="x", expand=True, padx=(0, 8))
@@ -167,87 +165,42 @@ class DropView(tk.Frame):
         )
         self.path_entry.pack(fill="x", padx=8, pady=5)
 
-        # ── 4. Two-Column Config: Modes + Parameters | Covenant Cards ───────
+        # ── 4. Quantity + covenant cards ────────────────────────────────────
         mid = tk.Frame(wrap, bg=BG_DEEP)
         mid.pack(fill="x", pady=(0, 10), padx=(0, 4))
         mid.columnconfigure(0, weight=10, uniform="drop_cfg")
         mid.columnconfigure(1, weight=12, uniform="drop_cfg")
 
-        # Left: Drop modes + quantity/extra goods
-        mode_card = tk.Frame(mid, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
-        mode_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
-        tk.Label(mode_card, text="掉落模式", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
-
-        for key, title, desc in MODE_OPTIONS:
-            opt_frame = tk.Frame(mode_card, bg=BG_CARD, highlightthickness=1, highlightbackground=BORDER_SUBTLE, cursor="hand2")
-            opt_frame.pack(fill="x", padx=12, pady=(0, 6))
-            o_pad = tk.Frame(opt_frame, bg=BG_CARD)
-            o_pad.pack(fill="x", padx=10, pady=7)
-            o_top = tk.Frame(o_pad, bg=BG_CARD)
-            o_top.pack(fill="x")
-            dot = tk.Label(o_top, text="◉", bg=BG_CARD, fg=GOLD_BRIGHT, font=FONT_SMALL_BOLD)
-            dot.pack(side="left", padx=(0, 6))
-            t_lbl = tk.Label(o_top, text=title, bg=BG_CARD, fg=TEXT, font=FONT_BODY_BOLD, anchor="w")
-            t_lbl.pack(side="left")
-            d_lbl = tk.Label(
-                o_pad,
-                text=desc,
-                bg=BG_CARD,
-                fg=TEXT_MUTED,
-                font=FONT_SMALL,
-                anchor="w",
-                justify="left",
-                wraplength=self._px(330),
-            )
-            d_lbl.pack(fill="x", pady=(3, 0))
-            auto_wrap(d_lbl, pad=8)
-            self._mode_cards[key] = (opt_frame, dot, t_lbl, d_lbl)
-            for w in (opt_frame, o_pad, o_top, dot, t_lbl, d_lbl):
-                w.bind("<Button-1>", lambda _e, k=key: self._set_mode(k))
-
-        self._refresh_mode_cards()
-
-        tk.Frame(mode_card, bg=BORDER_SUBTLE, height=1).pack(fill="x", padx=12, pady=(4, 8))
-        tk.Label(mode_card, text="进阶参数（可选）", bg=BG_PANEL, fg=TEXT_SUB, font=FONT_SMALL_BOLD).pack(anchor="w", padx=12, pady=(0, 6))
-
-        param_row1 = tk.Frame(mode_card, bg=BG_PANEL)
-        param_row1.pack(fill="x", padx=12, pady=(0, 6))
-        tk.Label(param_row1, text="单次掉落数量（1-99）", bg=BG_PANEL, fg=TEXT_SUB, font=FONT_SMALL).pack(side="left")
+        qty_card = tk.Frame(mid, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
+        qty_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+        tk.Label(qty_card, text=t("drop.qty_label"), bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
+        tk.Label(qty_card, text=t("drop.qty_unified"), bg=BG_PANEL, fg=TEXT_SUB, font=FONT_SMALL).pack(anchor="w", padx=12, pady=(0, 8))
+        param_row1 = tk.Frame(qty_card, bg=BG_PANEL)
+        param_row1.pack(fill="x", padx=12, pady=(0, 12))
+        tk.Label(param_row1, text=t("drop.qty_range"), bg=BG_PANEL, fg=TEXT_SUB, font=FONT_SMALL).pack(side="left")
         q_box = tk.Frame(param_row1, bg=BG_INPUT, highlightthickness=1, highlightbackground=BORDER)
         q_box.pack(side="right")
         tk.Entry(q_box, textvariable=self.quantity_var, width=8, bg=BG_INPUT, fg=TEXT, insertbackground=GOLD, relief="flat", bd=0, font=FONT_BODY).pack(padx=6, pady=3)
 
-        param_row2 = tk.Frame(mode_card, bg=BG_PANEL)
-        param_row2.pack(fill="x", padx=12, pady=(0, 12))
-        tk.Label(param_row2, text="额外 Goods ID（逗号分隔）", bg=BG_PANEL, fg=TEXT_SUB, font=FONT_SMALL).pack(side="left")
-        e_box = tk.Frame(param_row2, bg=BG_INPUT, highlightthickness=1, highlightbackground=BORDER)
-        e_box.pack(side="right")
-        tk.Entry(e_box, textvariable=self.extra_var, width=18, bg=BG_INPUT, fg=TEXT, insertbackground=GOLD, relief="flat", bd=0, font=FONT_BODY).pack(padx=6, pady=3)
-
-        # Right: Covenant selector cards
         cov_card = tk.Frame(mid, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
         cov_card.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
         c_head = tk.Frame(cov_card, bg=BG_PANEL)
         c_head.pack(fill="x", padx=12, pady=(10, 6))
-        tk.Label(c_head, text="誓约道具范围（点击卡片勾选）", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(side="left")
-        self.cov_count_lbl = tk.Label(c_head, text="已选 7/7", bg=BG_PANEL, fg=TEXT_MUTED, font=FONT_SMALL)
+        tk.Label(c_head, text=t("drop.cov_scope"), bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(side="left")
+        self.cov_count_lbl = tk.Label(c_head, text=t("drop.selected_n", n=7, total=7), bg=BG_PANEL, fg=TEXT_MUTED, font=FONT_SMALL)
         self.cov_count_lbl.pack(side="right")
 
         self.cov_list_box = tk.Frame(cov_card, bg=BG_PANEL)
         self.cov_list_box.pack(fill="both", expand=True, padx=10, pady=(0, 8))
         self._render_covenant_cards()
 
-        # ── 5. Action Bar ───────────────────────────────────────────────────
         actions = tk.Frame(wrap, bg=BG_DEEP)
         actions.pack(fill="x", pady=(0, 10), padx=(0, 4))
 
-        self.inspect_btn = PillButton(actions, "只读检查掉率", self._inspect, font=FONT_SMALL_BOLD, padx=11, pady=6)
-        self.inspect_btn.pack(side="left", padx=(0, 6))
-
-        self.generate_btn = PillButton(
+        self.apply_btn = PillButton(
             actions,
-            "生成 Mod 包（推荐）",
-            self._generate,
+            t("drop.apply"),
+            self._apply,
             bg=BADGE_PIN_BG,
             hover_bg="#3d2f1b",
             fg=GOLD_BRIGHT,
@@ -257,14 +210,11 @@ class DropView(tk.Frame):
             padx=13,
             pady=6,
         )
-        self.generate_btn.pack(side="left", padx=(0, 6))
-
-        self.install_btn = PillButton(actions, "备份并安装到游戏", self._install, font=FONT_SMALL_BOLD, padx=11, pady=6)
-        self.install_btn.pack(side="left", padx=(0, 6))
+        self.apply_btn.pack(side="left", padx=(0, 6))
 
         self.restore_btn = PillButton(
             actions,
-            "还原原版",
+            t("drop.restore_simple"),
             self._restore,
             bg=OK_BG,
             hover_bg="#1f3827",
@@ -276,41 +226,10 @@ class DropView(tk.Frame):
             pady=6,
         )
         self.restore_btn.pack(side="left", padx=(0, 6))
+        self._action_buttons = [self.apply_btn, self.restore_btn]
 
-        PillButton(actions, "打开输出目录", self._open_output, font=FONT_SMALL_BOLD, padx=10, pady=6).pack(side="right")
-        self._action_buttons = [self.inspect_btn, self.generate_btn, self.install_btn, self.restore_btn]
-
-        # ── 6. Report Output Card ───────────────────────────────────────────
-        report_card = tk.Frame(wrap, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
-        report_card.pack(fill="x", pady=(0, 8), padx=(0, 4))
-        r_head = tk.Frame(report_card, bg=BG_PANEL)
-        r_head.pack(fill="x", padx=12, pady=(9, 4))
-        tk.Label(r_head, text="检查结果与修改报告", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(side="left")
-        tk.Label(r_head, text="不修改宝箱 / 尸体 / 剧情 / Boss 一次性奖励", bg=BG_PANEL, fg=TEXT_MUTED, font=FONT_SMALL).pack(side="right")
-
-        text_wrap = tk.Frame(report_card, bg=BG_INPUT, highlightthickness=1, highlightbackground=BORDER_SUBTLE)
-        text_wrap.pack(fill="both", expand=True, padx=12, pady=(2, 12))
-        self.report_text = tk.Text(
-            text_wrap,
-            bg=BG_INPUT,
-            fg=TEXT,
-            insertbackground=GOLD,
-            relief="flat",
-            bd=0,
-            font=FONT_MONO,
-            wrap="word",
-            height=11,
-            padx=10,
-            pady=8,
-        )
-        self.report_text.pack(fill="both", expand=True)
-        self._set_report(
-            "使用步骤：\n"
-            "1. 确认本机 Data0.bdt 路径正确，可先点「只读检查掉率」查看当前概率。\n"
-            "2. 勾选要改掉率的道具，设置数量和模式。\n"
-            "3. 点「生成 Mod 包（推荐）」，将 output\\mod、modengine.ini 与 Mod Engine 的 dinput8.dll 放入 Game 目录。\n"
-            "4. 必须保持 Steam 离线游玩。用完后点击「还原原版」，再恢复联机。"
-        )
+        self.report_text = tk.Text(wrap, height=1)
+        self.report_text.pack_forget()
 
     def update_data(self, report: Optional[GuideReport]) -> None:
         self._report = report
@@ -322,11 +241,9 @@ class DropView(tk.Frame):
             key_set = set(keys)
             for item in COVENANT_ITEMS:
                 self.selected_covenants[item.key] = item.key in key_set
-            if self.mode_var.get() == "all-fair":
-                self._set_mode("covenant")
             self._render_covenant_cards()
-            names = "、".join(item.name_zh for item in COVENANT_ITEMS if item.key in key_set)
-            self._on_toast(f"已勾选：{names}", GOLD_BRIGHT)
+            names = "、".join(covenant_item_name(item) for item in COVENANT_ITEMS if item.key in key_set)
+            self._on_toast(t("drop.selected", names=names), GOLD_BRIGHT)
 
     def _set_all_covenants(self, value: bool) -> None:
         for item in COVENANT_ITEMS:
@@ -340,7 +257,7 @@ class DropView(tk.Frame):
     def _render_covenant_cards(self) -> None:
         clear_children(self.cov_list_box)
         selected_cnt = sum(1 for v in self.selected_covenants.values() if v)
-        self.cov_count_lbl.configure(text=f"已选 {selected_cnt}/{len(COVENANT_ITEMS)}")
+        self.cov_count_lbl.configure(text=t("drop.selected_n", n=selected_cnt, total=len(COVENANT_ITEMS)))
 
         icon_files = load_covenant_icon_files(game_dir_from_data0(self.input_var.get().strip()))
         for item in COVENANT_ITEMS:
@@ -390,7 +307,7 @@ class DropView(tk.Frame):
 
             name_lbl = tk.Label(
                 top,
-                text=item.name_zh,
+                text=covenant_item_name(item),
                 bg=card_bg,
                 fg=GOLD_BRIGHT if checked else TEXT,
                 font=FONT_BODY_BOLD,
@@ -413,29 +330,10 @@ class DropView(tk.Frame):
         self._refresh_mode_cards()
 
     def _refresh_mode_cards(self) -> None:
-        current = self.mode_var.get()
-        for key, (frame, dot, t_lbl, d_lbl) in self._mode_cards.items():
-            active = key == current
-            bg = BG_CARD_ACTIVE if active else BG_CARD
-            border = BORDER_GOLD if active else BORDER_SUBTLE
-            frame.configure(bg=bg, highlightbackground=border)
-            for child in frame.winfo_children():
-                child.configure(bg=bg)
-                for sub in child.winfo_children():
-                    if isinstance(sub, (tk.Frame, tk.Label)):
-                        sub.configure(bg=bg)
-            dot.configure(text="◉" if active else "○", fg=GOLD_BRIGHT if active else TEXT_MUTED)
-            t_lbl.configure(fg=GOLD_BRIGHT if active else TEXT)
-            d_lbl.configure(fg=TEXT_SUB if active else TEXT_MUTED)
+        return
 
     def _refresh_backup_badge(self) -> None:
-        target = resolve_input_path(self.input_var.get())
-        status = get_backup_status(target_path=target if target and target.is_file() else None)
-        if status.has_backup:
-            note = "✓ 已存在原版备份（旧版兼容）" if status.is_legacy else "✓ 已存在原版备份"
-            self.backup_badge.configure(text=note, bg=OK_BG, fg=OK, highlightbackground=OK_BORDER)
-        else:
-            self.backup_badge.configure(text="尚无原版备份 · 安装时自动创建", bg=BG_CARD, fg=TEXT_MUTED, highlightbackground=BORDER)
+        return
 
     def _set_report(self, text: str) -> None:
         self.report_text.configure(state="normal")
@@ -451,13 +349,13 @@ class DropView(tk.Frame):
     def _current_input(self) -> Path:
         path = resolve_input_path(self.input_var.get())
         if path is None or not path.is_file():
-            raise DropModError("请先选择有效的 Data0.bdt。")
+            raise DropModError(t("drop.need_file"))
         return path
 
     def _selected_covenant_keys(self) -> List[str]:
         keys = [k for k, v in self.selected_covenants.items() if v]
-        if self.mode_var.get() != "all-fair" and not keys:
-            raise DropModError("请至少勾选一种誓约道具。")
+        if not keys:
+            raise DropModError(t("drop.need_items"))
         return keys
 
     def _quantity(self) -> Optional[int]:
@@ -467,9 +365,9 @@ class DropView(tk.Frame):
         try:
             value = int(raw)
         except ValueError as exc:
-            raise DropModError("掉落数量必须是 1 到 99 的整数。") from exc
+            raise DropModError(t("drop.qty_invalid")) from exc
         if not (1 <= value <= 99):
-            raise DropModError("掉落数量必须是 1 到 99 的整数。")
+            raise DropModError(t("drop.qty_invalid"))
         return value
 
     def _scan_game(self, *, silent: bool) -> None:
@@ -477,34 +375,34 @@ class DropView(tk.Frame):
         if found:
             self.input_var.set(str(found[0]))
             self._refresh_backup_badge()
-            extra = f"（另找到 {len(found) - 1} 处）" if len(found) > 1 else ""
+            extra = t("drop.scan_extra", n=len(found) - 1) if len(found) > 1 else ""
             if not silent:
-                self._on_toast(f"已自动扫描到 Data0.bdt{extra}", OK)
-                self._set_report("已扫描到以下路径：\n" + "\n".join(str(p) for p in found))
+                self._on_toast(t("drop.scan_found", extra=extra), OK)
+                self._set_report(t("drop.scan_paths", paths="\n".join(str(p) for p in found)))
         else:
             self._refresh_backup_badge()
             if not silent:
-                self._on_toast("未自动扫描到 Data0.bdt，请手动浏览选择。", MISS)
-                self._set_report("未扫描到黑魂 3 的 Data0.bdt。请点击「浏览…」选择 Game\\Data0.bdt。")
+                self._on_toast(t("drop.scan_missing"), MISS)
+                self._set_report(t("drop.scan_none_report"))
 
     def _browse(self) -> None:
         chosen = self._run_modal(
             lambda: filedialog.askopenfilename(
                 parent=self.winfo_toplevel(),
-                title="选择黑暗之魂 3 的 Data0.bdt",
-                filetypes=[("Data0.bdt", "Data0.bdt"), ("所有文件", "*.*")],
+                title=t("drop.browse_title"),
+                filetypes=[("Data0.bdt", "Data0.bdt"), (t("file.all_short"), "*.*")],
             )
         )
         if isinstance(chosen, str) and chosen:
             self.input_var.set(chosen)
             self._refresh_backup_badge()
-            self._on_toast(f"已选择：{Path(chosen).name}", GOLD_BRIGHT)
+            self._on_toast(t("drop.chosen", name=Path(chosen).name), GOLD_BRIGHT)
 
     def _run_bg(self, work: Callable[[], str], ok_status: str) -> None:
         if self._busy:
             return
         self._set_busy(True)
-        self._on_toast("正在处理 Data0.bdt，请稍候…", GOLD_BRIGHT)
+        self._on_toast(t("drop.busy_toast"), GOLD_BRIGHT)
 
         def runner() -> None:
             try:
@@ -524,75 +422,21 @@ class DropView(tk.Frame):
     def _finish_err(self, exc: Exception) -> None:
         self._set_busy(False)
         self._on_toast(str(exc), MISS)
-        self._run_modal(lambda: messagebox.showerror("操作失败", str(exc), parent=self.winfo_toplevel()))
+        self._run_modal(lambda: messagebox.showerror(t("drop.fail_title"), str(exc), parent=self.winfo_toplevel()))
 
-    def _inspect(self) -> None:
+    def _apply(self) -> None:
         def work() -> str:
-            return inspect_data0(self._current_input()).text
-
-        self._run_bg(work, "只读检查完成，未改动任何文件。")
-
-    def _generate(self) -> None:
-        def work() -> str:
-            result = generate_mod(
+            installed = apply_drop_mod(
                 self._current_input(),
-                output=output_dir(),
-                mode=self.mode_var.get(),
+                mode="covenant",
                 covenant_keys=self._selected_covenant_keys(),
-                extra_goods_ids=parse_extra_goods(self.extra_var.get()),
                 quantity=self._quantity(),
             )
-            note = "已基于原版备份重新生成。\n" if result.used_backup else ""
-            return (
-                f"{note}Mod 包已生成到：{result.output_dir}\n"
-                f"参数文件：{result.patched_bdt}\n"
-                f"Mod Engine 配置：{result.modengine_ini}\n"
-                "请保持离线。推荐使用 Mod Engine 加载，不要直接覆盖游戏原文件。\n\n"
-                f"{result.report_text}"
-            )
+            return installed.message
 
-        self._run_bg(work, "Mod 包已生成。请离线使用，不要分发 Data0.bdt。")
-
-    def _install(self) -> None:
-        confirmed = self._run_modal(
-            lambda: messagebox.askyesno(
-                "确认离线安装",
-                "将自动备份原版 Data0.bdt 并直接写入游戏目录。\n\n"
-                "安装后必须在 Steam 离线模式下游玩，否则可能软封号。\n"
-                "刷完后请点击「还原原版」恢复原版文件。是否继续？",
-                parent=self.winfo_toplevel(),
-            )
-        )
-        if not confirmed:
-            return
-
-        def work() -> str:
-            source = self._current_input()
-            generated = generate_mod(
-                source,
-                output=output_dir(),
-                mode=self.mode_var.get(),
-                covenant_keys=self._selected_covenant_keys(),
-                extra_goods_ids=parse_extra_goods(self.extra_var.get()),
-                quantity=self._quantity(),
-            )
-            installed = install_generated_mod(source, generated)
-            return installed.message + "\n\n" + generated.report_text
-
-        self._run_bg(work, "已备份并安装到游戏目录。请先切到 Steam 离线模式再启动游戏。")
+        self._run_bg(work, t("drop.apply_ok"))
 
     def _restore(self) -> None:
-        confirmed = self._run_modal(
-            lambda: messagebox.askyesno(
-                "还原原版 Data0.bdt",
-                "将从备份还原游戏目录中的原版 Data0.bdt 并校验 SHA-256。\n"
-                "请先完全退出《黑暗之魂 3》。是否继续？",
-                parent=self.winfo_toplevel(),
-            )
-        )
-        if not confirmed:
-            return
-
         def work() -> str:
             target = resolve_input_path(self.input_var.get())
             result = restore_original_data0(
@@ -606,7 +450,7 @@ class DropView(tk.Frame):
                 raise DropModError(result.message)
             return text
 
-        self._run_bg(work, "原版 Data0.bdt 已还原并校验通过，可以切回 Steam 在线模式。")
+        self._run_bg(work, t("drop.restore_done"))
 
     def _open_output(self) -> None:
         path = output_dir()

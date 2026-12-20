@@ -34,6 +34,9 @@ from ds3_toolbox.drop.item_lot import (
 )
 from ds3_toolbox.drop.param import ParamFile
 from ds3_toolbox.drop.service import (
+    DropModError,
+    classify_data0,
+    ensure_original_backup,
     generate_mod,
     get_backup_status,
     inspect_data0,
@@ -41,6 +44,7 @@ from ds3_toolbox.drop.service import (
     restore_original_data0,
     sha256_file,
 )
+from ds3_toolbox.i18n import reset_for_tests
 from ds3_toolbox.paths import app_root, output_dir
 
 
@@ -252,6 +256,9 @@ class TestCrypto(unittest.TestCase):
 
 
 class TestItemLotPatching(unittest.TestCase):
+    def setUp(self) -> None:
+        reset_for_tests(preference="zh-CN", locale_code="zh-CN")
+
     def _decode_rows(self, encrypted_bdt: bytes) -> tuple[dict[int, ItemLotRowData], bytes]:
         _, dec = decrypt_ds3_regulation(encrypted_bdt)
         dcx = decompress_dcx(dec)
@@ -356,6 +363,44 @@ class TestItemLotPatching(unittest.TestCase):
             self.assertTrue(res.ok)
             self.assertEqual(sha256_file(game_bdt), orig_sha)
             self.assertFalse(Path(f"{game_bdt}.bak").exists())
+
+    def test_detects_modified_file_and_never_backs_up_patched_bytes(self) -> None:
+        raw_bdt, _ = _build_synthetic_data0_bdt()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            game_bdt = tmp_path / "Game" / "Data0.bdt"
+            game_bdt.parent.mkdir(parents=True)
+            game_bdt.write_bytes(raw_bdt)
+            orig_sha = sha256_file(game_bdt)
+            bak_dir = tmp_path / "backup"
+
+            self.assertEqual(classify_data0(game_bdt, backup_dir_override=bak_dir).kind, "vanilla")
+            ensure_original_backup(game_bdt, backup_dir_override=bak_dir)
+            generated = generate_mod(game_bdt, output=tmp_path / "svc_out", mode="covenant")
+            install_patched_data0(game_bdt, generated.patched_bdt, "covenant", backup_dir_override=bak_dir)
+            self.assertEqual(classify_data0(game_bdt, backup_dir_override=bak_dir).kind, "modified")
+            self.assertEqual(sha256_file(bak_dir / "Data0.bdt.original"), orig_sha)
+
+            generated_again = generate_mod(
+                bak_dir / "Data0.bdt.original",
+                output=tmp_path / "svc_out2",
+                mode="covenant",
+                quantity=2,
+            )
+            install_patched_data0(game_bdt, generated_again.patched_bdt, "covenant", backup_dir_override=bak_dir)
+            self.assertEqual(sha256_file(bak_dir / "Data0.bdt.original"), orig_sha)
+
+            restored = restore_original_data0(target_path=game_bdt, backup_dir_override=bak_dir)
+            self.assertTrue(restored.ok)
+            self.assertEqual(sha256_file(game_bdt), orig_sha)
+
+            patched_only = tmp_path / "patched_only" / "Data0.bdt"
+            patched_only.parent.mkdir(parents=True)
+            patched_only.write_bytes(generated.patched_bdt.read_bytes())
+            empty_bak = tmp_path / "empty_backup"
+            self.assertEqual(classify_data0(patched_only, backup_dir_override=empty_bak).kind, "modified_no_backup")
+            with self.assertRaises(DropModError):
+                ensure_original_backup(patched_only, backup_dir_override=empty_bak)
 
     def test_paths_and_cli_detection(self) -> None:
         self.assertFalse(_wants_cli([]))

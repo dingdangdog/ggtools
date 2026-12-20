@@ -6,6 +6,7 @@ import struct
 import unittest
 
 from ds3_toolbox.cli import _wants_cli
+from ds3_toolbox.i18n import reset_for_tests
 from ds3_toolbox.guide.catalog import (
     ACHIEVEMENTS,
     GESTURES,
@@ -176,13 +177,16 @@ class LiveMachineTests(unittest.TestCase):
             self.skipTest(str(exc))
         self.assertEqual(len(items), 43)
         self.assertTrue(any(item.name_zh for item in items))
+        self.assertTrue(all(item.icon.endswith(".jpg") for item in items))
+        self.assertTrue(all(item.icon_gray.endswith(".jpg") for item in items))
 
     def test_report_builds(self) -> None:
+        reset_for_tests(locale_code="zh-CN")
         report = build_report()
         self.assertEqual(report.total_count, 43)
         self.assertEqual(len(report.achievements), 43)
         text = format_report_text(report, only_missing=True)
-        self.assertIn("黑暗之魂 3 全成就指引", text)
+        self.assertIn("全成就指引工具-黑暗之魂3", text)
         bonfire = next(item for item in report.achievements if item.definition.ach_id == "ACH15")
         estus = next(item for item in report.achievements if item.definition.ach_id == "ACH16")
         gestures = next(item for item in report.achievements if item.definition.ach_id == "ACH14")

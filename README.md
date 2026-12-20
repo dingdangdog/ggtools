@@ -1,6 +1,6 @@
 # 游戏模组工作区
 
-统一管理游戏类小项目。当前主项目是《黑暗之魂 3》全成就工具箱。
+统一管理游戏类小项目。当前主项目是「全成就指引工具-黑暗之魂3」。
 
 ## 子项目
 
@@ -10,7 +10,7 @@
 
 界面操作见 [`docs/20261220_130340_全成就工具箱使用说明.md`](docs/20261220_130340_全成就工具箱使用说明.md)。
 
-## 全成就工具箱：常用命令
+## 全成就指引工具：常用命令
 
 在仓库根目录执行。更完整的参数、测试和掉落助手命令见子项目 README。
 
@@ -18,18 +18,24 @@
 
 ```powershell
 cd projects\ds3-achievement-toolbox
-.\dist\DS3全成就工具箱.exe
+.\dist\DS3AchievementGuide.exe
 ```
 
-也可以双击 `start_toolbox.bat`。若还没有 exe，先打包。
+也可以双击 `start_toolbox.bat`。若还没有 exe，先打包。改完源码后不要用这个脚本看最新界面，它启动的是上次打包进 exe 的页面。
 
 ### 开发环境与源码运行
 
-需要 Windows 与 Python 3.10+。默认暗金界面还需 `pywebview`：
+需要 Windows 与 Python 3.10+。默认暗金界面还需 `pywebview`。开发时双击 `start_dev.bat`，它始终用当前源码启动，不会打开已打包 exe：
 
 ```powershell
 cd projects\ds3-achievement-toolbox
 python -m pip install "pywebview>=5.3,<7"
+.\start_dev.bat
+```
+
+也可以直接运行：
+
+```powershell
 python ds3_achievement_toolbox.py
 ```
 
@@ -49,7 +55,7 @@ cd projects\ds3-achievement-toolbox
 .\build_desktop.bat
 ```
 
-也可以在资源管理器中双击 `build_desktop.bat`。产物在 `projects\ds3-achievement-toolbox\dist\DS3全成就工具箱.exe`。`dist/` 默认不入库，请用资源管理器打开该目录查看。最终用户无需安装 Python。
+也可以在资源管理器中双击 `build_desktop.bat`。产物在 `projects\ds3-achievement-toolbox\dist\DS3AchievementGuide.exe`。`dist/` 默认不入库，请用资源管理器打开该目录查看。最终用户无需安装 Python。
 
 ## 给 AI 的说明
 

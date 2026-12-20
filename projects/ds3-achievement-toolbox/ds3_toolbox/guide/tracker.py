@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from ..i18n import t
 from .catalog import (
     ACHIEVEMENTS,
     COLLECTIBLES_BY_CATEGORY,
@@ -13,6 +14,7 @@ from .catalog import (
     Collectible,
     all_trackable_ids,
 )
+from .localize import collectible_how, collectible_name, report_ng_label, status_desc, status_guide, status_hint, status_name
 from .save import CharacterSlot, SaveFile, find_save_files, load_save
 from .steam import SteamAchievement, SteamError, find_steam_user_stats_path, load_steam_achievements
 
@@ -62,17 +64,21 @@ class GuideReport:
     def ng_label_zh(self) -> str:
         if not self.character:
             return ""
-        cycle = self.character.ng_cycle
-        names = {0: "一周目", 1: "二周目", 2: "三周目"}
-        base = names.get(cycle, f"第 {cycle + 1} 周目")
-        return f"{base}（已通关）" if self.character.cleared_current_cycle else base
+        return report_ng_label(self)
 
     @property
     def summary_zh(self) -> str:
-        name = self.character.name if self.character else "未选择角色"
+        name = self.character.name if self.character else t("cli.no_char")
         level = self.character.level if self.character else 0
         ng = f" · {self.ng_label_zh}" if self.character else ""
-        return f"{name}  Lv{level}{ng}    Steam成就 {self.unlocked_count}/{self.total_count}"
+        return t(
+            "cli.summary",
+            name=name,
+            level=level,
+            ng=ng,
+            unlocked=self.unlocked_count,
+            total=self.total_count,
+        )
 
 
 def _steam_map() -> tuple[Dict[str, SteamAchievement], str]:
@@ -194,27 +200,27 @@ def build_report(
 
 def format_report_text(report: GuideReport, only_missing: bool = True) -> str:
     lines = [
-        "黑暗之魂 3 全成就指引",
+        t("cli.title"),
         report.summary_zh,
-        f"存档：{report.save_path or '未找到'}",
+        t("cli.save", path=report.save_path or t("cli.save_missing")),
     ]
     if report.steam_error:
-        lines.append(f"Steam：{report.steam_error}")
+        lines.append(t("cli.steam", error=report.steam_error))
     lines.append("")
     for status in report.achievements:
-        mark = "已解锁" if status.unlocked else "未解锁"
+        mark = t("status.unlocked") if status.unlocked else t("status.locked")
         extra = ""
         if status.total_count:
             extra = f"  {status.owned_count}/{status.total_count}"
         if only_missing and status.unlocked and not status.missing:
             continue
-        name = status.steam.name_zh if status.steam and status.steam.name_zh else status.definition.name_zh
-        desc = status.steam.desc_zh if status.steam and status.steam.desc_zh else status.definition.desc_zh
+        name = status_name(status)
+        desc = status_desc(status)
         lines.append(f"[{mark}] {name}{extra}")
         lines.append(f"    {desc}")
-        lines.append(f"    {status.hint_zh or status.definition.guide_zh}")
+        lines.append(f"    {status_hint(status) or status_guide(status)}")
         for row in status.missing:
-            cycle = f"（周目{row.item.ng_cycle + 1}）" if row.item.ng_cycle else ""
-            lines.append(f"    - {row.item.name_zh}{cycle}：{row.item.how_zh}")
+            cycle = t("cli.cycle", n=row.item.ng_cycle + 1) if row.item.ng_cycle else ""
+            lines.append(f"    - {collectible_name(row.item)}{cycle}：{collectible_how(row.item)}")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"

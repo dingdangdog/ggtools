@@ -1,6 +1,6 @@
-# 黑暗之魂 3 · 全成就工具箱
+# 全成就指引工具-黑暗之魂3
 
-Windows 桌面工具：只读检测成就与收集缺口，提供游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3全成就工具箱.exe`，无需安装 Python。
+Windows 桌面工具：只读检测成就与收集缺口，提供游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3AchievementGuide.exe`，无需安装 Python。
 
 界面操作见 [`docs/20261220_130340_全成就工具箱使用说明.md`](../../docs/20261220_130340_全成就工具箱使用说明.md)。下文列出开发、测试、打包和命令行用法。
 
@@ -13,7 +13,7 @@ Windows 桌面工具：只读检测成就与收集缺口，提供游戏内迷你
 | 默认暗金界面 | 额外安装 `pywebview`；未安装时自动回退到 Tkinter 界面 |
 | 打包 exe | Windows + Python 3；`build_desktop.py` 会自动创建 `.venv-build` 并安装 PyInstaller 与 pywebview |
 | 成就检测 | 本机 Steam 与《黑暗之魂 3》存档；程序会自动扫描路径 |
-| 掉落助手 | 本机游戏目录中的 `Data0.bdt`；使用期间必须 Steam 离线。界面图标从本机游戏读取，不打包游戏资源 |
+| 掉落助手 | 本机游戏目录中的 `Data0.bdt`；使用期间必须 Steam 离线。誓约物图标随程序内置，不依赖用户本机游戏文件来显示 |
 
 打包必须使用工作区共用图标 `logo/app.ico`。缺少该文件时打包会直接失败。
 
@@ -23,21 +23,22 @@ Windows 桌面工具：只读检测成就与收集缺口，提供游戏内迷你
 
 ```powershell
 cd projects\ds3-achievement-toolbox
-.\dist\DS3全成就工具箱.exe
+.\dist\DS3AchievementGuide.exe
 ```
 
-也可以双击 `start_toolbox.bat`。该脚本优先启动上述 exe；没有 exe 时回退到 Python 源码。
+也可以双击 `start_toolbox.bat`。该脚本优先启动上述 exe；没有 exe 时回退到 Python 源码。改完源码后不要用它核对最新界面，因为 exe 里仍是上次打包时的页面。开发时请双击 `start_dev.bat`。
 
-若还没有 `dist\DS3全成就工具箱.exe`，先按下文「打包构建」生成。`dist/` 默认不入库，请到资源管理器打开 `projects\ds3-achievement-toolbox\dist\` 查看该 exe；部分编辑器文件树会隐藏被忽略的目录。
+若还没有 `dist\DS3AchievementGuide.exe`，先按下文「打包构建」生成。`dist/` 默认不入库，请到资源管理器打开 `projects\ds3-achievement-toolbox\dist\` 查看该 exe；部分编辑器文件树会隐藏被忽略的目录。
 
 游戏中热键：
 
+- `F6` / `F7`：切换上一项或下一项未完成成就
 - `F8`：打开或收起迷你浮窗
 - `F9`：锁定浮窗，或解锁后拖动
 - `F10`：暂时隐藏或重新显示
 - `F5`：刷新存档与成就进度
 
-掉落助手会改游戏参数。挂着 Mod 时保持 Steam 离线；刷完后先还原原版，再恢复联机。
+掉落助手会改游戏参数。开启必掉后保持 Steam 离线；刷完后先恢复原版，再恢复联机。
 
 ## 开发环境
 
@@ -69,7 +70,10 @@ python -m pip install "pywebview>=5.3,<7"
 
 ### 3. 源码启动桌面程序
 
+开发时双击 `start_dev.bat`。它始终用 Python 读取当前源码和 `ds3_toolbox\ui\web\` 里的页面，不会启动 `dist\DS3AchievementGuide.exe`。
+
 ```powershell
+.\start_dev.bat
 python ds3_achievement_toolbox.py
 ```
 
@@ -94,9 +98,11 @@ python ds3_achievement_toolbox.py --version
 python ds3_achievement_toolbox.py --help
 ```
 
-`start_toolbox.bat` 会把参数原样传给 exe 或源码入口：
+`start_dev.bat` 会把参数原样传给源码入口。`start_toolbox.bat` 会把参数传给已打包 exe；没有 exe 时才回退到源码：
 
 ```powershell
+.\start_dev.bat --mini
+.\start_dev.bat --tab guide
 .\start_toolbox.bat --mini
 .\start_toolbox.bat --tab guide
 ```
@@ -119,7 +125,7 @@ python -m unittest tests.test_toolbox -v
 
 ## 打包构建
 
-打包机需要已安装 Python 3，并存在工作区图标 `logo\app.ico`。打包前先关闭正在运行的 `DS3全成就工具箱.exe`，否则旧文件被占用，无法覆盖。
+打包机需要已安装 Python 3，并存在工作区图标 `logo\app.ico`。打包前先关闭正在运行的 `DS3AchievementGuide.exe`，否则旧文件被占用，无法覆盖。
 
 在资源管理器中进入 `projects\ds3-achievement-toolbox`，双击 `build_desktop.bat`。窗口会停留并显示成功或失败，按任意键关闭。
 
@@ -139,17 +145,18 @@ python build_desktop.py
 打包脚本会：
 
 1. 检查 `logo\app.ico`
-2. 在 `.venv-build` 中准备 PyInstaller 与 pywebview
-3. 确认旧 exe 未被占用后，清空 `build\`、`dist\`
-4. 按 `DS3AchievementToolbox.spec` 生成单文件窗口程序
+2. 若内置成就图标或誓约物图标缺失，先从打包机的 Steam / 游戏目录收集并写入程序资源
+3. 在 `.venv-build` 中准备 PyInstaller 与 pywebview
+4. 确认旧 exe 未被占用后，清空 `build\`、`dist\`
+5. 按 `DS3AchievementToolbox.spec` 生成单文件窗口程序，图标打进 exe 内部
 
 成功后产物为：
 
 ```text
-projects\ds3-achievement-toolbox\dist\DS3全成就工具箱.exe
+projects\ds3-achievement-toolbox\dist\DS3AchievementGuide.exe
 ```
 
-最终用户只需这一个 exe。不要把 `Data0.bdt`、`.sl2` 或游戏本体资源一起分发。
+最终用户只需这一个 exe。界面图标随程序携带，不依赖用户自己的 Steam 缓存或游戏文件。不要把 `Data0.bdt`、`.sl2` 一起分发。
 
 ## 命令行
 
@@ -158,8 +165,8 @@ projects\ds3-achievement-toolbox\dist\DS3全成就工具箱.exe
 已打包的 exe 同样支持这些参数：
 
 ```powershell
-.\dist\DS3全成就工具箱.exe --dump
-.\dist\DS3全成就工具箱.exe --list-covenants
+.\dist\DS3AchievementGuide.exe --dump
+.\dist\DS3AchievementGuide.exe --list-covenants
 ```
 
 ### 只读成就缺口
@@ -230,12 +237,13 @@ output\patch_report.txt
 | --- | --- |
 | `output\` | 掉落助手生成的 Mod 包与报告 |
 | `backup\` | 原版 `Data0.bdt` 备份与清单 |
-| `save_backups\` | 只读存档快照 |
+| `save_backups\` | 本地存档备份 |
 
 这些目录以及 `Data0.bdt`、`.sl2` 都不要提交进仓库。
 
 ## 约束
 
-- 成就检测与指引只读，不写回 `DS30000.sl2`，不注入进程，不伪造成就。
+- 成就检测与指引只读取存档，不修改成就进度，不注入进程，不伪造成就。
+- 存档备份可在确认后把所选备份覆盖回当前 `DS30000.sl2`。
 - 掉落助手只改 `Data0.bdt` 副本中可重复刷的怪物掉落，不改宝箱、尸体、剧情或 Boss 一次性奖励。
 - 使用掉落 Mod 期间必须离线；刷完后还原原版再联机。

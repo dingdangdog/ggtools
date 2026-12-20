@@ -14,6 +14,7 @@ import tkinter as tk
 from typing import Optional
 
 from ..guide.tracker import AchievementStatus, GuideReport
+from ..i18n import ensure_initialized, t
 from ..paths import app_icon_path, web_ui_dir
 from .mini_hud import MiniHudWindow
 from .web_bridge import ToolboxController, WEB_ALPHAS
@@ -21,10 +22,14 @@ from .win32_overlay import (
     DWMWCP_ROUND,
     GWL_EXSTYLE,
     IS_WINDOWS,
+    VK_F5,
+    VK_F6,
+    VK_F7,
     VK_F8,
     VK_F9,
     VK_F10,
     WS_EX_LAYERED,
+    activate_window,
     apply_dwm_modern_style,
     enable_dpi_awareness,
     is_key_down,
@@ -230,7 +235,9 @@ class _MiniHudThread:
 class WebViewToolboxApp:
     """Modern WebView2 desktop shell coordinated with the Win32 click-through Mini HUD."""
 
-    WINDOW_TITLE = "魂3 全成就指引工具"
+    @property
+    def WINDOW_TITLE(self) -> str:
+        return t("app.window_title")
 
     def __init__(
         self,
@@ -281,6 +288,11 @@ class WebViewToolboxApp:
         self._hud.post("render", report, status, self.controller.dock_side)
 
     def _on_hud_cycle_pinned(self, step: int) -> None:
+        self._cycle_hud_achievement(step)
+
+    def _cycle_hud_achievement(self, step: int) -> None:
+        if self._closing.is_set():
+            return
         self.controller.cycle_pinned(step)
         self._push_state_to_web()
 
@@ -307,6 +319,10 @@ class WebViewToolboxApp:
         if self._window:
             try:
                 self._window.on_top = bool(self.controller.topmost)
+            except Exception:
+                pass
+            try:
+                self._window.set_title(t("app.window_title"))
             except Exception:
                 pass
         if not self._hwnd and self._window:
@@ -350,7 +366,7 @@ class WebViewToolboxApp:
             result = self._window.create_file_dialog(
                 dialog_type,
                 allow_multiple=False,
-                file_types=("黑暗之魂 3 参数文件 (*.bdt)", "所有文件 (*.*)"),
+                file_types=(t("file.bdt"), t("file.all")),
             )
             if result and len(result) > 0:
                 return str(result[0])
@@ -368,7 +384,7 @@ class WebViewToolboxApp:
             result = self._window.create_file_dialog(
                 dialog_type,
                 allow_multiple=False,
-                file_types=("黑暗之魂 3 存档文件 (*.sl2)", "所有文件 (*.*)"),
+                file_types=(t("file.sl2"), t("file.all")),
             )
             if result and len(result) > 0:
                 return str(result[0])
@@ -404,6 +420,7 @@ class WebViewToolboxApp:
                     self._window.show()
                 except Exception:
                     pass
+            self._focus_main_window()
             self._push_state_to_web()
         elif mode == "mini":
             if self._window:
@@ -422,6 +439,20 @@ class WebViewToolboxApp:
                     self._window.hide()
                 except Exception:
                     pass
+
+    def _focus_main_window(self) -> None:
+        if not self._window or self._closing.is_set():
+            return
+        hwnd = self._hwnd or _get_webview_hwnd(self._window, self.WINDOW_TITLE)
+        if not hwnd:
+            for _ in range(10):
+                time.sleep(0.03)
+                hwnd = _get_webview_hwnd(self._window, self.WINDOW_TITLE)
+                if hwnd:
+                    break
+        if hwnd:
+            self._hwnd = hwnd
+            activate_window(hwnd)
 
     def _toggle_mini_click_through(self) -> None:
         self.controller.mini_click_through = not self.controller.mini_click_through
@@ -485,12 +516,33 @@ class WebViewToolboxApp:
         if self._start_mini:
             self.switch_mode("mini")
 
+        f5_prev = False
+        f6_prev = False
+        f7_prev = False
         f8_prev = False
         f9_prev = False
         f10_prev = False
         tick = 0
 
         while not self._closing.is_set():
+            f5_now = is_key_down(VK_F5)
+            if f5_now and not f5_prev:
+                self.controller.refresh(user_initiated=True)
+                self._capture_mtimes()
+                self._push_state_to_web()
+                self._push_toast_to_web(t("toast.guide_refreshed"), "ok")
+            f5_prev = f5_now
+
+            f6_now = is_key_down(VK_F6)
+            if f6_now and not f6_prev:
+                self._cycle_hud_achievement(-1)
+            f6_prev = f6_now
+
+            f7_now = is_key_down(VK_F7)
+            if f7_now and not f7_prev:
+                self._cycle_hud_achievement(1)
+            f7_prev = f7_now
+
             f8_now = is_key_down(VK_F8)
             if f8_now and not f8_prev:
                 self.switch_mode("drawer" if self._mode != "drawer" else "mini")
@@ -514,17 +566,18 @@ class WebViewToolboxApp:
                 self.controller.refresh(user_initiated=False)
                 self._capture_mtimes()
                 self._push_state_to_web()
-                self._push_toast_to_web("检测到存档或 Steam 成就更新，已自动刷新", "ok")
+                self._push_toast_to_web(t("toast.auto_refresh"), "ok")
 
             time.sleep(0.08)
 
     def run(self) -> int:
         import webview
 
+        ensure_initialized()
         web_dir = web_ui_dir()
         index_html = web_dir / "index.html"
         if not index_html.is_file():
-            raise FileNotFoundError(f"未找到前端界面入口：{index_html}")
+            raise FileNotFoundError(t("ui.missing_index", path=index_html))
         cache_stamp = 0
         for name in ("index.html", "app.js", "styles.css"):
             asset = web_dir / name
@@ -535,7 +588,7 @@ class WebViewToolboxApp:
         self._sync_hud_from_report(self.controller.report, self.controller.resolve_pinned_id())
 
         self._window = webview.create_window(
-            title=self.WINDOW_TITLE,
+            title=t("app.window_title"),
             url=f"{index_html}?v={cache_stamp}",
             js_api=self.controller,
             width=1280,

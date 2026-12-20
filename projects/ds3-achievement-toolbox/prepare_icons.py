@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Collect UI icons into bundled assets so packaged builds do not depend on the user PC."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from ds3_toolbox.drop.game_icons import (  # noqa: E402
+    bundled_covenant_icons_ready,
+    collect_bundled_covenant_icons,
+    game_dir_from_data0,
+)
+from ds3_toolbox.drop.locate import find_ds3_data0_candidates  # noqa: E402
+from ds3_toolbox.guide.steam_icons import (  # noqa: E402
+    bundled_achievement_icons_ready,
+    collect_bundled_achievement_icons,
+)
+
+
+def bundled_ui_icons_ready() -> bool:
+    return bundled_achievement_icons_ready() and bundled_covenant_icons_ready()
+
+
+def prepare_bundled_icons(*, force: bool = False) -> None:
+    if bundled_ui_icons_ready() and not force:
+        print("内置界面图标已齐全，跳过收集。")
+        return
+
+    if force or not bundled_achievement_icons_ready():
+        print("正在收集 Steam 官方成就图标…")
+        dest = collect_bundled_achievement_icons()
+        print(f"已写入成就图标：{dest}")
+
+    if force or not bundled_covenant_icons_ready():
+        print("正在从本机游戏收集誓约物图标…")
+        candidates = find_ds3_data0_candidates()
+        game_dir = game_dir_from_data0(candidates[0]) if candidates else None
+        dest = collect_bundled_covenant_icons(game_dir)
+        print(f"已写入誓约物图标：{dest}")
+
+    if not bundled_ui_icons_ready():
+        raise SystemExit("界面图标仍不完整，无法打包。")
+
+
+def main() -> int:
+    force = "--force" in sys.argv[1:]
+    try:
+        prepare_bundled_icons(force=force)
+    except Exception as exc:
+        raise SystemExit(str(exc)) from exc
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -7,7 +7,10 @@ from typing import Callable, List, Optional, Tuple
 
 from ..covenant_link import analyze_covenant_needs, recommended_covenant_keys
 from ..drop.item_lot import COVENANT_ITEMS
+from ..guide.catalog import COLLECTIBLES_BY_CATEGORY
+from ..guide.localize import collectible_how, collectible_name, covenant_enemy_hint, covenant_item_name, status_guide
 from ..guide.tracker import AchievementStatus, CollectibleStatus, GuideReport
+from ..i18n import t
 from .theme import (
     BADGE_NG_BG,
     BADGE_PIN_BG,
@@ -18,7 +21,7 @@ from .theme import (
     BORDER,
     BORDER_GOLD,
     BORDER_SUBTLE,
-    COLLECTIBLE_CHIPS,
+    collectible_chips,
     EMBER,
     EMBER_BG,
     FONT_BODY,
@@ -45,6 +48,14 @@ from .theme import (
     truncate,
 )
 from .widgets import PillButton, ProgressBar, ScrollArea, bind_subtree_click, clear_children, make_badge
+
+
+def _reward_name(item_id: int, fallback: str) -> str:
+    for group in COLLECTIBLES_BY_CATEGORY.values():
+        for item in group:
+            if item.item_id == item_id:
+                return collectible_name(item)
+    return fallback
 
 
 class OverviewView(tk.Frame):
@@ -95,7 +106,7 @@ class OverviewView(tk.Frame):
         wrap = self.scroll.inner
 
         if not self._report:
-            tk.Label(wrap, text="正在扫描存档与 Steam 成就缓存…", bg=BG_DEEP, fg=TEXT_MUTED, font=FONT_BODY, pady=48).pack()
+            tk.Label(wrap, text=t("ov.scanning"), bg=BG_DEEP, fg=TEXT_MUTED, font=FONT_BODY, pady=48).pack()
             return
 
         report = self._report
@@ -119,7 +130,7 @@ class OverviewView(tk.Frame):
         num_row = tk.Frame(left_stat, bg=BG_CARD)
         num_row.pack(anchor="w")
         tk.Label(num_row, text=f"{report.unlocked_count}", bg=BG_CARD, fg=GOLD_BRIGHT, font=FONT_DISPLAY).pack(side="left")
-        tk.Label(num_row, text=f" / {report.total_count} 项成就", bg=BG_CARD, fg=TEXT_SUB, font=FONT_HERO).pack(side="left", pady=(6, 0))
+        tk.Label(num_row, text=t("ov.of_total", n=report.total_count), bg=BG_CARD, fg=TEXT_SUB, font=FONT_HERO).pack(side="left", pady=(6, 0))
         make_badge(
             num_row,
             f"{pct}%",
@@ -130,20 +141,20 @@ class OverviewView(tk.Frame):
 
         if report.character:
             c = report.character
-            meta_txt = f"当前角色：{c.name or '未命名'}  ·  Lv.{c.level}  ·  {report.ng_label_zh}"
+            meta_txt = t("ov.char_meta", name=c.name or t("tk.unnamed"), level=c.level, ng=report.ng_label_zh)
             if remaining_ach > 0:
-                meta_txt += f"  ·  距离「黑暗灵魂」还差 {remaining_ach} 项"
+                meta_txt += t("ov.remaining_platinum", n=remaining_ach)
             else:
-                meta_txt += "  ·  全成就已达成！"
+                meta_txt += t("ov.all_done")
         else:
-            meta_txt = "未检测到本地存档 DS30000.sl2，当前仅展示 Steam 成就或目录。"
+            meta_txt = t("ov.no_save_steam")
         tk.Label(left_stat, text=meta_txt, bg=BG_CARD, fg=TEXT_SUB, font=FONT_BODY, anchor="w").pack(fill="x", pady=(4, 0))
 
         btn_col = tk.Frame(top_row, bg=BG_CARD)
         btn_col.pack(side="right", anchor="ne")
         PillButton(
             btn_col,
-            "进入成就指引 →",
+            t("ov.enter_guide"),
             self._on_open_guide,
             bg=BADGE_PIN_BG,
             hover_bg="#3d2f1b",
@@ -156,7 +167,7 @@ class OverviewView(tk.Frame):
         ).pack(side="left", padx=(0, 6))
         PillButton(
             btn_col,
-            "迷你浮窗 F8",
+            t("ov.mini_f8"),
             self._on_switch_mini,
             font=FONT_SMALL_BOLD,
             padx=10,
@@ -164,7 +175,7 @@ class OverviewView(tk.Frame):
         ).pack(side="left", padx=(0, 6))
         PillButton(
             btn_col,
-            "刷新",
+            t("tk.refresh"),
             self._on_refresh,
             font=FONT_SMALL_BOLD,
             padx=10,
@@ -181,21 +192,21 @@ class OverviewView(tk.Frame):
         save_ok = report.save_path is not None
         make_badge(
             sync_row,
-            "✓ 只读存档已连接" if save_ok else "✕ 未找到存档",
+            t("ov.save_ok") if save_ok else t("ov.save_missing"),
             bg=OK_BG if save_ok else MISS_BG,
             fg=OK if save_ok else MISS,
             border=OK_BORDER if save_ok else MISS_BORDER,
         ).pack(side="left", padx=(0, 6))
         make_badge(
             sync_row,
-            "✓ Steam 成就已同步" if report.steam_available else "⚠ Steam 缓存未读取",
+            t("ov.steam_ok") if report.steam_available else t("ov.steam_missing"),
             bg=OK_BG if report.steam_available else BADGE_NG_BG,
             fg=OK if report.steam_available else GOLD,
             border=OK_BORDER if report.steam_available else BORDER_GOLD,
         ).pack(side="left", padx=(0, 6))
         tk.Label(
             sync_row,
-            text="只读解析，绝不改动存档 · 在营火休息后自动刷新进度",
+            text=t("ov.readonly_hint"),
             bg=BG_CARD,
             fg=TEXT_MUTED,
             font=FONT_SMALL,
@@ -204,12 +215,12 @@ class OverviewView(tk.Frame):
         # ── 2. Five Major Collectible Cards ─────────────────────────────────
         sec1 = tk.Frame(wrap, bg=BG_DEEP)
         sec1.pack(fill="x", pady=(0, 6), padx=(0, 4))
-        tk.Label(sec1, text="五大收集成就总览", bg=BG_DEEP, fg=GOLD, font=FONT_SECTION).pack(side="left")
-        tk.Label(sec1, text="点击任一卡片直达缺失清单", bg=BG_DEEP, fg=TEXT_MUTED, font=FONT_SMALL).pack(side="right")
+        tk.Label(sec1, text=t("ov.five_collect"), bg=BG_DEEP, fg=GOLD, font=FONT_SECTION).pack(side="left")
+        tk.Label(sec1, text=t("ov.click_card"), bg=BG_DEEP, fg=TEXT_MUTED, font=FONT_SMALL).pack(side="right")
 
         grid = tk.Frame(wrap, bg=BG_DEEP)
         grid.pack(fill="x", pady=(0, 14), padx=(0, 4))
-        for idx, (ach_id, short_name) in enumerate(COLLECTIBLE_CHIPS):
+        for idx, (ach_id, short_name) in enumerate(collectible_chips()):
             grid.columnconfigure(idx, weight=1, uniform="col_chips")
             st = self._find_status(ach_id)
             self._build_collectible_tile(grid, idx, ach_id, short_name, st)
@@ -257,7 +268,7 @@ class OverviewView(tk.Frame):
         head = tk.Frame(pad, bg=BG_CARD)
         head.pack(fill="x")
         tk.Label(head, text=short_name, bg=BG_CARD, fg=GOLD_BRIGHT if not done else OK, font=FONT_BODY_BOLD).pack(side="left")
-        tk.Label(head, text="✓" if done else f"差 {missing_cnt}", bg=BG_CARD, fg=OK if done else MISS, font=FONT_SMALL_BOLD).pack(side="right")
+        tk.Label(head, text="✓" if done else t("ov.missing_n", n=missing_cnt), bg=BG_CARD, fg=OK if done else MISS, font=FONT_SMALL_BOLD).pack(side="right")
 
         tk.Label(pad, text=f"{owned} / {total}", bg=BG_CARD, fg=TEXT, font=FONT_HERO, anchor="w").pack(fill="x", pady=(4, 4))
 
@@ -287,7 +298,7 @@ class OverviewView(tk.Frame):
 
         head = tk.Frame(card, bg=BG_PANEL)
         head.pack(fill="x", padx=12, pady=(10, 6))
-        tk.Label(head, text="◆ 本周目优先推进清单", bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SECTION).pack(side="left")
+        tk.Label(head, text=t("ov.priority"), bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SECTION).pack(side="left")
         cur_ng = report.character.ng_cycle if report.character else 0
         make_badge(head, ng_badge_text(cur_ng), bg=BADGE_NG_BG, fg=GOLD).pack(side="right")
 
@@ -309,8 +320,8 @@ class OverviewView(tk.Frame):
             for row in cur_cycle_rows[:2]:
                 action_items.append((
                     st.definition.ach_id,
-                    row.item.name_zh,
-                    truncate(row.item.how_zh, 46),
+                    collectible_name(row.item),
+                    truncate(collectible_how(row.item), 46),
                     display_name(st),
                 ))
                 if len(action_items) >= 5:
@@ -326,8 +337,8 @@ class OverviewView(tk.Frame):
                 action_items.append((
                     st.definition.ach_id,
                     display_name(st),
-                    truncate(st.definition.guide_zh, 46),
-                    "未解锁成就",
+                    truncate(status_guide(st), 46),
+                    t("ov.locked_ach"),
                 ))
                 if len(action_items) >= 6:
                     break
@@ -335,7 +346,7 @@ class OverviewView(tk.Frame):
         if not action_items:
             tk.Label(
                 body,
-                text="✓ 当前周目可获取的收集缺口已全部清空！\n如还有多周目戒指或结局成就，可前往「成就指引」查看。",
+                text=t("ov.cleared_cycle"),
                 bg=BG_PANEL,
                 fg=OK,
                 font=FONT_BODY,
@@ -379,8 +390,8 @@ class OverviewView(tk.Frame):
 
         head = tk.Frame(cov_card, bg=BG_PANEL)
         head.pack(fill="x", padx=12, pady=(10, 6))
-        tk.Label(head, text="⚙ 誓约成就缺口 · 掉落助手联动", bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SECTION).pack(side="left")
-        make_badge(head, "离线辅助", bg=MISS_BG, fg=MISS, border=MISS_BORDER).pack(side="right")
+        tk.Label(head, text=t("ov.cov_gap"), bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SECTION).pack(side="left")
+        make_badge(head, t("ov.offline_help"), bg=MISS_BG, fg=MISS, border=MISS_BORDER).pack(side="right")
 
         tk.Frame(cov_card, bg=BORDER_SUBTLE, height=1).pack(fill="x", padx=10)
 
@@ -393,7 +404,7 @@ class OverviewView(tk.Frame):
         if needed_keys:
             tk.Label(
                 body,
-                text=f"检测到当前存档仍有 {len(needed_keys)} 类誓约奖励尚未集齐，可使用离线掉落助手加速刷取：",
+                text=t("ov.cov_need", n=len(needed_keys)),
                 bg=BG_PANEL,
                 fg=TEXT_SUB,
                 font=FONT_SMALL,
@@ -411,12 +422,12 @@ class OverviewView(tk.Frame):
 
                 top = tk.Frame(pad, bg=BG_CARD)
                 top.pack(fill="x")
-                tk.Label(top, text=f"◆ {need.item.name_zh}", bg=BG_CARD, fg=GOLD_BRIGHT, font=FONT_BODY_BOLD).pack(side="left")
-                rewards = "、".join(r.reward_name_zh for r in need.missing_rewards)
-                make_badge(top, f"缺：{rewards}", bg=EMBER_BG, fg=EMBER).pack(side="right")
+                tk.Label(top, text=f"◆ {covenant_item_name(need.item)}", bg=BG_CARD, fg=GOLD_BRIGHT, font=FONT_BODY_BOLD).pack(side="left")
+                rewards = "、".join(_reward_name(r.item_id, r.reward_name_zh) for r in need.missing_rewards)
+                make_badge(top, t("ov.missing_rewards", names=rewards), bg=EMBER_BG, fg=EMBER).pack(side="right")
                 tk.Label(
                     pad,
-                    text=f"约需 {need.required_count} 个 · {need.item.enemy_hint_zh}",
+                    text=t("ov.need_about", n=need.required_count, hint=covenant_enemy_hint(need.item)),
                     bg=BG_CARD,
                     fg=TEXT_MUTED,
                     font=FONT_SMALL,
@@ -425,7 +436,7 @@ class OverviewView(tk.Frame):
 
             PillButton(
                 body,
-                "前往掉落助手（自动勾选上述缺口誓约） →",
+                t("ov.goto_drop"),
                 lambda keys=list(needed_keys): self._on_open_drop(keys),
                 bg=BADGE_PIN_BG,
                 hover_bg="#3d2f1b",
@@ -439,7 +450,7 @@ class OverviewView(tk.Frame):
         else:
             tk.Label(
                 body,
-                text="✓ 本体全成就涉及的誓约奖励已全部集齐，无需为了全成就修改掉率。",
+                text=t("ov.cov_done"),
                 bg=OK_BG,
                 fg=OK,
                 font=FONT_SMALL_BOLD,
@@ -451,7 +462,7 @@ class OverviewView(tk.Frame):
             ).pack(fill="x", pady=(0, 8))
             tk.Label(
                 body,
-                text=f"如需刷取武器、防具或 DLC2 誓约道具（共内置 {len(COVENANT_ITEMS)} 种誓约配置），仍可随时打开离线掉落助手。",
+                text=t("ov.drop_still", n=len(COVENANT_ITEMS)),
                 bg=BG_PANEL,
                 fg=TEXT_MUTED,
                 font=FONT_SMALL,
@@ -461,7 +472,7 @@ class OverviewView(tk.Frame):
             ).pack(fill="x", pady=(0, 8))
             PillButton(
                 body,
-                "打开掉落率助手（离线工具） →",
+                t("ov.open_drop"),
                 lambda: self._on_open_drop(None),
                 font=FONT_SMALL_BOLD,
                 padx=10,
@@ -474,22 +485,22 @@ class OverviewView(tk.Frame):
 
         ov_head = tk.Frame(ov_card, bg=BG_PANEL)
         ov_head.pack(fill="x", padx=12, pady=(10, 6))
-        tk.Label(ov_head, text="◈ 游戏内悬浮 & 全屏状态", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(side="left")
+        tk.Label(ov_head, text=t("ov.overlay_status"), bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(side="left")
 
         st_map = {
-            "not_running": ("游戏未运行", BG_CARD, TEXT_MUTED),
-            "exclusive_fullscreen": ("全屏中，浮窗被挡住", MISS_BG, MISS),
-            "windowed": ("窗口模式，浮窗可用", BADGE_NG_BG, GOLD_BRIGHT),
-            "borderless": ("已铺满，浮窗可用", OK_BG, OK),
+            "not_running": (t("overlay.not_running_short"), BG_CARD, TEXT_MUTED),
+            "exclusive_fullscreen": (t("overlay.fullscreen_short"), MISS_BG, MISS),
+            "windowed": (t("overlay.windowed_short"), BADGE_NG_BG, GOLD_BRIGHT),
+            "borderless": (t("overlay.borderless_short"), OK_BG, OK),
         }
-        st_text, st_bg, st_fg = st_map.get(self._ds3_status, ("状态未知", BG_CARD, TEXT_MUTED))
+        st_text, st_bg, st_fg = st_map.get(self._ds3_status, (t("overlay.unknown_short"), BG_CARD, TEXT_MUTED))
         make_badge(ov_head, st_text, bg=st_bg, fg=st_fg).pack(side="right")
 
         ov_body = tk.Frame(ov_card, bg=BG_PANEL)
         ov_body.pack(fill="x", padx=12, pady=(2, 10))
         tk.Label(
             ov_body,
-            text="游戏中按 F8 打开迷你浮窗。若全屏时看不到浮窗，请先把游戏改成窗口模式。",
+            text=t("ov.overlay_hint"),
             bg=BG_PANEL,
             fg=TEXT_MUTED,
             font=FONT_SMALL,
@@ -499,7 +510,7 @@ class OverviewView(tk.Frame):
         ).pack(fill="x", pady=(0, 8))
         PillButton(
             ov_body,
-            "打开浮窗设置 →",
+            t("ov.open_overlay"),
             self._on_open_overlay,
             font=FONT_SMALL_BOLD,
             padx=10,

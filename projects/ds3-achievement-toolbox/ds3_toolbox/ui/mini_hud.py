@@ -5,7 +5,9 @@ from __future__ import annotations
 import tkinter as tk
 from typing import Callable, Optional, Tuple
 
+from ..guide.localize import collectible_how, collectible_name, status_hint
 from ..guide.tracker import AchievementStatus, GuideReport
+from ..i18n import t
 from .theme import (
     BADGE_NG_BG,
     BADGE_PIN_BG,
@@ -61,7 +63,7 @@ class MiniHudWindow:
         self._width = px(MINI_LOGICAL_WIDTH)
 
         self.win = tk.Toplevel(root)
-        self.win.title("DS3 迷你浮窗")
+        self.win.title(t("hud.window"))
         self.win.configure(bg=BORDER_GOLD)
         self.win.overrideredirect(True)
         self.win.attributes("-topmost", True)
@@ -79,7 +81,7 @@ class MiniHudWindow:
         dot.pack(side="left")
         self._bind_drag(dot)
 
-        self.title_lbl = tk.Label(m_head, text="DS3 全成就", bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SMALL_BOLD)
+        self.title_lbl = tk.Label(m_head, text=t("hud.title"), bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SMALL_BOLD)
         self.title_lbl.pack(side="left", padx=(5, 6))
         self._bind_drag(self.title_lbl)
 
@@ -89,7 +91,7 @@ class MiniHudWindow:
 
         self.lock_badge = tk.Label(
             m_head,
-            text="穿透锁定",
+            text=t("hud.locked"),
             bg=BG_CARD,
             fg=GOLD,
             font=FONT_SMALL,
@@ -100,18 +102,21 @@ class MiniHudWindow:
 
         # Interactive bar shown only when unlocked (F9)
         self.ctrl_row = tk.Frame(self.shell, bg=BG_PANEL)
-        PillButton(self.ctrl_row, "◀ 上一项", lambda: self._on_cycle_pinned(-1), padx=6, pady=2).pack(side="left", padx=(0, 3))
-        PillButton(self.ctrl_row, "下一项 ▶", lambda: self._on_cycle_pinned(1), padx=6, pady=2).pack(side="left", padx=3)
-        PillButton(
+        self.prev_btn = PillButton(self.ctrl_row, t("hud.prev"), lambda: self._on_cycle_pinned(-1), padx=6, pady=2)
+        self.prev_btn.pack(side="left", padx=(0, 3))
+        self.next_btn = PillButton(self.ctrl_row, t("hud.next"), lambda: self._on_cycle_pinned(1), padx=6, pady=2)
+        self.next_btn.pack(side="left", padx=3)
+        self.expand_btn = PillButton(
             self.ctrl_row,
-            "展开工具箱",
+            t("hud.expand"),
             self._on_expand,
             bg=BADGE_PIN_BG,
             fg=GOLD_BRIGHT,
             border=BORDER_GOLD,
             padx=7,
             pady=2,
-        ).pack(side="right")
+        )
+        self.expand_btn.pack(side="right")
 
         self.bar = ProgressBar(self.shell, height=4, bg=BG_DEEP, fill_color=EMBER, done_color=OK)
         self.bar.pack(fill="x", padx=10, pady=(0, 6))
@@ -121,16 +126,18 @@ class MiniHudWindow:
         self._bind_drag(self.body)
 
         tk.Frame(self.shell, bg=BORDER_SUBTLE, height=1).pack(fill="x", padx=10)
-        foot = tk.Label(
+        self.foot = tk.Label(
             self.shell,
-            text="F8 展开  ·  F9 穿透/拖动  ·  F10 隐藏",
+            text=t("hud.hotkeys"),
             bg=BG_DEEP,
             fg=TEXT_MUTED,
             font=FONT_SMALL,
             anchor="w",
+            justify="left",
+            wraplength=self._width - self._px(24),
         )
-        foot.pack(fill="x", padx=10, pady=(4, 6))
-        self._bind_drag(foot)
+        self.foot.pack(fill="x", padx=10, pady=(4, 6))
+        self._bind_drag(self.foot)
 
     def _bind_drag(self, widget: tk.Misc) -> None:
         bind_window_drag(
@@ -192,16 +199,22 @@ class MiniHudWindow:
 
     def render(self, report: Optional[GuideReport], status: Optional[AchievementStatus]) -> None:
         clear_children(self.body)
+        self.win.title(t("hud.window"))
+        self.title_lbl.configure(text=t("hud.title"))
+        self.foot.configure(text=t("hud.hotkeys"))
+        self.prev_btn.configure(text=t("hud.prev"))
+        self.next_btn.configure(text=t("hud.next"))
+        self.expand_btn.configure(text=t("hud.expand"))
 
         if self.click_through:
-            self.lock_badge.configure(text="穿透锁定", bg=BG_CARD, fg=GOLD)
+            self.lock_badge.configure(text=t("hud.locked"), bg=BG_CARD, fg=GOLD)
             self.ctrl_row.pack_forget()
         else:
-            self.lock_badge.configure(text="可拖动 · 已解锁", bg=BADGE_PIN_BG, fg=OK)
+            self.lock_badge.configure(text=t("hud.unlocked"), bg=BADGE_PIN_BG, fg=OK)
             self.ctrl_row.pack(fill="x", padx=10, pady=(0, 6), before=self.bar)
 
         if not report:
-            tk.Label(self.body, text="正在读取进度…", bg=BG_DEEP, fg=TEXT_MUTED, font=FONT_SMALL).pack(anchor="w")
+            tk.Label(self.body, text=t("hud.loading"), bg=BG_DEEP, fg=TEXT_MUTED, font=FONT_SMALL).pack(anchor="w")
             return
 
         self.total_lbl.configure(text=f"{report.unlocked_count}/{report.total_count}")
@@ -218,7 +231,7 @@ class MiniHudWindow:
         t_lbl.pack(side="left")
         self._bind_drag(t_lbl)
 
-        prog_text = f"{status.owned_count}/{status.total_count}" if status.total_count else ("已解锁" if status.unlocked else "未解锁")
+        prog_text = f"{status.owned_count}/{status.total_count}" if status.total_count else (t("status.unlocked") if status.unlocked else t("status.locked"))
         p_lbl = tk.Label(
             head,
             text=prog_text,
@@ -243,7 +256,7 @@ class MiniHudWindow:
                 top_r.pack(fill="x", padx=7, pady=(4, 1))
                 self._bind_drag(top_r)
 
-                n_lbl = tk.Label(top_r, text=f"· {row.item.name_zh}", bg=BG_CARD, fg=TEXT, font=FONT_SMALL_BOLD, anchor="w")
+                n_lbl = tk.Label(top_r, text=f"· {collectible_name(row.item)}", bg=BG_CARD, fg=TEXT, font=FONT_SMALL_BOLD, anchor="w")
                 n_lbl.pack(side="left")
                 self._bind_drag(n_lbl)
 
@@ -252,7 +265,7 @@ class MiniHudWindow:
 
                 hint_lbl = tk.Label(
                     item_frame,
-                    text=truncate(row.item.how_zh, 40),
+                    text=truncate(collectible_how(row.item), 40),
                     bg=BG_CARD,
                     fg=TEXT_MUTED,
                     font=FONT_SMALL,
@@ -266,14 +279,14 @@ class MiniHudWindow:
             if len(ordered) > max_items:
                 tk.Label(
                     self.body,
-                    text=f"+ 还有 {len(ordered) - max_items} 项未收集（按 F8 展开完整清单）",
+                    text=t("hud.more", n=len(ordered) - max_items),
                     bg=BG_DEEP,
                     fg=GOLD_DIM,
                     font=FONT_SMALL,
                     anchor="w",
                 ).pack(fill="x", pady=(1, 0))
         else:
-            msg = "✓ 当前项目已集齐" if status.unlocked else truncate(status.hint_zh or status.definition.guide_zh, 66)
+            msg = t("hud.collected") if status.unlocked else truncate(status_hint(status), 66)
             lbl = tk.Label(
                 self.body,
                 text=msg,

@@ -9,17 +9,17 @@
     data: null,
     activeNav: "overview",          // overview | toolbox | guide | settings | about
     activeToolTab: "hub",           // hub | drop | overlay | save
-    activeSettingsTab: "prefs",     // prefs
 
     // Overview state
-    ovTab: "done",                  // done | todo
+    ovTab: "todo",                  // done | todo
     ovTabInitialized: false,
     ovPage: 1,
     ovSelectedAchId: null,
     lastAppliedDropBadge: "",
 
     // Quick drop modal state
-    quickModalSelectedKey: "concord",
+    quickModalSelectedKeys: new Set(),
+    quickModalCovenantsInitialized: false,
 
     // Guide page state
     guideFilter: "missing",         // missing | collectible | covenant | all
@@ -43,6 +43,8 @@
 
   const $ = (id) => document.getElementById(id);
 
+  const t = (key, vars) => (window.DS3I18N ? window.DS3I18N.t(key, vars) : key);
+
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -58,7 +60,8 @@
   }
 
   function nowStamp() {
-    return new Date().toLocaleTimeString("zh-CN", { hour12: false });
+    const loc = window.DS3I18N && window.DS3I18N.locale ? window.DS3I18N.locale : "en";
+    return new Date().toLocaleTimeString(loc === "zh-CN" ? "zh-CN" : loc === "ja" ? "ja-JP" : "en-US", { hour12: false });
   }
 
   function api() {
@@ -73,7 +76,7 @@
     try {
       return await bridge[method](...args);
     } catch (err) {
-      showToast(`操作失败：${err && err.message ? err.message : err}`, "error");
+      showToast(t("toast.op_failed", { error: err && err.message ? err.message : err }), "error");
       return null;
     }
   }
@@ -121,9 +124,7 @@
       });
     }
     if (nav === "settings") {
-      callApi("refresh_overlay_status").then((res) => {
-        if (res) applyState(res);
-      });
+      renderSettingsPrefs();
     }
 
     const stage = $("main-stage");
@@ -148,21 +149,30 @@
   /* ── Apply State From Python ── */
   function applyState(payload) {
     if (!payload) return;
+    if (payload.i18n && window.DS3I18N) {
+      window.DS3I18N.setBundle(payload.i18n);
+    }
     state.data = payload;
 
     if (payload.version) {
       $("app-version").textContent = `v${payload.version}`;
-      $("about-version").textContent = `版本 v${payload.version} · WebView2 暗黑鎏金界面`;
+      $("about-version").textContent = t("app.about_ver", { version: payload.version });
     }
 
     if (!state.ovTabInitialized) {
       state.ovTabInitialized = true;
-      state.ovTab = payload.stats.unlocked > 0 ? "done" : "todo";
+      const remaining = Number.isFinite(payload.stats.remaining)
+        ? payload.stats.remaining
+        : Math.max(0, (payload.stats.total || 0) - (payload.stats.unlocked || 0));
+      state.ovTab = remaining === 0 ? "done" : "todo";
     }
 
     if (!state.dropCovenantsInitialized && Array.isArray(payload.covenants)) {
       state.dropCovenantsInitialized = true;
-      state.dropSelectedCovenants = new Set();
+      const allKeys = payload.covenants.map((c) => c.key);
+      state.dropSelectedCovenants = new Set(allKeys);
+      state.quickModalSelectedKeys = new Set(allKeys);
+      state.quickModalCovenantsInitialized = true;
       if (payload.covenants.length > 0) {
         state.dropFocusedKey = payload.covenants[0].key;
       }
@@ -184,28 +194,20 @@
     renderSettingsPrefs();
   }
 
-  /* ── Title Bar Save Status Capsule & Snapshot Preview Banner ── */
+  /* ── Title Bar Save Status Capsule ── */
   function renderTitlebarStatus() {
     const d = state.data;
     if (!d) return;
     const si = d.save_info || {};
     const dot = $("save-status-dot");
     const label = $("save-status-label");
-    const previewBar = $("snapshot-preview-bar");
 
-    if (si.preview_snapshot_id) {
-      dot.className = "status-dot preview";
-      label.textContent = `快照预览: ${si.preview_snapshot_name || si.file_name}`;
-      previewBar.classList.remove("hidden");
-      $("snapshot-preview-label").textContent = `当前正在只读预览历史快照「${si.preview_snapshot_name || si.file_name}」，成就与物品缺口均基于该副本解析`;
-    } else if (si.detected) {
+    if (si.detected) {
       dot.className = "status-dot";
-      label.textContent = `已检测存档: ${si.file_name || "DS30000.sl2"}`;
-      previewBar.classList.add("hidden");
+      label.textContent = t("title.save_found", { name: si.file_name || "DS30000.sl2" });
     } else {
       dot.className = "status-dot offline";
-      label.textContent = "未检测到游戏存档";
-      previewBar.classList.add("hidden");
+      label.textContent = t("title.save_missing");
     }
   }
 
@@ -219,12 +221,12 @@
     if (d.character) {
       btnText.textContent = `${d.character.name} Lv${d.character.level} · ${d.character.ng_short}`;
     } else {
-      btnText.textContent = "未检测到角色";
+      btnText.textContent = t("title.char_none");
     }
 
     const chars = d.characters || [];
     if (chars.length === 0) {
-      dd.innerHTML = `<div class="empty-state" style="padding:14px;">未在 %APPDATA%\\DarkSoulsIII 找到存档</div>`;
+      dd.innerHTML = `<div class="empty-state" style="padding:14px;">${escapeHtml(t("title.char_empty"))}</div>`;
       return;
     }
     dd.innerHTML = chars
@@ -246,7 +248,7 @@
         const res = await callApi("select_slot", slot);
         if (res) {
           applyState(res);
-          showToast("已切换当前只读分析角色", "ok");
+          showToast(t("toast.slot_switched"), "ok");
         }
       });
     });
@@ -261,20 +263,28 @@
     $("ov-pct").textContent = `${percent.toFixed(1)}%`;
     $("ov-fraction").textContent = `(${unlocked} / ${total})`;
     $("ov-progress-fill").style.width = `${Math.max(0, Math.min(100, percent))}%`;
-    $("ov-done-count").textContent = `${unlocked} 项`;
-    $("ov-todo-count").textContent = `${remaining} 项`;
+    $("ov-done-count").textContent = t("ov.count", { n: unlocked });
+    $("ov-todo-count").textContent = t("ov.count", { n: remaining });
+    const doneTab = $("ov-tab-done").querySelector("span");
+    const todoTab = $("ov-tab-todo").querySelector("span");
+    if (doneTab) {
+      doneTab.innerHTML = escapeHtml(t("ov.tab_done", { n: "___N___" })).replace("___N___", `<span id="ov-tab-done-num">${unlocked}</span>`);
+    }
+    if (todoTab) {
+      todoTab.innerHTML = escapeHtml(t("ov.tab_todo", { n: "___N___" })).replace("___N___", `<span id="ov-tab-todo-num">${remaining}</span>`);
+    }
     $("ov-tab-done-num").textContent = String(unlocked);
     $("ov-tab-todo-num").textContent = String(remaining);
 
     if (d.character) {
-      $("hero-subtitle").textContent = `全成就 · 一站式指南与辅助工具  ·  ${d.character.name} Lv${d.character.level}（${d.character.ng_label}）`;
+      $("hero-subtitle").textContent = t("hero.subtitle_char", { name: d.character.name, level: d.character.level, ng: d.character.ng_label });
     } else {
-      $("hero-subtitle").textContent = "全成就 · 一站式指南与辅助工具";
+      $("hero-subtitle").textContent = t("hero.subtitle");
     }
 
     // Update quick utility badges
     const snaps = (d.save_backup && d.save_backup.snapshots) || [];
-    $("ov-save-bk-count").textContent = `${snaps.length} 快照`;
+    $("ov-save-bk-count").textContent = t("ov.snapshots", { n: snaps.length });
     const activeDropBadge = $("ov-active-drop-badge");
     if (state.lastAppliedDropBadge) {
       activeDropBadge.textContent = state.lastAppliedDropBadge;
@@ -300,8 +310,8 @@
     if (pageItems.length === 0) {
       rowsEl.innerHTML = `<div class="empty-state">${
         state.ovTab === "done"
-          ? "当前尚未检测到已解锁的 Steam 成就，可切换到「未完成成就」查看攻略。"
-          : "恭喜！全部 43 项成就均已达成，传火圆满！"
+          ? t("ov.empty_done")
+          : t("ov.empty_todo")
       }</div>`;
     } else {
       rowsEl.innerHTML = pageItems
@@ -314,11 +324,11 @@
           const statusHtml = a.unlocked
             ? `<span class="ach-status-pill done">
                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
-                 <span>已完成</span>
+                 <span>${escapeHtml(t("status.done"))}</span>
                </span>`
             : `<span class="ach-status-pill todo">
                  <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="4"/></svg>
-                 <span>未完成</span>
+                 <span>${escapeHtml(t("status.todo"))}</span>
                </span>`;
 
           return `
@@ -355,8 +365,8 @@
     $("ov-next-page").disabled = state.ovPage >= totalPages;
     $("ov-pager-hint").textContent =
       state.ovTab === "done"
-        ? "切换「未完成成就」查看攻略指南 · 点击刷新右侧"
-        : "点击条目刷新右侧指南 · 双击查看全量缺口";
+        ? t("ov.pager_done")
+        : t("ov.pager_todo");
 
     renderOverviewGuidePreview();
   }
@@ -386,7 +396,7 @@
     $("ov-preview-icon").src = ach.icon;
     $("ov-preview-name").textContent = ach.name;
     $("ov-preview-desc").textContent = ach.desc;
-    $("ov-preview-guide").textContent = ach.guide || ach.hint || "查看完整成就指南以了解详细步骤。";
+    $("ov-preview-guide").textContent = ach.guide || ach.hint || t("ov.guide_fallback");
 
     const bulletsEl = $("ov-preview-bullets");
     const bullets = [];
@@ -398,12 +408,12 @@
         bullets.push(`${ng}${m.name}${cov}：${m.how}`);
       }
       if (ach.missing.length > 2) {
-        bullets.push(`还有其余 ${ach.missing.length - 2} 项缺口，点击「查看更多」查看完整清单`);
+        bullets.push(t("ov.missing_more", { n: ach.missing.length - 2 }));
       }
     } else if (ach.hint && ach.hint !== ach.guide) {
       bullets.push(ach.hint);
     } else if (ach.unlocked) {
-      bullets.push("该成就已解锁，无需再为此项停留。");
+      bullets.push(t("ov.unlocked_stay"));
     }
 
     bulletsEl.innerHTML = bullets
@@ -414,11 +424,11 @@
     const isPinned = state.data && state.data.explicit_pinned_id === ach.ach_id;
     const covKeys = ach.missing_covenant_keys || [];
     let btns = `
-      <button class="ghost-btn compact-btn" id="ov-pin-btn" type="button">${isPinned ? "★ 已钉选浮窗" : "☆ 钉选到浮窗"}</button>
-      <button class="ghost-btn compact-btn" id="ov-open-detail-btn" type="button">查看完整攻略</button>
+      <button class="ghost-btn compact-btn" id="ov-pin-btn" type="button">${isPinned ? t("ov.pinned") : t("ov.pin")}</button>
+      <button class="ghost-btn compact-btn" id="ov-open-detail-btn" type="button">${escapeHtml(t("ov.open_guide"))}</button>
     `;
     if (covKeys.length > 0) {
-      btns += `<button class="gold-outline-btn compact-btn" id="ov-jump-cov-drop" type="button">去刷取誓约道具 →</button>`;
+      btns += `<button class="gold-outline-btn compact-btn" id="ov-jump-cov-drop" type="button">${escapeHtml(t("ov.farm_covenant"))}</button>`;
     }
     actionsEl.innerHTML = btns;
 
@@ -426,7 +436,7 @@
       const res = await callApi("toggle_pin", ach.ach_id);
       if (res) {
         applyState(res);
-        showToast(isPinned ? "已取消浮窗钉选" : `已将「${ach.name}」钉选到迷你浮窗`, "ok");
+        showToast(isPinned ? t("toast.unpinned") : t("toast.pinned", { name: ach.name }), "ok");
       }
     });
     $("ov-open-detail-btn").addEventListener("click", () => {
@@ -443,8 +453,14 @@
     const d = state.data;
     if (!d) return;
     const covs = d.covenants || [];
-    if (!covs.some((c) => c.key === state.quickModalSelectedKey) && covs.length) {
-      state.quickModalSelectedKey = covs[0].key;
+    const validKeys = new Set(covs.map((c) => c.key));
+    if (!state.quickModalCovenantsInitialized && covs.length) {
+      state.quickModalSelectedKeys = new Set(validKeys);
+      state.quickModalCovenantsInitialized = true;
+    } else {
+      state.quickModalSelectedKeys = new Set(
+        Array.from(state.quickModalSelectedKeys).filter((key) => validKeys.has(key))
+      );
     }
     renderDropQuickModal();
     $("drop-quick-modal").classList.remove("hidden");
@@ -461,30 +477,36 @@
     const listEl = $("drop-modal-list");
     listEl.innerHTML = covs
       .map((c) => {
-        const active = c.key === state.quickModalSelectedKey;
+        const active = state.quickModalSelectedKeys.has(c.key);
         const extraPill = c.is_dlc_only ? `<span class="mini-tag tag-muted">DLC2</span>` : "";
         return `
           <label class="modal-preset-item ${active ? "active" : ""}" data-modal-cov="${escapeHtml(c.key)}">
             <div class="modal-preset-left">
-              <input type="radio" name="quick-drop-preset" value="${escapeHtml(c.key)}" ${active ? "checked" : ""} />
+              <input type="checkbox" value="${escapeHtml(c.key)}" ${active ? "checked" : ""} />
               <div class="preset-icon-wrap"><img src="${escapeHtml(c.icon)}" alt="" /></div>
               <div class="ach-row-info">
                 <div class="ach-row-title-line">
-                  <span class="ach-row-name">${escapeHtml(c.name_zh)}</span>
+                  <span class="ach-row-name">${escapeHtml(c.name || c.name_zh)}</span>
                   ${extraPill}
                 </div>
                 <div class="ach-row-desc">${escapeHtml(c.covenant_name)}</div>
               </div>
             </div>
-            <span class="mini-tag tag-gold">100% 必掉</span>
+            <span class="mini-tag ${active ? "tag-gold" : "tag-muted"}">${escapeHtml(active ? t("drop.must_drop") : t("drop.unchecked"))}</span>
           </label>
         `;
       })
       .join("");
 
     listEl.querySelectorAll(".modal-preset-item").forEach((item) => {
-      item.addEventListener("click", () => {
-        state.quickModalSelectedKey = item.dataset.modalCov;
+      item.addEventListener("click", (e) => {
+        e.preventDefault();
+        const key = item.dataset.modalCov;
+        if (state.quickModalSelectedKeys.has(key)) {
+          state.quickModalSelectedKeys.delete(key);
+        } else {
+          state.quickModalSelectedKeys.add(key);
+        }
         renderDropQuickModal();
       });
     });
@@ -500,7 +522,7 @@
     state.dropMode = "covenant";
     switchNav("toolbox", { toolTab: "drop" });
     renderDropStudio();
-    showToast("已勾选对应道具", "ok");
+    showToast(t("toast.drop_checked"), "ok");
   }
 
   function setDropQuantity(qty) {
@@ -512,31 +534,8 @@
     }
     document.querySelectorAll("#drop-qty-segments .seg-btn").forEach((btn) => {
       btn.classList.toggle("active", Number(btn.dataset.qty) === clean);
+      btn.textContent = t("drop.qty_n", { n: btn.dataset.qty });
     });
-    updateDropSummaryMetrics();
-  }
-
-  function setDropMode(mode) {
-    state.dropMode = mode;
-    document.querySelectorAll("#drop-mode-list .mode-seg-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.mode === mode);
-    });
-    updateDropSummaryMetrics();
-  }
-
-  function updateDropSummaryMetrics() {
-    const modeLabelMap = {
-      covenant: "100% 必掉",
-      all: "全怪必掉 · 誓约优先",
-      "all-fair": "全怪必掉 · 保权重",
-    };
-    const count = state.dropSelectedCovenants.size;
-    $("drop-summary-mode").textContent = modeLabelMap[state.dropMode] || "100% 必掉";
-    $("drop-summary-qty").textContent = `(单次 x${state.dropQuantity} · 已选 ${count} 项)`;
-    $("drop-detail-badge").textContent =
-      state.dropMode === "all-fair"
-        ? `保留权重 · x${state.dropQuantity}`
-        : `100% 必掉 · x${state.dropQuantity}`;
   }
 
   function renderDropStudio() {
@@ -544,56 +543,33 @@
     if (!d) return;
 
     const covs = d.covenants || [];
-
-    // Summary Strip: Data0 file status
-    const rawPath = ($("drop-path-input").value || (d.drop && d.drop.data0_path) || "").trim();
-    const fileBox = $("drop-file-icon-box");
-    if (rawPath) {
-      const parts = rawPath.split(/[\\/]/);
-      const shortName = parts.slice(-2).join("\\") || rawPath;
-      $("drop-file-summary").textContent = shortName;
-      $("drop-file-summary").title = rawPath;
-      fileBox.className = "summary-icon-box ok";
-    } else {
-      $("drop-file-summary").textContent = "未定位 Data0.bdt";
-      $("drop-file-summary").title = "";
-      fileBox.className = "summary-icon-box warn";
-    }
-
-    // Backup badge
-    const bk = d.drop ? d.drop.backup : null;
-    const badge = $("drop-backup-badge");
-    if (bk) {
-      badge.textContent = bk.text;
-      badge.className = `status-pill ${bk.level || ""}`;
-    }
-
-    if (!covs.some((c) => c.key === state.dropFocusedKey) && covs.length) {
-      state.dropFocusedKey = covs[0].key;
-    }
+    const pathInput = $("drop-path-input");
+    const rawPath = ((pathInput && pathInput.value) || (d.drop && d.drop.data0_path) || "").trim();
+    const pathBar = $("drop-path-bar");
+    if (pathBar) pathBar.classList.toggle("hidden", Boolean(rawPath));
 
     const listEl = $("drop-covenant-list");
+    if (!listEl) return;
     if (covs.length === 0) {
-      listEl.innerHTML = `<div class="empty-state">没有可配置的道具</div>`;
+      listEl.innerHTML = `<div class="empty-state">${escapeHtml(t("drop.empty_items"))}</div>`;
     } else {
       listEl.innerHTML = covs
         .map((c) => {
           const checked = state.dropSelectedCovenants.has(c.key);
-          const focused = c.key === state.dropFocusedKey;
           const extraPill = c.is_dlc_only
             ? `<span class="mini-tag tag-muted">DLC2</span>`
             : "";
           const ratePill = checked
-            ? `<span class="mini-tag tag-gold">100% 必掉</span>`
-            : `<span class="mini-tag tag-muted">未勾选</span>`;
+            ? `<span class="mini-tag tag-gold">${escapeHtml(t("drop.must_drop"))}</span>`
+            : `<span class="mini-tag tag-muted">${escapeHtml(t("drop.unchecked"))}</span>`;
 
           return `
-            <div class="preset-row ${focused ? "focused" : ""}" data-cov-key="${escapeHtml(c.key)}" role="button" tabindex="0">
+            <div class="preset-row" data-cov-key="${escapeHtml(c.key)}" role="button" tabindex="0">
               <div class="preset-row-left">
-                <button class="preset-check-btn ${checked ? "checked" : ""}" data-toggle-cov="${escapeHtml(c.key)}" type="button" title="${checked ? "取消勾选" : "勾选加入 Mod 包"}">${checked ? "✓" : ""}</button>
+                <button class="preset-check-btn ${checked ? "checked" : ""}" data-toggle-cov="${escapeHtml(c.key)}" type="button" title="${checked ? t("drop.uncheck") : t("drop.check_add")}">${checked ? "✓" : ""}</button>
                 <div class="preset-icon-wrap"><img src="${escapeHtml(c.icon)}" alt="" /></div>
                 <div class="ach-row-info">
-                  <div class="ach-row-name">${escapeHtml(c.name_zh)}</div>
+                  <div class="ach-row-name">${escapeHtml(c.name || c.name_zh)}</div>
                   <div class="ach-row-desc">${escapeHtml(c.covenant_name || "")}</div>
                 </div>
               </div>
@@ -607,54 +583,34 @@
         .join("");
 
       listEl.querySelectorAll(".preset-row").forEach((row) => {
-        row.addEventListener("click", (e) => {
+        row.addEventListener("click", () => {
           const key = row.dataset.covKey;
-          const toggleBtn = e.target.closest("[data-toggle-cov]");
-          state.dropFocusedKey = key;
-          if (toggleBtn) {
-            if (state.dropSelectedCovenants.has(key)) {
-              state.dropSelectedCovenants.delete(key);
-            } else {
-              state.dropSelectedCovenants.add(key);
-            }
+          if (state.dropSelectedCovenants.has(key)) {
+            state.dropSelectedCovenants.delete(key);
+          } else {
+            state.dropSelectedCovenants.add(key);
           }
           renderDropStudio();
         });
       });
     }
 
-    // Right Detail Panel for focused covenant
-    const focusedCov = covs.find((c) => c.key === state.dropFocusedKey) || covs[0];
-    if (focusedCov) {
-      const checked = state.dropSelectedCovenants.has(focusedCov.key);
-      $("drop-detail-icon").src = focusedCov.icon;
-      $("drop-detail-title").textContent = focusedCov.name_zh;
-      $("drop-detail-subtitle").textContent = focusedCov.covenant_name || "";
-      const toggleBtn = $("drop-detail-toggle-btn");
-      toggleBtn.textContent = checked ? "✓ 已勾选" : "+ 勾选此项";
-      toggleBtn.className = checked ? "inline-chip-btn gold" : "inline-chip-btn";
-    }
-
     setDropQuantity(state.dropQuantity);
-    setDropMode(state.dropMode);
     setDropBusyUI(state.dropBusy);
   }
 
   function setDropBusyUI(busy, hintText) {
     state.dropBusy = busy;
-    $("drop-busy-hint").textContent = hintText || (busy ? "处理中，请稍候…" : "就绪");
-    ["btn-drop-inspect", "btn-drop-generate", "btn-drop-install", "btn-drop-restore"].forEach((id) => {
+    const hint = $("drop-busy-hint");
+    if (hint) hint.textContent = hintText || (busy ? t("drop.busy") : t("drop.ready"));
+    ["btn-drop-apply", "btn-drop-restore", "btn-apply-drop-modal"].forEach((id) => {
       const btn = $(id);
       if (btn) btn.disabled = busy;
     });
   }
 
   function appendDropLog(text, replace = false) {
-    const el = $("drop-log");
-    if (!el) return;
-    const stamped = `[${nowStamp()}] ${text}`;
-    el.textContent = replace ? stamped : `${el.textContent}\n${stamped}`;
-    el.scrollTop = el.scrollHeight;
+    return;
   }
 
   /* ── Page 2: Toolbox Hub ── */
@@ -670,18 +626,18 @@
 
     if (ov.game_running) {
       gameDot.className = "status-dot";
-      gameStatus.textContent = "DarkSoulsIII.exe · 已运行";
+      gameStatus.textContent = t("tbx.game_running");
     } else {
       gameDot.className = "status-dot offline";
-      gameStatus.textContent = "游戏未打开";
+      gameStatus.textContent = t("tbx.game_closed");
     }
-    modeStatus.textContent = ov.status_short ? `画面：${ov.status_short}` : "画面模式检测中…";
-    $("tbx-overlay-badge").textContent = ov.status === "windowed" || ov.status === "borderless" ? "浮窗可用" : "需窗口模式";
-    $("tbx-save-badge").textContent = `${snaps.length} 份备份`;
+    modeStatus.textContent = ov.status_short ? t("tbx.mode_prefix", { mode: ov.status_short }) : t("tbx.mode_detecting");
+    $("tbx-overlay-badge").textContent = ov.status === "windowed" || ov.status === "borderless" ? t("tbx.overlay_ready") : t("tbx.need_windowed");
+    $("tbx-save-badge").textContent = t("tbx.backup_count", { n: snaps.length });
     if (d.drop && d.drop.data0_path) {
-      $("tbx-drop-meta").textContent = "已定位 Data0.bdt";
+      $("tbx-drop-meta").textContent = t("tbx.drop_found");
     } else {
-      $("tbx-drop-meta").textContent = "改 Data0.bdt 副本";
+      $("tbx-drop-meta").textContent = t("tbx.drop_copy");
     }
   }
 
@@ -696,36 +652,36 @@
 
     const iconBox = $("ovl-mode-icon-box");
     iconBox.className = `ovl-status-icon ${level}`.trim();
-    $("ovl-mode-text").textContent = ov.status_short || "检测中…";
+    $("ovl-mode-text").textContent = ov.status_short || t("ovl.detecting");
     $("ovl-mode-text").className = `ovl-status-value ${level}`.trim();
     $("ovl-hud-text").textContent = overlayReady
-      ? "浮窗可用 · 按 F8 打开或收起"
-      : "当前画面下浮窗可能被挡住";
+      ? t("ovl.hud_ready")
+      : t("ovl.hud_blocked");
     $("ovl-passthrough-pill").textContent = prefs.mini_click_through
-      ? "鼠标穿透: 已开启 (F9)"
-      : "鼠标穿透: 已关闭 (F9)";
+      ? t("ovl.passthrough_on")
+      : t("ovl.passthrough_off");
     $("ovl-next-hint").textContent = ov.next_hint || "";
 
     const primary = $("btn-ovl-primary-label");
-    if (ov.show_windowed_btn) primary.textContent = "把游戏设为窗口模式";
-    else if (ov.show_fill_btn) primary.textContent = "铺满屏幕";
-    else if (ov.show_restore_btn) primary.textContent = "恢复成普通窗口";
-    else primary.textContent = "重新检测画面";
+    if (ov.show_windowed_btn) primary.textContent = t("ovl.set_windowed");
+    else if (ov.show_fill_btn) primary.textContent = t("ovl.fill");
+    else if (ov.show_restore_btn) primary.textContent = t("ovl.restore_window");
+    else primary.textContent = t("ovl.redetect");
 
     $("btn-ovl-passthrough-label").textContent = prefs.mini_click_through
-      ? "关闭鼠标穿透 (F9)"
-      : "开启鼠标穿透 (F9)";
+      ? t("ovl.disable_pass")
+      : t("ovl.enable_pass");
 
     const chip = $("ovl-preview-chip");
-    chip.textContent = overlayReady ? "浮窗可显示" : "需先调整画面";
+    chip.textContent = overlayReady ? t("ovl.preview_ok") : t("ovl.preview_need");
     chip.className = `ovl-preview-chip ${overlayReady ? "ok" : level}`.trim();
 
     $("ovl-preview-block").classList.toggle("hidden", overlayReady);
     $("ovl-preview-widget").classList.toggle("hidden", !overlayReady);
     $("ovl-preview-block-title").textContent = ov.status === "exclusive_fullscreen"
-      ? "游戏全屏时浮窗会被挡住"
-      : "当前还不能稳定显示浮窗";
-    $("ovl-preview-block-text").textContent = ov.next_hint || "请先把游戏设为窗口模式，再铺满屏幕。";
+      ? t("ovl.block_fullscreen")
+      : t("ovl.block_unstable");
+    $("ovl-preview-block-text").textContent = ov.next_hint || t("ovl.block_text");
 
     const pinned = (d.achievements || []).find((a) => a.ach_id === d.pinned_ach_id)
       || (d.achievements || []).find((a) => !a.unlocked)
@@ -734,14 +690,14 @@
       $("ovl-widget-ach-name").textContent = pinned.name;
       $("ovl-widget-ach-progress").textContent = pinned.total_count > 0
         ? `${pinned.owned_count}/${pinned.total_count}`
-        : (pinned.unlocked ? "已完成" : "未完成");
+        : (pinned.unlocked ? t("ov.done") : t("ov.todo"));
       const firstMissing = (pinned.missing && pinned.missing[0]) ? pinned.missing[0].name : "";
       $("ovl-widget-ach-hint").textContent = firstMissing
-        ? `当前目标：${firstMissing}`
-        : (pinned.desc || "当前目标会随存档进度更新");
+        ? t("ovl.widget_target", { name: firstMissing })
+        : (pinned.desc || t("ovl.widget_hint"));
     }
     $("ovl-widget-pass").classList.toggle("hidden", !prefs.mini_click_through);
-    $("ovl-preview-foot-left").textContent = ov.game_running ? "DARK SOULS III · 运行中" : "DARK SOULS III · 未打开";
+    $("ovl-preview-foot-left").textContent = ov.game_running ? t("ovl.game_running") : t("ovl.game_closed");
     $("ovl-preview-foot-right").textContent = ov.monitor_label || ov.config_line || "";
   }
 
@@ -814,7 +770,7 @@
 
     const listEl = $("guide-list-pane");
     if (items.length === 0) {
-      listEl.innerHTML = `<div class="empty-state">当前筛选条件下没有匹配的成就。</div>`;
+      listEl.innerHTML = `<div class="empty-state">${escapeHtml(t("guide.empty"))}</div>`;
     } else {
       listEl.innerHTML = items
         .map((a) => {
@@ -822,10 +778,10 @@
           const pinned = d.explicit_pinned_id === a.ach_id;
           const sub =
             a.total_count > 0
-              ? `${a.owned_count}/${a.total_count} · ${a.unlocked ? "已完成" : `缺 ${a.missing.length} 项`}`
+              ? (a.unlocked ? t("guide.progress_done", { owned: a.owned_count, total: a.total_count }) : t("guide.progress_missing", { owned: a.owned_count, total: a.total_count, n: a.missing.length }))
               : a.unlocked
-              ? "Steam 已解锁"
-              : "未解锁";
+              ? t("guide.steam_unlocked")
+              : t("guide.locked");
           return `
             <div class="guide-list-item ${active ? "active" : ""}" data-guide-ach="${escapeHtml(a.ach_id)}">
               <img class="guide-list-icon" src="${escapeHtml(a.icon)}" alt="" />
@@ -833,7 +789,7 @@
                 <div class="guide-list-name">${pinned ? "★ " : ""}${escapeHtml(a.name)}</div>
                 <div class="guide-list-sub">${escapeHtml(sub)}</div>
               </div>
-              <span class="mini-tag ${a.unlocked ? "tag-ok" : "tag-gold"}">${a.unlocked ? "完成" : "待做"}</span>
+              <span class="mini-tag ${a.unlocked ? "tag-ok" : "tag-gold"}">${a.unlocked ? t("guide.tag_done") : t("guide.tag_todo")}</span>
             </div>
           `;
         })
@@ -858,7 +814,7 @@
     const ach = d && state.guideSelectedAchId ? d.achievements.find((a) => a.ach_id === state.guideSelectedAchId) : null;
 
     if (!ach) {
-      pane.innerHTML = `<div class="empty-state">请从左侧选择一项成就查看详细攻略与收集缺口。</div>`;
+      pane.innerHTML = `<div class="empty-state">${escapeHtml(t("guide.pick"))}</div>`;
       return;
     }
 
@@ -874,10 +830,10 @@
       const ownedList = state.guideShowCollected ? ach.owned || [] : [];
 
       const ngBtns = [
-        { val: null, label: "全部周目" },
-        { val: 0, label: "一周目" },
-        { val: 1, label: "二周目" },
-        { val: 2, label: "三周目" },
+        { val: null, label: t("guide.ng_all") },
+        { val: 0, label: t("guide.ng1") },
+        { val: 1, label: t("guide.ng2") },
+        { val: 2, label: t("guide.ng3") },
       ]
         .map(
           (b) =>
@@ -897,7 +853,7 @@
                   <span class="collectible-name">${escapeHtml(m.name)} <span class="muted-text">${escapeHtml(m.name_en)}</span></span>
                   <div class="btn-row">
                     ${m.ng_cycle > 0 ? `<span class="mini-tag tag-gold">${escapeHtml(m.ng_label)}</span>` : ""}
-                    ${m.covenant_name ? `<span class="mini-tag tag-warn">誓约 · ${escapeHtml(m.covenant_name)}</span>` : ""}
+                    ${m.covenant_name ? `<span class="mini-tag tag-warn">${escapeHtml(t("guide.covenant_tag", { name: m.covenant_name }))}</span>` : ""}
                   </div>
                 </div>
                 <div class="collectible-how">${escapeHtml(m.how)}</div>
@@ -905,7 +861,7 @@
             `
               )
               .join("")
-          : `<div class="empty-state" style="padding:18px;">当前筛选下没有缺失项目 ✓</div>`;
+          : `<div class="empty-state" style="padding:18px;">${escapeHtml(t("guide.no_missing"))}</div>`;
 
       const ownedHtml = ownedList
         .map(
@@ -913,7 +869,7 @@
           <div class="collectible-card owned">
             <div class="collectible-top">
               <span class="collectible-name">✓ ${escapeHtml(m.name)} <span class="muted-text">${escapeHtml(m.name_en)}</span></span>
-              <span class="mini-tag tag-ok">已拥有</span>
+              <span class="mini-tag tag-ok">${escapeHtml(t("guide.owned"))}</span>
             </div>
           </div>
         `
@@ -924,7 +880,7 @@
         <div class="ng-toolbar">
           <div class="filter-pills" id="guide-ng-pills">${ngBtns}</div>
           <button class="ghost-btn compact-btn" id="guide-toggle-owned" type="button">
-            ${state.guideShowCollected ? "隐藏已收集" : `显示已收集 (${(ach.owned || []).length})`}
+            ${state.guideShowCollected ? t("guide.hide_owned") : t("guide.show_owned", { n: (ach.owned || []).length })}
           </button>
         </div>
         <div class="item-card-list">
@@ -944,10 +900,10 @@
           </div>
         </div>
         <div class="btn-row">
-          <button class="ghost-btn compact-btn" id="detail-pin-btn" type="button">${isPinned ? "★ 已钉选浮窗" : "☆ 钉选到浮窗"}</button>
+          <button class="ghost-btn compact-btn" id="detail-pin-btn" type="button">${isPinned ? t("ov.pinned") : t("ov.pin")}</button>
           ${
             covKeys.length > 0
-              ? `<button class="gold-solid-btn compact-btn" id="detail-cov-drop-btn" type="button">去掉落助手刷取誓约 →</button>`
+              ? `<button class="gold-solid-btn compact-btn" id="detail-cov-drop-btn" type="button">${escapeHtml(t("guide.farm"))}</button>`
               : ""
           }
         </div>
@@ -957,7 +913,7 @@
         ach.total_count > 0
           ? `<div style="margin-top:12px;">
                <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-sub); margin-bottom:5px;">
-                 <span>收集进度</span>
+                 <span>${escapeHtml(t("guide.collect_progress"))}</span>
                  <span>${ach.owned_count} / ${ach.total_count} (${pct}%)</span>
                </div>
                <div class="gold-progress-track"><div class="gold-progress-fill" style="width:${pct}%;"></div></div>
@@ -966,7 +922,7 @@
       }
 
       <div class="detail-guide-card">
-        <strong style="color:var(--gold-bright);">攻略与要点：</strong>${escapeHtml(ach.guide)}
+        <strong style="color:var(--gold-bright);">${escapeHtml(t("guide.tips"))}</strong>${escapeHtml(ach.guide)}
         ${ach.hint && ach.hint !== ach.guide ? `<div style="margin-top:6px; color:var(--text-sub);">${escapeHtml(ach.hint)}</div>` : ""}
       </div>
 
@@ -977,7 +933,7 @@
       const res = await callApi("toggle_pin", ach.ach_id);
       if (res) {
         applyState(res);
-        showToast(isPinned ? "已取消浮窗钉选" : `已将「${ach.name}」钉选到迷你浮窗`, "ok");
+        showToast(isPinned ? t("toast.unpinned") : t("toast.pinned", { name: ach.name }), "ok");
       }
     });
 
@@ -1011,33 +967,28 @@
 
     const iconBox = $("save-detect-icon-box");
     const fileBadge = $("save-detect-file-badge");
-    if (si.preview_snapshot_id) {
-      iconBox.className = "summary-icon-box gold";
-      $("save-detect-title").textContent = `正在只读预览历史快照：${si.preview_snapshot_name || si.file_name}`;
-      fileBadge.textContent = "只读快照";
-      fileBadge.className = "status-pill warn";
-    } else if (si.detected) {
+    if (si.detected) {
       iconBox.className = "summary-icon-box ok";
-      $("save-detect-title").textContent = si.is_custom_path ? "已加载自定义游戏存档（只读）" : "已检测到有效游戏存档";
+      $("save-detect-title").textContent = si.is_custom_path ? t("save.custom_loaded") : t("save.detected");
       fileBadge.textContent = si.file_name || "DS30000.sl2";
       fileBadge.className = "status-pill ok";
     } else {
       iconBox.className = "summary-icon-box warn";
-      $("save-detect-title").textContent = "未自动检测到 Dark Souls III 存档";
-      fileBadge.textContent = "未找到";
+      $("save-detect-title").textContent = t("save.not_found_title");
+      fileBadge.textContent = t("save.not_found");
       fileBadge.className = "status-pill warn";
     }
 
     if (si.detected && d.character) {
       $("save-detect-sub").textContent =
-        `角色：${d.character.name} (Lv.${d.character.level} · ${d.character.ng_label}) · 文件大小 ${si.size_mb} MB · 最后写入 ${si.mtime_str || "未知"}`;
+        t("save.char_line", { name: d.character.name, level: d.character.level, ng: d.character.ng_label, size: si.size_mb, mtime: si.mtime_str || t("save.unknown") });
     } else if (si.detected) {
-      $("save-detect-sub").textContent = `文件大小 ${si.size_mb} MB · 最后写入 ${si.mtime_str || "未知"} · 未读取到有效角色槽位`;
+      $("save-detect-sub").textContent = t("save.file_line", { size: si.size_mb, mtime: si.mtime_str || t("save.unknown") });
     } else {
-      $("save-detect-sub").textContent = "请启动游戏保存进度，或点击下方「浏览」手动选择 DS30000.sl2 文件";
+      $("save-detect-sub").textContent = t("save.need_browse");
     }
 
-    $("save-steam-id-label").textContent = si.steam_folder_id ? `目录 ID: ${si.steam_folder_id}` : "Steam ID: --";
+    $("save-steam-id-label").textContent = si.steam_folder_id ? t("save.folder_id", { id: si.steam_folder_id }) : t("save.steam_id");
     $("input-save-path").value = si.path || "";
     $("input-backup-dir").value = sb.backup_dir || "";
 
@@ -1051,15 +1002,14 @@
 
     const listEl = $("backup-list");
     if (snaps.length === 0) {
-      listEl.innerHTML = `<div class="empty-state">暂无本地存档快照。点击右上角「+ 一键备份当前存档」或在上方输入备注创建首份只读快照。</div>`;
+      listEl.innerHTML = `<div class="empty-state">${escapeHtml(t("save.empty"))}</div>`;
     } else {
       listEl.innerHTML = snaps
         .map((s) => {
           const selected = s.snapshot_id === state.selectedSnapshotId;
-          const isPreviewing = si.preview_snapshot_id === s.snapshot_id;
           const charMeta = s.character_name
             ? `${s.character_name} Lv.${s.character_level}`
-            : "只读副本";
+            : t("save.copy");
           return `
             <div class="backup-row ${selected ? "selected" : ""}" data-snap-id="${escapeHtml(s.snapshot_id)}" role="button" tabindex="0">
               <div class="backup-row-left">
@@ -1073,15 +1023,15 @@
                 <div class="ach-row-info">
                   <div class="ach-row-title-line">
                     <span class="ach-row-name">${escapeHtml(s.name)}</span>
-                    ${isPreviewing ? `<span class="mini-tag tag-gold">预览中</span>` : ""}
-                    ${s.is_auto ? `<span class="mini-tag tag-ok">自动</span>` : ""}
+                    ${s.is_auto ? `<span class="mini-tag tag-ok">${escapeHtml(t("save.auto"))}</span>` : ""}
                   </div>
                   <div class="backup-meta-mono">${escapeHtml(s.created_at)} · ${formatSize(s.size_bytes, s.size_mb)} · ${escapeHtml(charMeta)}</div>
                 </div>
               </div>
               <div class="backup-row-actions">
-                <button class="inline-chip-btn" data-snap-rename="${escapeHtml(s.snapshot_id)}" type="button">重命名</button>
-                <button class="inline-chip-btn gold" data-snap-reveal="${escapeHtml(s.snapshot_id)}" type="button">定位文件</button>
+                <button class="inline-chip-btn gold" data-snap-apply="${escapeHtml(s.snapshot_id)}" type="button">${escapeHtml(t("save.apply_short"))}</button>
+                <button class="inline-chip-btn" data-snap-rename="${escapeHtml(s.snapshot_id)}" type="button">${escapeHtml(t("save.rename"))}</button>
+                <button class="inline-chip-btn" data-snap-reveal="${escapeHtml(s.snapshot_id)}" type="button">${escapeHtml(t("save.locate"))}</button>
               </div>
             </div>
           `;
@@ -1091,6 +1041,12 @@
       listEl.querySelectorAll(".backup-row").forEach((row) => {
         row.addEventListener("click", async (e) => {
           const snapId = row.dataset.snapId;
+          if (e.target.closest("[data-snap-apply]")) {
+            state.selectedSnapshotId = snapId;
+            renderSaveManager();
+            applySelectedBackup(snapId);
+            return;
+          }
           if (e.target.closest("[data-snap-rename]")) {
             const target = snaps.find((s) => s.snapshot_id === snapId);
             if (target) openRenameModal(target.snapshot_id, target.name);
@@ -1114,14 +1070,14 @@
     const autoTag = $("snapshot-detail-auto-tag");
     const hashEl = $("detail-bk-hash");
     const btnReveal = $("btn-reveal-selected-bk");
-    const btnPreview = $("btn-preview-selected-bk");
     const btnDelete = $("btn-delete-selected-bk");
+    const btnApply = $("btn-apply-selected-bk");
 
     if (selectedSnap) {
       $("detail-bk-name").textContent = selectedSnap.name;
       const charPart = selectedSnap.character_name
         ? `${selectedSnap.character_name} Lv.${selectedSnap.character_level}${selectedSnap.ng_label ? ` (${selectedSnap.ng_label})` : ""}`
-        : "存档副本";
+        : t("save.copy_short");
       $("detail-bk-meta").textContent =
         `${selectedSnap.created_at} · ${charPart}`;
       hashEl.textContent = selectedSnap.sha256 ? `SHA-256: ${selectedSnap.sha256.slice(0, 16)}… · ${formatSize(selectedSnap.size_bytes, selectedSnap.size_mb)}` : "";
@@ -1129,19 +1085,16 @@
       autoTag.classList.toggle("hidden", !selectedSnap.is_auto);
 
       btnReveal.disabled = false;
-      btnPreview.disabled = false;
       btnDelete.disabled = false;
-      btnPreview.textContent =
-        si.preview_snapshot_id === selectedSnap.snapshot_id ? "退出查看" : "查看此快照";
+      btnApply.disabled = false;
     } else {
-      $("detail-bk-name").textContent = "尚未创建本地快照";
-      $("detail-bk-meta").textContent = "点击上方「+ 一键备份当前存档」即可留存只读副本";
+      $("detail-bk-name").textContent = t("save.no_snapshot");
+      $("detail-bk-meta").textContent = t("save.no_snapshot_hint");
       hashEl.classList.add("hidden");
       autoTag.classList.add("hidden");
       btnReveal.disabled = true;
-      btnPreview.disabled = true;
       btnDelete.disabled = true;
-      btnPreview.textContent = "查看此快照";
+      btnApply.disabled = true;
     }
   }
 
@@ -1161,36 +1114,12 @@
     $("rename-modal").classList.add("hidden");
   }
 
-  /* ── Page 4B: Settings Preferences & Diagnostics ── */
+  /* ── Settings: language only ── */
   function renderSettingsPrefs() {
     const d = state.data;
     if (!d) return;
-
-    const topBtn = $("set-topmost-btn");
-    topBtn.textContent = d.prefs.topmost ? "开启" : "关闭";
-    topBtn.classList.toggle("on", !!d.prefs.topmost);
-
-    $("set-alpha-btn").textContent = `${Math.round(d.prefs.alpha * 100)}%`;
-    $("set-dock-btn").textContent = d.prefs.dock_side === "right" ? "屏幕右侧" : "屏幕左侧";
-
-    const rows = [
-      ["存档文件（只读）", d.paths.save_path || "未自动检测到 DS30000.sl2"],
-      ["Steam 成就缓存（只读）", d.paths.steam_stats_path || (d.steam_error || "未检测到 Steam 成就缓存")],
-      ["Data0.bdt 检测路径", (d.drop && d.drop.data0_path) || "未自动检测到游戏目录"],
-      ["本地存档备份目录", (d.save_backup && d.save_backup.backup_dir) || ""],
-      ["Mod 输出目录", d.paths.output_dir || ""],
-    ];
-
-    $("settings-diag-list").innerHTML = rows
-      .map(
-        ([k, v]) => `
-        <div class="kv-row">
-          <span class="kv-key">${escapeHtml(k)}</span>
-          <span class="kv-val">${escapeHtml(v)}</span>
-        </div>
-      `
-      )
-      .join("");
+    const langSelect = $("set-lang-select");
+    if (langSelect) langSelect.value = d.locale_preference || (d.i18n && d.i18n.preference) || "system";
   }
 
   /* ── Helper: Check game running warning if policy enabled ── */
@@ -1200,10 +1129,28 @@
     const running = d && d.overlay ? d.overlay.game_running : false;
     if (lockEnabled && running) {
       return window.confirm(
-        `检测到《黑暗之魂 3》正在运行中。\n\n为避免文件占用或进度不同步，建议在营火保存并退出至标题画面后再执行「${actionLabel}」。\n是否仍要继续？`
+        t("confirm.game_running", { action: actionLabel })
       );
     }
     return true;
+  }
+
+  async function applySelectedBackup(snapId) {
+    const snaps = (state.data && state.data.save_backup && state.data.save_backup.snapshots) || [];
+    const snap = snaps.find((s) => s.snapshot_id === snapId);
+    if (!snap) return;
+    const running = state.data && state.data.overlay ? state.data.overlay.game_running : false;
+    if (running) {
+      showToast(t("api.apply_game_running"), "error");
+      return;
+    }
+    const ok = window.confirm(t("confirm.apply_snap", { name: snap.name }));
+    if (!ok) return;
+    const res = await callApi("apply_save_backup", snapId);
+    if (res) {
+      if (res.state) applyState(res.state);
+      showToast(res.message, res.ok ? "ok" : "error");
+    }
   }
 
   /* ── Wire Static Event Listeners ── */
@@ -1227,17 +1174,10 @@
       const res = await callApi("refresh", true);
       if (res) {
         applyState(res);
-        showToast("已刷新存档与 Steam 成就缓存", "ok");
+        showToast(t("toast.refreshed"), "ok");
       }
     });
     $("btn-mini-hud").addEventListener("click", () => callApi("switch_to_mini"));
-    $("btn-exit-snapshot-preview").addEventListener("click", async () => {
-      const res = await callApi("exit_snapshot_preview");
-      if (res && res.state) {
-        applyState(res.state);
-        showToast("已恢复分析实时游戏存档", "ok");
-      }
-    });
 
     // Character dropdown toggle
     $("char-btn").addEventListener("click", (e) => {
@@ -1294,22 +1234,45 @@
     $("drop-quick-modal").addEventListener("click", (e) => {
       if (e.target === $("drop-quick-modal")) closeDropQuickModal();
     });
+    $("drop-modal-select-all").addEventListener("click", () => {
+      const all = (state.data && state.data.covenants ? state.data.covenants : []).map((c) => c.key);
+      state.quickModalSelectedKeys = new Set(all);
+      renderDropQuickModal();
+    });
+    $("drop-modal-select-none").addEventListener("click", () => {
+      state.quickModalSelectedKeys = new Set();
+      renderDropQuickModal();
+    });
     $("btn-drop-modal-full").addEventListener("click", () => {
-      const k = state.quickModalSelectedKey;
+      const keys = Array.from(state.quickModalSelectedKeys);
       closeDropQuickModal();
-      openDropWithCovenants([k]);
+      if (keys.length) {
+        openDropWithCovenants(keys);
+      } else {
+        switchNav("toolbox", { toolTab: "drop" });
+        renderDropStudio();
+      }
     });
     $("btn-apply-drop-modal").addEventListener("click", async () => {
-      const key = state.quickModalSelectedKey;
-      const cov = (state.data && state.data.covenants || []).find((c) => c.key === key);
+      const keys = Array.from(state.quickModalSelectedKeys);
+      if (!keys.length) {
+        showToast(t("api.need_covenant"), "error");
+        return;
+      }
+      if (!checkGameRunningGuard(t("drop.apply"))) return;
       closeDropQuickModal();
-      state.dropSelectedCovenants = new Set([key]);
-      state.dropFocusedKey = key;
+      state.dropSelectedCovenants = new Set(keys);
+      state.dropFocusedKey = keys[0];
       state.dropMode = "covenant";
       renderDropStudio();
-      const ok = await runDropBuild(false);
-      if (ok && cov) {
-        state.lastAppliedDropBadge = `${cov.covenant_name} · 100%`;
+      const ok = await runDropBuild();
+      if (ok) {
+        if (keys.length === 1) {
+          const cov = (state.data && state.data.covenants || []).find((c) => c.key === keys[0]);
+          state.lastAppliedDropBadge = cov ? `${cov.covenant_name} · 100%` : t("drop.must_qty", { qty: state.dropQuantity });
+        } else {
+          state.lastAppliedDropBadge = t("modal.drop_badge_n", { n: keys.length });
+        }
         renderOverview();
       }
     });
@@ -1328,17 +1291,6 @@
     $("drop-quantity").addEventListener("change", () => {
       setDropQuantity(Number($("drop-quantity").value));
     });
-    document.querySelectorAll("#drop-mode-list .mode-seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => setDropMode(btn.dataset.mode));
-    });
-    $("drop-detail-toggle-btn").addEventListener("click", () => {
-      const key = state.dropFocusedKey;
-      if (!key) return;
-      if (state.dropSelectedCovenants.has(key)) state.dropSelectedCovenants.delete(key);
-      else state.dropSelectedCovenants.add(key);
-      renderDropStudio();
-    });
-
     $("drop-select-all").addEventListener("click", () => {
       const all = (state.data && state.data.covenants ? state.data.covenants : []).map((c) => c.key);
       state.dropSelectedCovenants = new Set(all);
@@ -1355,59 +1307,23 @@
       if (res && res.path) {
         $("drop-path-input").value = res.path;
         if (res.state) applyState(res.state);
-        appendDropLog(`已选择参数文件：${res.path}`);
-      }
-    });
-
-    $("drop-scan-btn").addEventListener("click", async () => {
-      const res = await callApi("scan_data0");
-      if (res && res.path) {
-        $("drop-path-input").value = res.path;
-        if (res.state) applyState(res.state);
-        appendDropLog(`已自动定位：${res.path}`);
-        showToast(`已定位到：${res.path}`, "ok");
-      } else {
-        showToast("未自动找到 Data0.bdt，请手动点击「浏览」选择", "error");
       }
     });
 
     $("drop-path-input").addEventListener("input", () => renderDropStudio());
 
-    $("btn-drop-inspect").addEventListener("click", async () => {
-      const path = $("drop-path-input").value.trim();
-      setDropBusyUI(true, "正在只读解析 Data0.bdt…");
-      appendDropLog("正在只读检查 ItemLotParam 掉率表，请稍候…", true);
-      const res = await callApi("inspect_data0", path);
-      setDropBusyUI(false);
-      if (res) {
-        appendDropLog(res.report || res.message, true);
-        showToast(res.message, res.ok ? "ok" : "error");
-      }
-    });
-
-    $("btn-drop-generate").addEventListener("click", async () => {
-      await runDropBuild(false);
-    });
-
-    $("btn-drop-install").addEventListener("click", async () => {
-      if (!checkGameRunningGuard("替换安装 Data0.bdt")) return;
-      const ok = window.confirm(
-        "确认要自动备份原版 Data0.bdt 并替换到游戏目录吗？\n\n挂着修改后的 Data0.bdt 请务必全程离线，联机前点击「还原原版 Data0.bdt」。"
-      );
-      if (!ok) return;
-      await runDropBuild(true);
+    $("btn-drop-apply").addEventListener("click", async () => {
+      if (!checkGameRunningGuard(t("drop.apply"))) return;
+      await runDropBuild();
     });
 
     $("btn-drop-restore").addEventListener("click", async () => {
-      if (!checkGameRunningGuard("还原原版 Data0.bdt")) return;
-      const ok = window.confirm("确定要从备份还原原版 Data0.bdt 吗？");
-      if (!ok) return;
+      if (!checkGameRunningGuard(t("drop.restore_simple"))) return;
       const path = $("drop-path-input").value.trim();
-      setDropBusyUI(true, "正在还原原版 Data0.bdt…");
+      setDropBusyUI(true, t("toast.restoring"));
       const res = await callApi("restore_drop_mod", path);
       setDropBusyUI(false);
       if (res) {
-        appendDropLog(res.log || res.message, true);
         if (res.state) applyState(res.state);
         if (res.ok) {
           state.lastAppliedDropBadge = "";
@@ -1416,8 +1332,6 @@
         showToast(res.message, res.ok ? "ok" : "error");
       }
     });
-
-    $("btn-drop-open-out").addEventListener("click", () => callApi("open_output_dir"));
 
     // Overlay panel controls
     $("btn-ovl-primary").addEventListener("click", async () => {
@@ -1431,14 +1345,14 @@
         if (res.state) applyState(res.state);
         else applyState(res);
         if (res.message) showToast(res.message, res.ok === false ? "error" : "ok");
-        else if (method === "refresh_overlay_status") showToast("已重新检测游戏画面", "ok");
+        else if (method === "refresh_overlay_status") showToast(t("toast.overlay_refreshed"), "ok");
       }
     });
     $("btn-ovl-refresh").addEventListener("click", async () => {
       const res = await callApi("refresh_overlay_status");
       if (res) {
         applyState(res);
-        showToast("已重新检测游戏画面", "ok");
+        showToast(t("toast.overlay_refreshed"), "ok");
       }
     });
     $("btn-ovl-mini").addEventListener("click", () => callApi("switch_to_mini"));
@@ -1450,7 +1364,7 @@
       const res = await callApi("reset_mini_pos");
       if (res) {
         if (res.state) applyState(res.state);
-        showToast(res.message || "已重置浮窗位置", "ok");
+        showToast(res.message || t("toast.mini_reset"), "ok");
       }
     });
 
@@ -1459,7 +1373,7 @@
       const res = await callApi("reset_save_path");
       if (res) {
         if (res.state) applyState(res.state);
-        showToast(res.message || "已重新自动扫描存档", res.ok ? "ok" : "error");
+        showToast(res.message || t("toast.save_rescanned"), res.ok ? "ok" : "error");
       }
     });
 
@@ -1499,10 +1413,7 @@
       }
     };
 
-    $("btn-quick-backup").addEventListener("click", () => {
-      handleCreateBackup($("input-backup-name").value.trim());
-    });
-    $("btn-create-named-backup").addEventListener("click", () => {
+    $("btn-create-backup").addEventListener("click", () => {
       handleCreateBackup($("input-backup-name").value.trim());
     });
     $("input-backup-name").addEventListener("keydown", (e) => {
@@ -1512,33 +1423,20 @@
       }
     });
 
+    $("btn-apply-selected-bk").addEventListener("click", () => {
+      if (!state.selectedSnapshotId) return;
+      applySelectedBackup(state.selectedSnapshotId);
+    });
+
     $("btn-reveal-selected-bk").addEventListener("click", async () => {
       if (!state.selectedSnapshotId) return;
       const res = await callApi("reveal_snapshot", state.selectedSnapshotId);
       if (res && res.message) showToast(res.message, res.ok ? "ok" : "error");
     });
 
-    $("btn-preview-selected-bk").addEventListener("click", async () => {
-      if (!state.selectedSnapshotId) return;
-      const si = (state.data && state.data.save_info) || {};
-      if (si.preview_snapshot_id === state.selectedSnapshotId) {
-        const res = await callApi("exit_snapshot_preview");
-        if (res && res.state) {
-          applyState(res.state);
-          showToast("已恢复分析实时游戏存档", "ok");
-        }
-        return;
-      }
-      const res = await callApi("preview_snapshot", state.selectedSnapshotId);
-      if (res) {
-        if (res.state) applyState(res.state);
-        showToast(res.message, res.ok ? "ok" : "error");
-      }
-    });
-
     $("btn-delete-selected-bk").addEventListener("click", async () => {
       if (!state.selectedSnapshotId) return;
-      const ok = window.confirm("确定要删除这份本地备份快照吗？（不会影响你的游戏原存档）");
+      const ok = window.confirm(t("confirm.delete_snap"));
       if (!ok) return;
       const res = await callApi("delete_save_backup", state.selectedSnapshotId);
       if (res) {
@@ -1572,7 +1470,7 @@
       const snapId = state.renamingSnapshotId;
       const newName = $("input-rename-snapshot").value.trim();
       if (!snapId || !newName) {
-        showToast("备份名称不能为空", "error");
+        showToast(t("toast.name_empty"), "error");
         return;
       }
       const res = await callApi("rename_save_backup", snapId, newName);
@@ -1590,29 +1488,16 @@
       }
     });
 
-    // Display prefs toggles
-    const toggleTopmost = async () => {
-      const res = await callApi("toggle_topmost");
-      if (res) applyState(res);
-    };
-    const cycleAlpha = async () => {
-      const res = await callApi("cycle_alpha");
-      if (res) applyState(res);
-    };
-    const toggleDock = async () => {
-      const res = await callApi("toggle_dock");
-      if (res) applyState(res);
-    };
-
-    $("set-topmost-btn").addEventListener("click", toggleTopmost);
-    $("set-alpha-btn").addEventListener("click", cycleAlpha);
-    $("set-dock-btn").addEventListener("click", toggleDock);
-    $("set-refresh-btn").addEventListener("click", async () => {
-      const res = await callApi("refresh", true);
+    $("set-lang-select").addEventListener("change", async () => {
+      const res = await callApi("set_locale", $("set-lang-select").value);
       if (res) {
         applyState(res);
-        showToast("已完成只读扫描", "ok");
+        if (res.message) showToast(res.message, "ok");
       }
+    });
+    $("btn-open-maingamers").addEventListener("click", async () => {
+      const res = await callApi("open_website");
+      if (res && res.message) showToast(res.message, res.ok ? "ok" : "error");
     });
 
     // Guide filters & search
@@ -1646,33 +1531,26 @@
       }
       if (e.key === "F5") {
         e.preventDefault();
-        const res = await callApi("refresh", true);
-        if (res) {
-          applyState(res);
-          showToast("已刷新存档与成就状态", "ok");
-        }
       }
     });
   }
 
-  async function runDropBuild(install) {
-    const path = $("drop-path-input").value.trim();
+  async function runDropBuild() {
+    const path = ($("drop-path-input") && $("drop-path-input").value.trim()) || "";
     const quantity = state.dropQuantity;
-    const extraGoods = $("drop-extra-goods").value.trim();
     const covKeys = Array.from(state.dropSelectedCovenants);
+    if (!covKeys.length) {
+      showToast(t("api.need_covenant"), "error");
+      return false;
+    }
 
-    setDropBusyUI(true, install ? "正在备份并安装到游戏目录…" : "正在生成离线 Mod 包…");
-    appendDropLog(install ? "正在备份原版 Data0.bdt 并生成修改包…" : "正在解析并生成 Mod Engine 外挂包…", true);
-
-    const method = install ? "install_drop_mod" : "generate_drop_mod";
-    const res = await callApi(method, path, state.dropMode, covKeys, extraGoods, quantity);
+    setDropBusyUI(true, t("toast.installing"));
+    const res = await callApi("apply_drop_mod", path, "covenant", covKeys, "", quantity);
     setDropBusyUI(false);
     if (res) {
-      appendDropLog(res.log || res.message, true);
       if (res.state) applyState(res.state);
       if (res.ok) {
-        state.lastAppliedDropBadge =
-          state.dropMode === "all-fair" ? `保权重 · x${quantity}` : `100% 必掉 · x${quantity}`;
+        state.lastAppliedDropBadge = t("drop.must_qty", { qty: quantity });
         renderOverview();
       }
       showToast(res.message, res.ok ? "ok" : "error");
@@ -1695,6 +1573,7 @@
     else if (tab === "toolbox") switchNav("toolbox");
     else if (tab === "guide") switchNav("guide");
     else if (tab === "settings") switchNav("settings");
+    else if (tab === "about") switchNav("about");
     else switchNav("overview");
   };
 

@@ -11,7 +11,13 @@ from ds3_toolbox.covenant_link import (
     link_for_item,
     recommended_covenant_keys,
 )
-from ds3_toolbox.drop.game_icons import FALLBACK_ICON, game_dir_from_data0, load_covenant_icon_sources
+from ds3_toolbox.drop.game_icons import (
+    bundled_covenant_icons_ready,
+    game_dir_from_data0,
+    load_covenant_icon_sources,
+)
+from ds3_toolbox.guide.steam_icons import bundled_achievement_icons_ready
+from ds3_toolbox.paths import web_ui_dir
 from ds3_toolbox.drop.item_lot import COVENANT_BY_KEY, COVENANT_ITEMS
 from ds3_toolbox.drop.locate import find_ds3_data0_candidates
 from ds3_toolbox.guide.catalog import ACHIEVEMENTS, COLLECTIBLES_BY_CATEGORY
@@ -129,7 +135,6 @@ class ToolboxUISmokeTests(unittest.TestCase):
 
 class WebBridgeTests(unittest.TestCase):
     def test_web_assets_and_controller_payload(self) -> None:
-        from ds3_toolbox.paths import web_ui_dir
         from ds3_toolbox.ui.web_bridge import ToolboxController, icon_for_achievement
 
         web_dir = web_ui_dir()
@@ -149,7 +154,20 @@ class WebBridgeTests(unittest.TestCase):
             "assets/icon_anvil.webp",
             "assets/icon_overlay.webp",
             "assets/app_logo.png",
+            "assets/achievements/locked.jpg",
+            "assets/covenant/concord.png",
+            "assets/covenant/shackle.png",
+            "assets/covenant/sunlight.png",
+            "assets/covenant/swordgrass.png",
+            "assets/covenant/dregs.png",
+            "assets/covenant/tongue.png",
+            "assets/covenant/ornament.png",
         ):
+            self.assertTrue((web_dir / rel).is_file(), f"Missing web UI asset: {rel}")
+        self.assertTrue(bundled_achievement_icons_ready())
+        self.assertTrue(bundled_covenant_icons_ready())
+        for ach in ACHIEVEMENTS:
+            rel = f"assets/achievements/{ach.ach_id}.jpg"
             self.assertTrue((web_dir / rel).is_file(), f"Missing web UI asset: {rel}")
 
         controller = ToolboxController(initial_tab="overview")
@@ -159,17 +177,34 @@ class WebBridgeTests(unittest.TestCase):
         self.assertEqual(len(payload["collectible_chips"]), 5)
         self.assertEqual(len(payload["covenants"]), 7)
 
-        # Every achievement maps to an existing bundled icon
+        # Achievement icons are bundled with the app; unlocked uses color, locked uses gray
         for ach in payload["achievements"]:
-            self.assertTrue((web_dir / ach["icon"]).is_file(), f"Missing icon for {ach['ach_id']}")
-        self.assertEqual(icon_for_achievement("ACH00", None), "assets/icon_ring.webp")
-        self.assertEqual(icon_for_achievement("ACH41", None), "assets/icon_bonfire.webp")
+            icon = ach["icon"]
+            expected = (
+                f"assets/achievements/{ach['ach_id']}.jpg"
+                if ach["unlocked"]
+                else "assets/achievements/locked.jpg"
+            )
+            self.assertEqual(icon, expected)
+            self.assertTrue((web_dir / icon).is_file(), f"Missing icon for {ach['ach_id']}")
+        self.assertEqual(icon_for_achievement("ACH00", None), "assets/icon_trophy.png")
 
         # Pin / unpin & prefs toggles work cleanly
         st = controller.toggle_pin("ACH13")
         self.assertEqual(st["explicit_pinned_id"], "ACH13")
         st = controller.toggle_pin("ACH13")
         self.assertIsNone(st["explicit_pinned_id"])
+
+        unfinished = [a["ach_id"] for a in payload["achievements"] if not a["unlocked"]]
+        if unfinished:
+            first = controller.resolve_pinned_id()
+            self.assertIn(first, unfinished)
+            nxt = controller.cycle_pinned(1)
+            self.assertIn(nxt, unfinished)
+            if len(unfinished) > 1:
+                self.assertNotEqual(nxt, first)
+            prev = controller.cycle_pinned(-1)
+            self.assertEqual(prev, first)
 
         before_top = payload["prefs"]["topmost"]
         st = controller.toggle_topmost()
@@ -185,10 +220,8 @@ class WebBridgeTests(unittest.TestCase):
             self.assertNotIn("required_count", cov)
             self.assertNotIn("badge_text", cov)
             icon = cov["icon"]
-            if icon.startswith("data:image/png;base64,"):
-                self.assertGreater(len(icon), 64)
-            else:
-                self.assertTrue((web_dir / icon).is_file(), f"Missing covenant icon: {icon}")
+            self.assertEqual(icon, f"assets/covenant/{cov['key']}.png")
+            self.assertTrue((web_dir / icon).is_file(), f"Missing covenant icon: {icon}")
 
         overlay = payload["overlay"]
         overlay_blob = " ".join(str(v) for v in overlay.values())
@@ -210,6 +243,19 @@ class WebBridgeTests(unittest.TestCase):
         self.assertIn("游戏内浮窗工具", html_overlay)
         self.assertIn("道具掉落率修改", html_overlay)
         self.assertIn("存档备份与恢复", html_overlay)
+        self.assertIn("创建备份", html_overlay)
+        self.assertIn("应用此备份", html_overlay)
+        self.assertIn("重新扫描", html_overlay)
+        self.assertNotIn("查看此快照", html_overlay)
+        self.assertNotIn('id="btn-preview-selected-bk"', html_overlay)
+        self.assertNotIn('id="snapshot-preview-bar"', html_overlay)
+        self.assertNotIn("严格只读", html_overlay)
+        self.assertNotIn("一键备份当前存档", html_overlay)
+        self.assertNotIn("创建命名备份", html_overlay)
+        self.assertNotIn("重新自动扫描", html_overlay)
+        self.assertNotIn('id="btn-quick-backup"', html_overlay)
+        self.assertIn('id="btn-create-backup"', html_overlay)
+        self.assertIn('id="btn-apply-selected-bk"', html_overlay)
         self.assertIn("tbx-card-title-line", html_overlay)
         self.assertIn("返回工具箱", html_overlay)
         self.assertNotIn("按缺口勾选", html_overlay)
@@ -219,6 +265,30 @@ class WebBridgeTests(unittest.TestCase):
         self.assertNotIn('id="drop-detail-route"', html_overlay)
         self.assertNotIn("掉落位置", html_overlay)
         self.assertIn("勾选要改掉率的道具", html_overlay)
+        self.assertIn("开启必掉", html_overlay)
+        self.assertIn("恢复原版", html_overlay)
+        self.assertNotIn("生成 Mod 包", html_overlay)
+        self.assertNotIn("只读检查掉率", html_overlay)
+        self.assertNotIn('id="drop-detail-box"', html_overlay)
+        self.assertNotIn('id="btn-drop-generate"', html_overlay)
+        self.assertIn('id="btn-drop-apply"', html_overlay)
+        self.assertIn('id="ov-tab-todo" type="button" role="tab" aria-selected="true"', html_overlay)
+        self.assertIn("全成就指引工具-黑暗之魂3", html_overlay)
+        self.assertIn("https://maingamers.com", html_overlay)
+        self.assertIn("制作：MainGamers", html_overlay)
+        self.assertIn('id="set-lang-select"', html_overlay)
+        self.assertIn('data-nav="settings"', html_overlay)
+        self.assertIn('id="page-settings"', html_overlay)
+        self.assertNotIn('id="set-topmost-btn"', html_overlay)
+        self.assertNotIn('id="settings-diag-list"', html_overlay)
+        js_default = (web_dir / "app.js").read_text(encoding="utf-8")
+        self.assertIn('state.ovTab = remaining === 0 ? "done" : "todo";', js_default)
+        self.assertIn("quickModalSelectedKeys", js_default)
+        self.assertIn('type="checkbox"', js_default)
+        self.assertNotIn('type="radio" name="quick-drop-preset"', js_default)
+        self.assertIn("state.dropSelectedCovenants = new Set(allKeys);", js_default)
+        self.assertIn('id="drop-modal-select-all"', html_overlay)
+        self.assertIn('id="drop-modal-select-none"', html_overlay)
 
         # Verify every static $("id") reference in app.js exists in index.html or is dynamically created
         import re
@@ -234,20 +304,27 @@ class WebBridgeTests(unittest.TestCase):
 
 
 class GameIconTests(unittest.TestCase):
-    def test_missing_game_dir_falls_back_to_bundled_icon(self) -> None:
+    def test_bundled_covenant_icons_do_not_need_game_dir(self) -> None:
+        self.assertTrue(bundled_covenant_icons_ready())
         sources = load_covenant_icon_sources(None)
         self.assertEqual(len(sources), len(COVENANT_ITEMS))
+        web_dir = web_ui_dir()
         for item in COVENANT_ITEMS:
-            self.assertEqual(sources[item.key], FALLBACK_ICON)
+            self.assertEqual(sources[item.key], f"assets/covenant/{item.key}.png")
+            self.assertTrue((web_dir / sources[item.key]).is_file())
 
     def test_extracts_original_icons_from_local_game_when_present(self) -> None:
+        from ds3_toolbox.drop.game_icons import collect_bundled_covenant_icons
+
         candidates = find_ds3_data0_candidates()
         game_dir = game_dir_from_data0(candidates[0]) if candidates else None
         if game_dir is None:
             self.skipTest("本机未找到黑暗之魂 3 游戏目录")
-        sources = load_covenant_icon_sources(game_dir)
-        extracted = [src for src in sources.values() if src.startswith("data:image/png;base64,")]
-        self.assertEqual(len(extracted), len(COVENANT_ITEMS))
+        dest = collect_bundled_covenant_icons(game_dir)
+        for item in COVENANT_ITEMS:
+            path = dest / f"{item.key}.png"
+            self.assertTrue(path.is_file())
+            self.assertGreater(path.stat().st_size, 32)
 
 
 class SaveBackupManagerTests(unittest.TestCase):
@@ -294,6 +371,156 @@ class SaveBackupManagerTests(unittest.TestCase):
             self.assertEqual(mgr.list_snapshots(), [])
             self.assertFalse(Path(snap.file_path).exists())
             self.assertTrue(fake_save.is_file())
+
+    def test_apply_snapshot_overwrites_target_save(self) -> None:
+        from pathlib import Path
+        import tempfile
+        from ds3_toolbox.save_backup import SaveBackupManager
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_save = root / "0110000112a3b4c5" / "DS30000.sl2"
+            fake_save.parent.mkdir(parents=True, exist_ok=True)
+            original_bytes = b"BND4" + b"\x11\x22\x33\x44" * 64
+            fake_save.write_bytes(original_bytes)
+
+            mgr = SaveBackupManager(state_root=root / "save_backups")
+            snap = mgr.create_snapshot(fake_save, name="刷材料前")
+            fake_save.write_bytes(b"BND4" + b"\xaa\xbb\xcc\xdd" * 64)
+
+            applied = mgr.apply_snapshot(snap.snapshot_id, fake_save)
+            self.assertEqual(applied.snapshot_id, snap.snapshot_id)
+            self.assertEqual(fake_save.read_bytes(), original_bytes)
+            self.assertEqual(Path(snap.file_path).read_bytes(), original_bytes)
+
+    def test_empty_backup_name_gets_auto_label(self) -> None:
+        from pathlib import Path
+        import tempfile
+        from ds3_toolbox.i18n import reset_for_tests
+        from ds3_toolbox.save_backup import SaveBackupManager
+
+        reset_for_tests(locale_code="zh-CN")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_save = root / "DS30000.sl2"
+            fake_save.write_bytes(b"BND4" + b"\x00" * 32)
+            mgr = SaveBackupManager(state_root=root / "save_backups")
+            snap = mgr.create_snapshot(fake_save, name="  ", ng_label="三周目")
+            self.assertTrue(snap.name.startswith("三周目 · 备份 "))
+
+    def test_controller_apply_backup_overwrites_custom_save(self) -> None:
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import patch
+        from ds3_toolbox.ui.web_bridge import ToolboxController
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_save = root / "live" / "DS30000.sl2"
+            fake_save.parent.mkdir(parents=True, exist_ok=True)
+            original_bytes = b"BND4" + b"\x11\x22\x33\x44" * 32
+            fake_save.write_bytes(original_bytes)
+
+            controller = ToolboxController(initial_tab="overview", backup_root=root / "save_backups")
+            controller.custom_save_path = fake_save
+            created = controller.create_save_backup("测试备份")
+            self.assertTrue(created["ok"], created.get("message"))
+            snap_id = created["snapshot_id"]
+
+            fake_save.write_bytes(b"BND4" + b"\x55\x66\x77\x88" * 32)
+            with patch(
+                "ds3_toolbox.ui.web_bridge.describe_ds3_overlay_setup",
+                return_value={"game_running": False},
+            ):
+                applied = controller.apply_save_backup(snap_id)
+            self.assertTrue(applied["ok"], applied.get("message"))
+            self.assertEqual(fake_save.read_bytes(), original_bytes)
+
+
+class LocaleCatalogTests(unittest.TestCase):
+    def test_supported_locales_share_keys_and_product_titles(self) -> None:
+        import json
+        from pathlib import Path
+
+        from ds3_toolbox.i18n import reset_for_tests, t
+
+        locale_dir = Path(__file__).resolve().parents[1] / "ds3_toolbox" / "locales"
+        catalogs = {
+            code: json.loads((locale_dir / f"{code}.json").read_text(encoding="utf-8"))
+            for code in ("zh-CN", "ja", "en")
+        }
+        key_sets = {code: set(data) for code, data in catalogs.items()}
+        self.assertEqual(key_sets["zh-CN"], key_sets["ja"])
+        self.assertEqual(key_sets["zh-CN"], key_sets["en"])
+        self.assertEqual(catalogs["zh-CN"]["app.title"], "全成就指引工具-黑暗之魂3")
+        self.assertEqual(catalogs["en"]["app.title"], "Achievement Guide - Dark Souls III")
+        self.assertEqual(catalogs["ja"]["app.title"], "全実績ガイドツール-ダークソウル3")
+        self.assertIn("MainGamers", catalogs["zh-CN"]["about.credit"])
+        self.assertIn("MainGamers", catalogs["en"]["about.site_body"])
+
+        reset_for_tests(locale_code="en")
+        self.assertEqual(t("app.window_title"), "Achievement Guide - Dark Souls III")
+        reset_for_tests(locale_code="ja")
+        self.assertEqual(t("app.window_title"), "全実績ガイドツール-ダークソウル3")
+
+
+class GlobalHotkeySourceTests(unittest.TestCase):
+    def test_desktop_shells_poll_f5_f8_f9_f10_globally(self) -> None:
+        from pathlib import Path
+
+        from ds3_toolbox.ui.win32_overlay import VK_F5, VK_F6, VK_F7, VK_F8, VK_F9, VK_F10
+
+        self.assertEqual((VK_F5, VK_F6, VK_F7, VK_F8, VK_F9, VK_F10), (0x74, 0x75, 0x76, 0x77, 0x78, 0x79))
+        root = Path(__file__).resolve().parents[1] / "ds3_toolbox" / "ui"
+        webview_src = (root / "webview_app.py").read_text(encoding="utf-8")
+        tk_src = (root / "app.py").read_text(encoding="utf-8")
+        js_src = (root / "web" / "app.js").read_text(encoding="utf-8")
+        for src in (webview_src, tk_src):
+            self.assertIn("is_key_down(VK_F5)", src)
+            self.assertIn("is_key_down(VK_F6)", src)
+            self.assertIn("is_key_down(VK_F7)", src)
+            self.assertIn("is_key_down(VK_F8)", src)
+            self.assertIn("is_key_down(VK_F9)", src)
+            self.assertIn("is_key_down(VK_F10)", src)
+        self.assertIn("_cycle_hud_achievement(-1)", webview_src)
+        self.assertIn("_cycle_hud_achievement(1)", webview_src)
+        self.assertIn("self._cycle_pinned(-1)", tk_src)
+        self.assertIn("self._cycle_pinned(1)", tk_src)
+        self.assertNotIn('self.root.bind("<F5>"', tk_src)
+        self.assertIn('e.key === "F5"', js_src)
+        f5_block = js_src.split('e.key === "F5"', 1)[1][:180]
+        self.assertIn("e.preventDefault();", f5_block)
+        self.assertNotIn("callApi(", f5_block)
+
+    def test_switching_back_to_drawer_activates_main_window(self) -> None:
+        from pathlib import Path
+
+        from ds3_toolbox.ui.win32_overlay import activate_window
+
+        self.assertFalse(activate_window(0))
+        root = Path(__file__).resolve().parents[1] / "ds3_toolbox" / "ui"
+        webview_src = (root / "webview_app.py").read_text(encoding="utf-8")
+        tk_src = (root / "app.py").read_text(encoding="utf-8")
+        overlay_src = (root / "win32_overlay.py").read_text(encoding="utf-8")
+        self.assertIn("def activate_window(", overlay_src)
+        self.assertIn("SetForegroundWindow", overlay_src)
+        self.assertIn("AttachThreadInput", overlay_src)
+        self.assertIn("self._focus_main_window()", webview_src)
+        self.assertIn("activate_window(get_root_hwnd(self.root))", tk_src)
+
+
+class AppVersionTests(unittest.TestCase):
+    def test_app_version_is_semver_and_html_placeholders_match(self) -> None:
+        from pathlib import Path
+
+        from ds3_toolbox import __version__
+
+        self.assertRegex(__version__, r"^\d+\.\d+\.\d+$")
+        html = (
+            Path(__file__).resolve().parents[1] / "ds3_toolbox" / "ui" / "web" / "index.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn(f'id="app-version">v{__version__}<', html)
+        self.assertIn(f"版本 v{__version__}", html)
 
 
 if __name__ == "__main__":

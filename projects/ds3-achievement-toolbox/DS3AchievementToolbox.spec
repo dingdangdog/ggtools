@@ -9,9 +9,30 @@ WORKSPACE_ICON = Path(SPECPATH).resolve().parents[1] / "logo" / "app.ico"
 if not WORKSPACE_ICON.is_file():
     raise SystemExit(f"未找到工作区共用图标：{WORKSPACE_ICON}")
 
+WEB_ASSETS = Path(SPECPATH).resolve() / "ds3_toolbox" / "ui" / "web" / "assets"
+ACH_ICON_DIR = WEB_ASSETS / "achievements"
+COV_ICON_DIR = WEB_ASSETS / "covenant"
+missing_icons = []
+if not (ACH_ICON_DIR / "locked.jpg").is_file():
+    missing_icons.append(str(ACH_ICON_DIR / "locked.jpg"))
+for index in range(43):
+    icon_path = ACH_ICON_DIR / f"ACH{index:02d}.jpg"
+    if not icon_path.is_file():
+        missing_icons.append(str(icon_path))
+for key in ("concord", "shackle", "sunlight", "swordgrass", "dregs", "tongue", "ornament"):
+    icon_path = COV_ICON_DIR / f"{key}.png"
+    if not icon_path.is_file():
+        missing_icons.append(str(icon_path))
+if missing_icons:
+    raise SystemExit(
+        "打包前必须先把成就图标和誓约物图标写入内置资源。"
+        "请运行 python prepare_icons.py。缺少：\n- " + "\n- ".join(missing_icons)
+    )
+
 datas = [
     ("mod_template/modengine.ini", "mod_template"),
     ("ds3_toolbox/ui/web", "ds3_toolbox/ui/web"),
+    ("ds3_toolbox/locales", "ds3_toolbox/locales"),
     (str(WORKSPACE_ICON), "."),
 ]
 binaries = []
@@ -59,7 +80,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="DS3全成就工具箱",
+    name="DS3AchievementGuide",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

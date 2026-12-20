@@ -26,7 +26,7 @@ if not "%RC%"=="0" (
     exit /b %RC%
 )
 echo.
-echo Build succeeded: dist\DS3全成就工具箱.exe
-echo 打包成功：dist\DS3全成就工具箱.exe
+echo Build succeeded: dist\DS3AchievementGuide.exe
+echo 打包成功：dist\DS3AchievementGuide.exe
 pause
 endlocal

@@ -9,6 +9,7 @@ from pathlib import Path
 import struct
 from typing import Dict, Iterable, List, Optional, Sequence, Set
 
+from ..i18n import t
 from .crypto import DS3_SAVE_KEY, aes128_cbc_decrypt
 
 
@@ -99,12 +100,12 @@ def _read_utf16z(buf: bytes, offset: int, max_chars: int = 16) -> str:
 
 def _parse_bnd4_entries(raw: bytes) -> List[tuple[str, bytes]]:
     if len(raw) < 0x40 or raw[:4] != b"BND4":
-        raise SaveError("不是有效的黑暗之魂 3 存档（缺少 BND4 头）")
+        raise SaveError(t("save.bad_bnd4"))
     file_count = struct.unpack_from("<i", raw, 0x0C)[0]
     header_size = struct.unpack_from("<q", raw, 0x20)[0]
     unicode_names = raw[0x30] != 0
     if file_count < 12:
-        raise SaveError(f"存档条目数异常：{file_count}")
+        raise SaveError(t("save.bad_count", n=file_count))
     entries: List[tuple[str, bytes]] = []
     pos = 0x40
     for _ in range(file_count):
@@ -124,16 +125,16 @@ def _parse_bnd4_entries(raw: bytes) -> List[tuple[str, bytes]]:
 
 def decrypt_entry(blob: bytes) -> bytes:
     if len(blob) < 48:
-        raise SaveError("存档条目过短，无法解密")
+        raise SaveError(t("save.too_short"))
     md5_expected = blob[:16]
     iv = blob[16:32]
     ciphertext = blob[32:]
     if hashlib.md5(blob[16:]).digest() != md5_expected:
-        raise SaveError("存档 MD5 校验失败，文件可能损坏")
+        raise SaveError(t("save.md5"))
     plain = aes128_cbc_decrypt(DS3_SAVE_KEY, iv, ciphertext)
     declared = struct.unpack_from("<I", plain, 0)[0]
     if declared <= 0 or declared > len(plain) - 4:
-        raise SaveError("解密后的存档长度字段无效")
+        raise SaveError(t("save.bad_len"))
     return plain
 
 
@@ -319,7 +320,7 @@ def load_save(path: Path, wanted_ids: Optional[Sequence[int]] = None) -> SaveFil
     raw = path.read_bytes()
     entries = _parse_bnd4_entries(raw)
     if len(entries) < 11:
-        raise SaveError("存档缺少角色栏或账号数据")
+        raise SaveError(t("save.missing_slots"))
 
     account_plain = decrypt_entry(entries[ACCOUNT_INDEX][1])
     summaries = _read_account_summaries(account_plain)
