@@ -54,6 +54,18 @@ def ensure_build_python() -> Path:
     return local_py
 
 
+def _ensure_dist_exe_writable() -> None:
+    if not DIST_EXE.is_file():
+        return
+    try:
+        with DIST_EXE.open("ab"):
+            pass
+    except OSError as exc:
+        raise SystemExit(
+            "无法覆盖 dist\\DS3全成就工具箱.exe：请先关闭正在运行的工具箱，再重新打包。"
+        ) from exc
+
+
 def build() -> Path:
     if os.name != "nt":
         raise SystemExit("独立桌面程序目前只打包 Windows 版本。")
@@ -63,9 +75,15 @@ def build() -> Path:
         raise SystemExit(f"未找到工作区共用图标：{WORKSPACE_ICON}")
 
     python = ensure_build_python()
+    _ensure_dist_exe_writable()
     for leftover in (ROOT / "build", ROOT / "dist"):
         if leftover.exists():
-            shutil.rmtree(leftover)
+            try:
+                shutil.rmtree(leftover)
+            except OSError as exc:
+                raise SystemExit(
+                    f"无法清空 {leftover}：请先关闭正在运行的工具箱或占用该目录的程序，再重新打包。"
+                ) from exc
 
     _run(
         [

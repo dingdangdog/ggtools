@@ -1,4 +1,4 @@
-"""Offline Drop-Rate Helper View integrated with DS3 achievement covenant gaps."""
+"""Offline drop-rate configuration view."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from typing import Callable, Dict, List, Optional
 
-from ..covenant_link import CovenantNeed, analyze_covenant_needs, recommended_covenant_keys
+from ..drop.game_icons import game_dir_from_data0, load_covenant_icon_files
 from ..drop.item_lot import COVENANT_ITEMS
 from ..drop.locate import find_ds3_data0_candidates
 from ..drop.service import (
@@ -25,19 +25,15 @@ from ..drop.service import (
 from ..guide.tracker import GuideReport
 from ..paths import output_dir
 from .theme import (
-    BADGE_NG_BG,
     BADGE_PIN_BG,
     BG_CARD,
     BG_CARD_ACTIVE,
-    BG_CARD_HOVER,
     BG_DEEP,
     BG_INPUT,
     BG_PANEL,
     BORDER,
     BORDER_GOLD,
     BORDER_SUBTLE,
-    EMBER,
-    EMBER_BG,
     FONT_BODY,
     FONT_BODY_BOLD,
     FONT_MONO,
@@ -47,7 +43,6 @@ from .theme import (
     GOLD,
     GOLD_BRIGHT,
     MISS,
-    MISS_BG,
     MISS_BORDER,
     OK,
     OK_BG,
@@ -69,7 +64,7 @@ MODE_OPTIONS = (
 
 
 class DropView(tk.Frame):
-    """Auxiliary offline drop-rate tool designed around finishing covenant achievements."""
+    """Offline drop-rate tool: select items, set quantity and mode, then generate a Mod pack."""
 
     def __init__(
         self,
@@ -86,8 +81,8 @@ class DropView(tk.Frame):
         self._run_modal = run_modal
 
         self._report: Optional[GuideReport] = None
-        self._covenant_needs: Dict[str, CovenantNeed] = {}
         self._busy = False
+        self._icon_images: Dict[str, tk.PhotoImage] = {}
 
         self.input_var = tk.StringVar()
         self.mode_var = tk.StringVar(value="covenant")
@@ -137,41 +132,12 @@ class DropView(tk.Frame):
         warn_desc.pack(fill="x", pady=(3, 0))
         auto_wrap(warn_desc, pad=8)
 
-        # ── 2. Achievement Linkage Bar ──────────────────────────────────────
-        self.link_card = tk.Frame(wrap, bg=BG_CARD, highlightthickness=1, highlightbackground=BORDER_GOLD)
-        self.link_card.pack(fill="x", pady=(0, 10), padx=(0, 4))
-        l_pad = tk.Frame(self.link_card, bg=BG_CARD)
-        l_pad.pack(fill="x", padx=12, pady=9)
-
-        self.link_label = tk.Label(
-            l_pad,
-            text="正在读取当前存档的誓约成就缺口…",
-            bg=BG_CARD,
-            fg=GOLD_BRIGHT,
-            font=FONT_SMALL_BOLD,
-            anchor="w",
-            justify="left",
-        )
-        self.link_label.pack(side="left", fill="x", expand=True)
-
-        link_btns = tk.Frame(l_pad, bg=BG_CARD)
-        link_btns.pack(side="right")
-        self.auto_select_btn = PillButton(
-            link_btns,
-            "按成就缺口自动勾选",
-            self.select_from_achievement_gaps,
-            bg=BADGE_PIN_BG,
-            hover_bg="#3d2f1b",
-            fg=GOLD_BRIGHT,
-            hover_fg="#fff2d0",
-            border=BORDER_GOLD,
-            font=FONT_SMALL_BOLD,
-            padx=9,
-            pady=3,
-        )
-        self.auto_select_btn.pack(side="left", padx=(0, 4))
-        PillButton(link_btns, "全选", lambda: self._set_all_covenants(True), padx=8, pady=3).pack(side="left", padx=(0, 4))
-        PillButton(link_btns, "清空", lambda: self._set_all_covenants(False), padx=8, pady=3).pack(side="left")
+        # ── 2. Item selection actions ───────────────────────────────────────
+        select_bar = tk.Frame(wrap, bg=BG_DEEP)
+        select_bar.pack(fill="x", pady=(0, 10), padx=(0, 4))
+        tk.Label(select_bar, text="勾选要改掉率的道具", bg=BG_DEEP, fg=TEXT_SUB, font=FONT_SMALL).pack(side="left")
+        PillButton(select_bar, "清空", lambda: self._set_all_covenants(False), padx=8, pady=3).pack(side="right")
+        PillButton(select_bar, "全选", lambda: self._set_all_covenants(True), padx=8, pady=3).pack(side="right", padx=(0, 4))
 
         # ── 3. Data0.bdt Path Card ──────────────────────────────────────────
         path_card = tk.Frame(wrap, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
@@ -340,33 +306,14 @@ class DropView(tk.Frame):
         self.report_text.pack(fill="both", expand=True)
         self._set_report(
             "使用步骤：\n"
-            "1. 若上方检测到当前角色仍有誓约成就缺口，可直接点「按成就缺口自动勾选」。\n"
-            "2. 确认本机 Data0.bdt 路径正确，可先点「只读检查掉率」查看当前概率。\n"
+            "1. 确认本机 Data0.bdt 路径正确，可先点「只读检查掉率」查看当前概率。\n"
+            "2. 勾选要改掉率的道具，设置数量和模式。\n"
             "3. 点「生成 Mod 包（推荐）」，将 output\\mod、modengine.ini 与 Mod Engine 的 dinput8.dll 放入 Game 目录。\n"
-            "4. 必须保持 Steam 离线游玩。刷够誓约道具后点击「还原原版」，再恢复联机。"
+            "4. 必须保持 Steam 离线游玩。用完后点击「还原原版」，再恢复联机。"
         )
 
     def update_data(self, report: Optional[GuideReport]) -> None:
         self._report = report
-        self._covenant_needs = analyze_covenant_needs(report)
-        needed = recommended_covenant_keys(report)
-        if needed:
-            names = "、".join(self._covenant_needs[k].item.name_zh for k in needed)
-            self.link_label.configure(
-                text=f"◆ 当前存档有 {len(needed)} 类誓约成就缺口：{names}",
-                fg=GOLD_BRIGHT,
-            )
-            self.auto_select_btn.set_enabled(True)
-        elif report is not None:
-            self.link_label.configure(
-                text="✓ 当前存档本体誓约成就奖励已全部集齐（仍可手动勾选刷取）",
-                fg=OK,
-            )
-            self.auto_select_btn.set_enabled(False)
-        else:
-            self.link_label.configure(text="未读取到存档，可手动勾选需要刷取的誓约道具", fg=TEXT_SUB)
-            self.auto_select_btn.set_enabled(False)
-
         self._render_covenant_cards()
         self._refresh_backup_badge()
 
@@ -379,14 +326,7 @@ class DropView(tk.Frame):
                 self._set_mode("covenant")
             self._render_covenant_cards()
             names = "、".join(item.name_zh for item in COVENANT_ITEMS if item.key in key_set)
-            self._on_toast(f"已按成就缺口自动勾选：{names}", GOLD_BRIGHT)
-
-    def select_from_achievement_gaps(self) -> None:
-        keys = recommended_covenant_keys(self._report)
-        if not keys:
-            self._on_toast("当前角色没有未完成的本体誓约成就缺口。", OK)
-            return
-        self.apply_covenant_selection(keys)
+            self._on_toast(f"已勾选：{names}", GOLD_BRIGHT)
 
     def _set_all_covenants(self, value: bool) -> None:
         for item in COVENANT_ITEMS:
@@ -402,10 +342,9 @@ class DropView(tk.Frame):
         selected_cnt = sum(1 for v in self.selected_covenants.values() if v)
         self.cov_count_lbl.configure(text=f"已选 {selected_cnt}/{len(COVENANT_ITEMS)}")
 
+        icon_files = load_covenant_icon_files(game_dir_from_data0(self.input_var.get().strip()))
         for item in COVENANT_ITEMS:
             checked = self.selected_covenants.get(item.key, False)
-            need = self._covenant_needs.get(item.key)
-            needed_for_ach = bool(need and need.needed_for_achievement)
 
             card_bg = BG_CARD_ACTIVE if checked else BG_CARD
             border = BORDER_GOLD if checked else BORDER_SUBTLE
@@ -419,7 +358,7 @@ class DropView(tk.Frame):
             )
             card.pack(fill="x", pady=(0, 5))
 
-            stripe_col = EMBER if needed_for_ach else (GOLD if checked else BG_CARD)
+            stripe_col = GOLD if checked else BG_CARD
             tk.Frame(card, bg=stripe_col, width=3).pack(side="left", fill="y")
 
             pad = tk.Frame(card, bg=card_bg)
@@ -437,6 +376,18 @@ class DropView(tk.Frame):
             )
             chk_lbl.pack(side="left", padx=(0, 5))
 
+            icon_path = icon_files.get(item.key)
+            if icon_path and icon_path.is_file():
+                try:
+                    photo = tk.PhotoImage(file=str(icon_path))
+                    if photo.width() > 36:
+                        factor = max(1, photo.width() // 36)
+                        photo = photo.subsample(factor, factor)
+                    self._icon_images[item.key] = photo
+                    tk.Label(top, image=photo, bg=card_bg).pack(side="left", padx=(0, 6))
+                except tk.TclError:
+                    pass
+
             name_lbl = tk.Label(
                 top,
                 text=item.name_zh,
@@ -446,28 +397,9 @@ class DropView(tk.Frame):
             )
             name_lbl.pack(side="left")
 
-            if need:
-                if need.needed_for_achievement:
-                    b_bg, b_fg = EMBER_BG, EMBER
-                elif need.is_dlc_only:
-                    b_bg, b_fg = BG_PANEL, TEXT_MUTED
-                else:
-                    b_bg, b_fg = OK_BG, OK
-                badge = make_badge(top, need.badge_text, bg=b_bg, fg=b_fg, padx=5, pady=1)
+            if item.key == "ornament":
+                badge = make_badge(top, "DLC2", bg=BG_PANEL, fg=TEXT_MUTED, padx=5, pady=1)
                 badge.pack(side="right")
-
-            hint_lbl = tk.Label(
-                pad,
-                text=item.enemy_hint_zh,
-                bg=card_bg,
-                fg=TEXT_MUTED,
-                font=FONT_SMALL,
-                anchor="w",
-                justify="left",
-                wraplength=self._px(380),
-            )
-            hint_lbl.pack(fill="x", pady=(2, 0))
-            auto_wrap(hint_lbl, pad=8)
 
             def _bind_toggle(w: tk.Misc, k: str = item.key) -> None:
                 w.bind("<Button-1>", lambda _e: self._toggle_covenant(k))

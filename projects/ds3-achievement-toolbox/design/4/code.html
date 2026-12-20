@@ -1,0 +1,504 @@
+<!DOCTYPE html><html lang="zh-CN" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>魂3 全成就指引工具 — 游戏内浮窗工具</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4A349',
+        'light-primary': '#7D5700',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D4A349',
+        'light-on-primary-container': '#553A00',
+        'light-secondary': '#765934',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FED6A7',
+        'light-on-secondary-container': '#795B36',
+        'light-tertiary': '#336097',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#83ADE9',
+        'light-on-tertiary-container': '#064075',
+        'light-error': '#9D3F52',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFD9DD',
+        'light-on-error-container': '#7E273B',
+        'light-background': '#FFF8F4',
+        'light-on-background': '#1D1B19',
+        'light-surface': '#FFF8F4',
+        'light-surface-dim': '#DFD9D5',
+        'light-surface-bright': '#FFF8F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F2EF',
+        'light-surface-container': '#F3EDE9',
+        'light-surface-container-high': '#EDE7E3',
+        'light-surface-container-highest': '#E7E1DE',
+        'light-on-surface': '#1D1B19',
+        'light-surface-variant': '#EFE0CD',
+        'light-on-surface-variant': '#4F4537',
+        'light-outline': '#817565',
+        'light-outline-variant': '#D3C4B1',
+        'light-inverse-surface': '#32302E',
+        'light-inverse-on-surface': '#F6F0EC',
+        'light-inverse-primary': '#F2BE61',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'light-success': '#006D41',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#93F7BB',
+        'light-on-success-container': '#002110',
+        'dark-primary': '#F2BE61',
+        'dark-on-primary': '#422C00',
+        'dark-primary-container': '#D4A349',
+        'dark-on-primary-container': '#553A00',
+        'dark-secondary': '#E6C093',
+        'dark-on-secondary': '#432C0A',
+        'dark-secondary-container': '#5E4421',
+        'dark-on-secondary-container': '#D7B286',
+        'dark-tertiary': '#A4C9FF',
+        'dark-on-tertiary': '#00315D',
+        'dark-tertiary-container': '#83ADE9',
+        'dark-on-tertiary-container': '#064075',
+        'dark-error': '#FFB2BC',
+        'dark-on-error': '#600F26',
+        'dark-error-container': '#7E273B',
+        'dark-on-error-container': '#FFD9DD',
+        'dark-background': '#151311',
+        'dark-on-background': '#E7E1DE',
+        'dark-surface': '#151311',
+        'dark-surface-dim': '#151311',
+        'dark-surface-bright': '#3B3936',
+        'dark-surface-container-lowest': '#100E0C',
+        'dark-surface-container-low': '#1D1B19',
+        'dark-surface-container': '#211F1D',
+        'dark-surface-container-high': '#2C2A27',
+        'dark-surface-container-highest': '#373432',
+        'dark-on-surface': '#E7E1DE',
+        'dark-surface-variant': '#4F4537',
+        'dark-on-surface-variant': '#D3C4B1',
+        'dark-outline': '#9B8F7E',
+        'dark-outline-variant': '#4F4537',
+        'dark-inverse-surface': '#E7E1DE',
+        'dark-inverse-on-surface': '#32302E',
+        'dark-inverse-primary': '#7D5700',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+        'dark-success': '#77DAA0',
+        'dark-on-success': '#003920',
+        'dark-success-container': '#005230',
+        'dark-on-success-container': '#93F7BB',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-metric': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-dark-primary/30 selection:text-dark-on-surface">
+
+  <div class="min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Desktop Window Title Bar (Shell Parity) -->
+    <header class="h-10 shrink-0 bg-dark-surface-container-lowest border-b border-dark-outline-variant/60 px-gutter-md flex items-center justify-between gap-gutter-md select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-6 h-6 rounded-sm bg-dark-primary-container/20 border border-dark-primary/40 flex items-center justify-center">
+          <span class="material-symbols-outlined text-dark-primary text-body-md" aria-hidden="true">local_fire_department</span>
+        </div>
+        <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">魂3 全成就指引工具</span>
+        <span class="font-mono text-mono-sm text-dark-outline" data-design-text-token="mono-sm">v1.0.0</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <!-- Save Detection Status -->
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant/50">
+          <span class="w-2 h-2 rounded-full bg-dark-success" aria-hidden="true"></span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">已检测存档: DS30000.sl2</span>
+          <button type="button" aria-label="重新检测游戏存档" class="inline-flex items-center justify-center text-dark-on-surface-variant hover:text-dark-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">refresh</span>
+          </button>
+        </div>
+
+        <!-- Window Controls -->
+        <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+          <button type="button" aria-label="最小化" class="w-7 h-7 rounded-sm hover:bg-dark-surface-container flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">remove</span>
+          </button>
+          <button type="button" aria-label="最大化" class="w-7 h-7 rounded-sm hover:bg-dark-surface-container flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">crop_square</span>
+          </button>
+          <button type="button" aria-label="关闭" class="w-7 h-7 rounded-sm hover:bg-dark-error-container hover:text-dark-on-error-container flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Body: Left Sidebar + Main Workspace -->
+    <div class="flex-1 flex">
+      <!-- Persistent Left Navigation Rail (Shell Parity, Active: 工具箱) -->
+      <aside class="w-52 shrink-0 min-h-[1024px] bg-dark-surface-container-low border-r border-dark-outline-variant/60 flex flex-col justify-between py-gutter-md px-gutter-sm" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="主导航" class="flex flex-col gap-gutter-xs">
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">首页</span>
+          </button>
+          <button type="button" aria-current="page" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-dark-primary-container/20 border border-dark-primary/40 text-dark-primary text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">build</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">工具箱</span>
+          </button>
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu_book</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">成就指南</span>
+          </button>
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">设置</span>
+          </button>
+        </nav>
+
+        <div class="pt-gutter-md border-t border-dark-outline-variant/40">
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">sports_esports</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">关于</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 flex flex-col bg-dark-surface p-gutter-lg gap-gutter-lg">
+        <!-- Page Header & Display Mode Status Banner -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-dark-primary text-headline-lg" aria-hidden="true">picture_in_picture_alt</span>
+                <h1 class="font-headline text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">游戏内浮窗工具</h1>
+              </div>
+              <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">
+                解决黑魂 3 原生 DX 独占全屏无法叠加浮窗的问题，一键切换为全屏无边框窗口并在游戏内实时追踪成就。
+              </p>
+            </div>
+          </div>
+
+          <!-- Display Mode & Overlay Status Bar -->
+          <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-md grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-center">
+            <div class="flex items-center gap-gutter-md">
+              <div id="mode-icon-box" class="w-10 h-10 rounded bg-dark-error-container/30 border border-dark-error/40 flex items-center justify-center shrink-0">
+                <span id="mode-icon" class="material-symbols-outlined text-dark-error text-title-lg" aria-hidden="true">warning</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">当前画面显示模式</span>
+                <span id="mode-status-text" class="font-title text-title-md text-dark-error" data-design-text-token="title-md">DX 独占全屏（浮窗不可见）</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-10 h-10 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">layers</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">游戏内浮窗状态</span>
+                <span id="overlay-status-text" class="font-mono text-mono-sm text-dark-on-surface tabular-nums" data-design-text-token="mono-sm">已开启 · 按 F9 呼出/隐藏</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-start md:justify-end">
+              <span id="passthrough-status-text" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">
+                鼠标穿透: 已关闭 (F10)
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Two-Column Workspace: Action Controls + Brief Guide (6 cols) & Live Overlay Preview (6 cols) -->
+        <section class="grid grid-cols-12 gap-gutter-lg items-start flex-1">
+          <!-- Left 6 Columns: Core Action Buttons & Brief Usage Instructions -->
+          <div class="col-span-12 lg:col-span-6 flex flex-col gap-gutter-md">
+            <!-- Core Action Buttons Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">tune</span>
+                  <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">浮窗快捷操作</h2>
+                </div>
+                <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">全局热键支持</span>
+              </header>
+
+              <!-- 4 Prominent Action Buttons -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <button id="btn-toggle-borderless" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-md rounded bg-dark-primary text-dark-on-primary hover:bg-dark-primary-container transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">fullscreen_exit</span>
+                  <span id="btn-borderless-label" class="font-label text-label-lg" data-design-text-token="label-lg">一键切换全屏无边框</span>
+                </button>
+
+                <button id="btn-toggle-overlay" type="button" class="flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-md rounded bg-dark-surface-container-high border border-dark-primary/40 text-dark-primary hover:bg-dark-primary/15 transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+                  <span id="btn-overlay-label" class="font-label text-label-lg" data-design-text-token="label-lg">隐藏 / 显示浮窗 (F9)</span>
+                </button>
+
+                <button id="btn-toggle-passthrough" type="button" class="flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-md rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface hover:border-dark-primary/50 hover:text-dark-primary transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">mouse</span>
+                  <span id="btn-passthrough-label" class="font-label text-label-lg" data-design-text-token="label-lg">开启鼠标穿透 (F10)</span>
+                </button>
+
+                <button id="btn-reset-pos" type="button" class="flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-md rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface hover:border-dark-primary/50 hover:text-dark-primary transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">center_focus_strong</span>
+                  <span class="font-label text-label-lg" data-design-text-token="label-lg">重置浮窗默认位置</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Brief Usage Instructions Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">help_outline</span>
+                <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">使用简要说明</h2>
+              </header>
+
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="rounded bg-dark-surface-container border border-dark-outline-variant/40 p-gutter-sm flex items-start gap-gutter-sm">
+                  <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-dark-primary-container/25 text-dark-primary font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">1</span>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">必须使用「全屏无边框窗口」</h3>
+                    <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                      黑魂 3 默认全屏为 DX 独占模式，桌面浮窗无法在游戏上方渲染。请先点击上方「一键切换全屏无边框」，或在游戏画面设置中改为窗口化。
+                    </p>
+                  </div>
+                </div>
+
+                <div class="rounded bg-dark-surface-container border border-dark-outline-variant/40 p-gutter-sm flex items-start gap-gutter-sm">
+                  <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-dark-primary-container/25 text-dark-primary font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">2</span>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">快捷键呼出与防误触锁定</h3>
+                    <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                      进入游戏后按 F9 随时呼出/隐藏浮窗；推图或战斗时按 F10 开启鼠标穿透，视角转动与点击操作不会误触浮窗面板。
+                    </p>
+                  </div>
+                </div>
+
+                <div class="rounded bg-dark-surface-container border border-dark-outline-variant/40 p-gutter-sm flex items-start gap-gutter-sm">
+                  <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-dark-primary-container/25 text-dark-primary font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">3</span>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">实时同步未完成成就与爆率</h3>
+                    <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                      浮窗自动显示当前追踪的未完成成就要点及誓约刷取计数，无需切出游戏即可核对位置与掉落率状态。
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Right 6 Columns: Live Game Viewport & Floating Overlay Preview -->
+          <div class="col-span-12 lg:col-span-6 flex flex-col gap-gutter-md">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">desktop_windows</span>
+                  <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">游戏内浮窗效果预览</h2>
+                </div>
+                <span id="preview-mode-chip" class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-dark-error-container/35 border border-dark-error/40 text-dark-error font-label text-label-sm" data-design-text-token="label-sm">
+                  需先切换无边框
+                </span>
+              </header>
+
+              <!-- Simulated Game Viewport -->
+              <div class="relative rounded-md border border-dark-outline-variant/60 bg-dark-surface-container-lowest overflow-hidden min-h-96 flex flex-col justify-between p-gutter-md">
+                <img src="images/image_1.png" alt="黑魂3游戏画面背景示意" class="absolute inset-0 w-full h-full object-cover opacity-45 pointer-events-none">
+                <div class="absolute inset-0 bg-dark-surface/45 pointer-events-none"></div>
+
+                <!-- Blocked Notice (Visible when in DX Exclusive mode) -->
+                <div id="dx-blocked-banner" class="relative z-10 m-auto max-w-sm rounded-md bg-dark-surface-container-low/95 border border-dark-error/50 p-gutter-md flex flex-col items-center text-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-dark-error text-headline-lg" aria-hidden="true">block</span>
+                  <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">DX 独占全屏下浮窗被系统屏蔽</h3>
+                  <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">
+                    请点击左侧「一键切换全屏无边框」按钮，即可立即在游戏画面右上角叠加显示成就追踪浮窗。
+                  </p>
+                </div>
+
+                <!-- Floating Overlay Widget (Visible once switched to Borderless Windowed) -->
+                <div id="floating-overlay-widget" hidden class="relative z-10 self-end w-72 rounded-md bg-dark-surface-container-low/95 border border-dark-primary/50 p-gutter-sm flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between gap-gutter-xs pb-gutter-xs border-b border-dark-outline-variant/50">
+                    <div class="flex items-center gap-gutter-xs">
+                      <span class="material-symbols-outlined text-dark-primary text-body-md" aria-hidden="true">local_fire_department</span>
+                      <span class="font-title text-label-sm text-dark-on-surface" data-design-text-token="label-sm">魂3 成就浮窗</span>
+                    </div>
+                    <div class="flex items-center gap-gutter-xs">
+                      <span id="widget-passthrough-pill" hidden class="px-gutter-xs py-0.5 rounded bg-dark-primary-container/25 text-dark-primary font-mono text-mono-sm" data-design-text-token="mono-sm">穿透</span>
+                      <span class="font-mono text-mono-sm text-dark-outline" data-design-text-token="mono-sm">F9</span>
+                    </div>
+                  </div>
+
+                  <div class="rounded bg-dark-surface-container p-gutter-sm flex flex-col gap-gutter-xs">
+                    <div class="flex items-center justify-between gap-gutter-xs">
+                      <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">所有奇迹的拥有者</span>
+                      <span class="font-mono text-mono-sm text-dark-primary tabular-nums" data-design-text-token="mono-sm">12/30</span>
+                    </div>
+                    <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">当前目标：暗月之剑 · 约定之证</span>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-gutter-xs px-gutter-xs">
+                    <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">亚诺尔隆德 · 2名银骑士</span>
+                    <span class="inline-flex items-center px-gutter-xs py-0.5 rounded-full bg-dark-success-container/35 text-dark-success font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10x 爆率</span>
+                  </div>
+                </div>
+
+                <!-- Bottom Game HUD Hint -->
+                <div class="relative z-10 flex items-center justify-between text-dark-on-surface-variant pt-gutter-md">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">DarkSoulsIII.exe · 1920x1080</span>
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">60 FPS</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let isBorderless = false;
+      let isOverlayVisible = true;
+      let isPassthrough = false;
+
+      const modeIconBox = document.getElementById('mode-icon-box');
+      const modeIcon = document.getElementById('mode-icon');
+      const modeStatusText = document.getElementById('mode-status-text');
+      const overlayStatusText = document.getElementById('overlay-status-text');
+      const passthroughStatusText = document.getElementById('passthrough-status-text');
+      const previewModeChip = document.getElementById('preview-mode-chip');
+      const dxBlockedBanner = document.getElementById('dx-blocked-banner');
+      const floatingWidget = document.getElementById('floating-overlay-widget');
+      const widgetPassthroughPill = document.getElementById('widget-passthrough-pill');
+      const btnBorderlessLabel = document.getElementById('btn-borderless-label');
+      const btnPassthroughLabel = document.getElementById('btn-passthrough-label');
+
+      function renderState() {
+        if (isBorderless) {
+          modeIconBox.className = 'w-10 h-10 rounded bg-dark-success-container/30 border border-dark-success/30 flex items-center justify-center shrink-0';
+          modeIcon.className = 'material-symbols-outlined text-dark-success text-title-lg';
+          modeIcon.textContent = 'check_circle';
+          modeStatusText.className = 'font-title text-title-md text-dark-success';
+          modeStatusText.textContent = '全屏无边框窗口（浮窗已就绪）';
+          previewModeChip.className = 'inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-dark-success-container/35 border border-dark-success/30 text-dark-success font-label text-label-sm';
+          previewModeChip.textContent = '无边框已就绪';
+          btnBorderlessLabel.textContent = '已切换为全屏无边框';
+          dxBlockedBanner.hidden = true;
+          floatingWidget.hidden = !isOverlayVisible;
+        } else {
+          modeIconBox.className = 'w-10 h-10 rounded bg-dark-error-container/30 border border-dark-error/40 flex items-center justify-center shrink-0';
+          modeIcon.className = 'material-symbols-outlined text-dark-error text-title-lg';
+          modeIcon.textContent = 'warning';
+          modeStatusText.className = 'font-title text-title-md text-dark-error';
+          modeStatusText.textContent = 'DX 独占全屏（浮窗不可见）';
+          previewModeChip.className = 'inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-dark-error-container/35 border border-dark-error/40 text-dark-error font-label text-label-sm';
+          previewModeChip.textContent = '需先切换无边框';
+          btnBorderlessLabel.textContent = '一键切换全屏无边框';
+          dxBlockedBanner.hidden = false;
+          floatingWidget.hidden = true;
+        }
+
+        overlayStatusText.textContent = isOverlayVisible ? '已开启 · 按 F9 呼出/隐藏' : '已隐藏 · 按 F9 恢复显示';
+        passthroughStatusText.textContent = isPassthrough ? '鼠标穿透: 已开启 (F10)' : '鼠标穿透: 已关闭 (F10)';
+        btnPassthroughLabel.textContent = isPassthrough ? '关闭鼠标穿透 (F10)' : '开启鼠标穿透 (F10)';
+        widgetPassthroughPill.hidden = !isPassthrough;
+      }
+
+      document.getElementById('btn-toggle-borderless').addEventListener('click', () => {
+        isBorderless = !isBorderless;
+        renderState();
+      });
+
+      document.getElementById('btn-toggle-overlay').addEventListener('click', () => {
+        isOverlayVisible = !isOverlayVisible;
+        renderState();
+      });
+
+      document.getElementById('btn-toggle-passthrough').addEventListener('click', () => {
+        isPassthrough = !isPassthrough;
+        renderState();
+      });
+
+      document.getElementById('btn-reset-pos').addEventListener('click', () => {
+        isOverlayVisible = true;
+        renderState();
+      });
+    })();
+  </script>
+
+
+</body></html>

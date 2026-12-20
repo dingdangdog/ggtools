@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魂3 全成就指引工具</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=droptool2" />
 </head>
 <body>
   <div class="app-frame">
@@ -229,7 +229,7 @@
                         <span class="mini-tag tag-warn">离线</span>
                         <span class="mini-tag tag-gold hidden" id="ov-active-drop-badge"></span>
                       </div>
-                      <div class="tool-entry-desc">按誓约或成就道具一键预设必掉 Mod 包</div>
+                      <div class="tool-entry-desc">勾选道具并生成离线必掉 Mod 包</div>
                     </div>
                     <button class="gold-outline-btn" id="quick-open-drop-modal" type="button">打开</button>
                   </div>
@@ -253,7 +253,7 @@
                         <span>迷你浮窗与全屏适配</span>
                         <span class="mini-tag tag-gold">F8</span>
                       </div>
-                      <div class="tool-entry-desc">右上角穿透 HUD 与无边框全屏安全适配</div>
+                      <div class="tool-entry-desc">游戏中查看成就缺口，需要时把画面铺满</div>
                     </div>
                     <button class="gold-outline-btn" id="quick-open-overlay" type="button">打开</button>
                   </div>
@@ -263,39 +263,103 @@
           </div>
         </section>
 
-        <!-- ================= PAGE 2: TOOLBOX (DROP STUDIO — Screen 3_1 + OVERLAY) ================= -->
+        <!-- ================= PAGE 2: TOOLBOX HUB + INDEPENDENT TOOLS ================= -->
         <section class="page" id="page-toolbox">
-          <!-- Page Header with Subtabs & Primary Actions -->
-          <div class="page-head">
-            <div class="page-head-left">
-              <div class="page-title-line">
-                <svg class="page-title-icon" id="toolbox-head-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 18.6A2 2 0 0 0 7 21.5h10a2 2 0 0 0 1.8-2.9L14 9.5V3"/></svg>
-                <h2 class="page-title" id="toolbox-page-title">道具掉落率修改</h2>
-                <span class="mini-tag tag-danger" id="toolbox-offline-tag">仅限离线</span>
+          <!-- Hub: multiple independent tools -->
+          <div class="tool-subpanel active" id="tool-panel-hub">
+            <div class="page-head">
+              <div class="page-head-left">
+                <div class="page-title-line">
+                  <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                  <h2 class="page-title">工具箱</h2>
+                </div>
+                <p class="page-subtitle">这里集中放置各个独立工具。点卡片进入对应工具，互不影响。</p>
               </div>
-              <p class="page-subtitle" id="toolbox-page-subtitle">
-                按誓约一键生成离线必掉 Mod 包（仅改 Data0.bdt 副本怪物掉落组，不注入进程）。
-              </p>
             </div>
 
-            <div class="page-head-right">
-              <div class="subtab-bar">
-                <button class="subtab-btn active" data-tool-tab="drop" id="tool-tab-drop" type="button">
-                  道具掉落率修改
-                </button>
-                <button class="subtab-btn" data-tool-tab="overlay" id="tool-tab-overlay" type="button">
-                  迷你浮窗与全屏适配
-                </button>
+            <div class="tbx-runtime-bar glass-panel">
+              <div class="tbx-runtime-left">
+                <span class="status-dot" id="tbx-game-dot"></span>
+                <span class="tbx-runtime-text" id="tbx-game-status">正在检测游戏状态…</span>
+                <span class="tbx-runtime-split">|</span>
+                <span class="tbx-runtime-muted" id="tbx-mode-status">画面模式检测中…</span>
               </div>
-              <div class="btn-row" id="drop-header-actions">
-                <button class="ghost-btn" id="btn-drop-restore" type="button">还原原版 Data0.bdt</button>
-                <button class="gold-solid-btn" id="btn-drop-generate" type="button">生成 Mod 包（推荐）</button>
-              </div>
+              <span class="tbx-runtime-hint">掉落率工具会改游戏参数，使用时请保持离线。</span>
+            </div>
+
+            <div class="tbx-tool-grid">
+              <article class="glass-panel tbx-tool-card">
+                <div class="tbx-card-top">
+                  <div class="tbx-card-title-line">
+                    <div class="tbx-card-icon">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="12" y="6" width="6" height="5" rx="1"/></svg>
+                    </div>
+                    <h3 class="tbx-card-title">游戏内浮窗工具</h3>
+                  </div>
+                  <span class="mini-tag tag-gold" id="tbx-overlay-badge">需窗口模式</span>
+                </div>
+                <p class="tbx-card-desc">先把游戏设为窗口模式，再铺满屏幕，即可在游戏画面上使用迷你浮窗。</p>
+                <footer class="tbx-card-foot">
+                  <span class="tbx-card-meta">热键：F8 / F9 / F10</span>
+                  <button class="gold-solid-btn compact-btn" data-open-tool="overlay" type="button">打开工具</button>
+                </footer>
+              </article>
+
+              <article class="glass-panel tbx-tool-card">
+                <div class="tbx-card-top">
+                  <div class="tbx-card-title-line">
+                    <div class="tbx-card-icon">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 18.6A2 2 0 0 0 7 21.5h10a2 2 0 0 0 1.8-2.9L14 9.5V3"/></svg>
+                    </div>
+                    <h3 class="tbx-card-title">道具掉落率修改</h3>
+                  </div>
+                  <span class="mini-tag tag-danger" id="tbx-drop-badge">仅限离线</span>
+                </div>
+                <p class="tbx-card-desc">勾选要刷的道具，生成离线 Mod 包，把可重复掉落改成必掉。</p>
+                <footer class="tbx-card-foot">
+                  <span class="tbx-card-meta" id="tbx-drop-meta">改 Data0.bdt 副本</span>
+                  <button class="gold-outline-btn compact-btn" data-open-tool="drop" type="button">打开工具</button>
+                </footer>
+              </article>
+
+              <article class="glass-panel tbx-tool-card">
+                <div class="tbx-card-top">
+                  <div class="tbx-card-title-line">
+                    <div class="tbx-card-icon">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    </div>
+                    <h3 class="tbx-card-title">存档备份与恢复</h3>
+                  </div>
+                  <span class="mini-tag tag-ok" id="tbx-save-badge">0 份备份</span>
+                </div>
+                <p class="tbx-card-desc">自动检测存档路径，支持命名备份。还原时打开快照位置后手动复制。</p>
+                <footer class="tbx-card-foot">
+                  <span class="tbx-card-meta">严格只读</span>
+                  <button class="gold-outline-btn compact-btn" data-open-tool="save" type="button">打开工具</button>
+                </footer>
+              </article>
             </div>
           </div>
 
-          <!-- Sub-panel 1: Offline Drop Rate Studio (Screen 3_1 Layout) -->
-          <div class="tool-subpanel active" id="tool-panel-drop">
+          <!-- Independent tool: drop rate -->
+          <div class="tool-subpanel" id="tool-panel-drop">
+            <div class="page-head">
+              <div class="page-head-left">
+                <button class="tbx-back-btn" data-back-hub type="button">← 返回工具箱</button>
+                <div class="page-title-line">
+                  <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 18.6A2 2 0 0 0 7 21.5h10a2 2 0 0 0 1.8-2.9L14 9.5V3"/></svg>
+                  <h2 class="page-title">道具掉落率修改</h2>
+                  <span class="mini-tag tag-danger">仅限离线</span>
+                </div>
+                <p class="page-subtitle">勾选道具，设置掉落数量和模式，然后生成离线 Mod 包。</p>
+              </div>
+              <div class="page-head-right">
+                <div class="btn-row" id="drop-header-actions">
+                  <button class="ghost-btn" id="btn-drop-restore" type="button">还原原版 Data0.bdt</button>
+                  <button class="gold-solid-btn" id="btn-drop-generate" type="button">生成 Mod 包（推荐）</button>
+                </div>
+              </div>
+            </div>
             <!-- 3-Column Summary Card -->
             <div class="glass-panel summary-strip">
               <div class="summary-col">
@@ -340,23 +404,14 @@
             <div class="path-inline-bar">
               <span class="path-inline-label">Data0.bdt 路径</span>
               <input class="dark-input mono-input" id="drop-path-input" type="text" placeholder="自动扫描 DARK SOULS III\Game\Data0.bdt，或点击上方「浏览」手动选择…" />
-              <span class="linkage-inline-hint" id="drop-link-summary">正在分析誓约缺口…</span>
             </div>
 
-            <!-- Lower 12-Column Grid: Covenant Preset List (7 cols) + Parameter & Route & Log (5 cols) -->
+            <!-- Drop config: item list + quantity / mode / actions -->
             <div class="studio-grid">
-              <!-- Left 7 Columns: Category Tabs + Covenant Preset Rows -->
               <div class="studio-left">
                 <div class="studio-tabs-bar">
-                  <div class="tab-underline-bar compact" id="drop-filter-tabs" role="tablist" aria-label="誓约分类筛选">
-                    <button class="underline-tab active" data-cov-filter="all" type="button" role="tab">全部 (<span id="cov-cnt-all">7</span>)</button>
-                    <button class="underline-tab" data-cov-filter="needed" type="button" role="tab">缺口 (<span id="cov-cnt-needed">0</span>)</button>
-                    <button class="underline-tab" data-cov-filter="miracle" type="button" role="tab">奇迹/魔法 (3)</button>
-                    <button class="underline-tab" data-cov-filter="ring" type="button" role="tab">咒术/戒指 (3)</button>
-                  </div>
-
+                  <span class="muted-text">勾选要改掉率的道具</span>
                   <div class="btn-row compact-gap no-wrap-row">
-                    <button class="inline-chip-btn gold" id="drop-auto-select" type="button">按缺口勾选</button>
                     <button class="inline-chip-btn" id="drop-select-all" type="button">全选</button>
                     <button class="inline-chip-btn" id="drop-select-none" type="button">清空</button>
                   </div>
@@ -374,7 +429,7 @@
                   <div class="card-header">
                     <div class="card-title">
                       <svg class="card-title-icon gold-text" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-                      <span>预设参数与刷取点位</span>
+                      <span>掉落参数</span>
                     </div>
                     <span class="mini-tag tag-gold" id="drop-detail-badge">100% 必掉 · x1</span>
                   </div>
@@ -383,8 +438,8 @@
                   <div class="preview-ach-box" id="drop-detail-box">
                     <img class="preview-ach-icon" id="drop-detail-icon" src="assets/icon_spell.webp" alt="" />
                     <div class="preview-ach-meta" style="flex:1;">
-                      <div class="preview-ach-name" id="drop-detail-title">暗月之剑 · 约定之证</div>
-                      <div class="preview-ach-desc" id="drop-detail-subtitle">正在读取当前成就缺口…</div>
+                      <div class="preview-ach-name" id="drop-detail-title">约定之证</div>
+                      <div class="preview-ach-desc" id="drop-detail-subtitle">选择左侧道具后可勾选并调整掉率</div>
                     </div>
                     <button class="inline-chip-btn gold" id="drop-detail-toggle-btn" type="button">已勾选</button>
                   </div>
@@ -420,15 +475,6 @@
                       <input class="dark-input compact-input" id="drop-extra-goods" type="text" placeholder="可选，逗号分隔如 372,374" />
                     </div>
                   </div>
-
-                  <!-- Farming Route Guide -->
-                  <div class="route-box">
-                    <div class="guide-tip-heading">
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                      <span>推荐刷取路线</span>
-                    </div>
-                    <p class="route-text" id="drop-detail-route"></p>
-                  </div>
                 </article>
 
                 <!-- Card 2: Safety Protection & Live Log -->
@@ -457,121 +503,168 @@
             </div>
           </div>
 
-          <!-- Sub-panel 2: Overlay & Borderless Fullscreen -->
+          <!-- Independent tool: overlay -->
           <div class="tool-subpanel" id="tool-panel-overlay">
-            <div class="glass-panel section-card">
-              <div class="card-header">
-                <div class="card-title">◆ 全屏游玩悬浮适配（纯 Win32 无边框方案）</div>
-                <span class="status-pill" id="ovl-win-badge">检测中…</span>
-              </div>
-              <div class="diag-box" id="ovl-diag-box">正在检测《黑暗之魂 3》窗口与 GraphicsConfig.xml…</div>
-              <div class="btn-row" style="margin-top: 12px;">
-                <button class="gold-solid-btn" id="btn-ovl-xml" type="button">写入本机分辨率窗口配置（未开游戏时用）</button>
-                <button class="ghost-btn" id="btn-ovl-toggle" type="button">立即切换无边框全屏 / 恢复窗口</button>
-                <button class="ghost-btn" id="btn-ovl-refresh" type="button">刷新检测</button>
-                <button class="gold-outline-btn" id="btn-ovl-mini" type="button">切换右上角迷你穿透 HUD (F8)</button>
-              </div>
-              <div class="callout-box">
-                <div class="callout-title">为什么游戏「全屏」模式看不到悬浮窗？</div>
-                <p>《黑暗之魂 3》自带的「全屏」是 DX11 独占全屏，会跳过桌面合成器并屏蔽所有非注入式外部窗口（注入 DLL 又有联机封号风险）。</p>
-                <ol>
-                  <li>在未开游戏时点击「写入本机分辨率窗口配置」，或在游戏「系统 → 画面设定」改为「窗口模式」；</li>
-                  <li>启动《黑暗之魂 3》并完全进入标题画面 / 游戏场景；</li>
-                  <li>点击「立即切换无边框全屏」，去掉标题栏铺满屏幕，悬浮窗与穿透 HUD 即可稳定置顶，零注入、零封号风险。</li>
-                </ol>
+            <div class="page-head">
+              <div class="page-head-left">
+                <button class="tbx-back-btn" data-back-hub type="button">← 返回工具箱</button>
+                <div class="page-title-line">
+                  <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="12" y="6" width="6" height="5" rx="1"/></svg>
+                  <h2 class="page-title">游戏内浮窗工具</h2>
+                </div>
+                <p class="page-subtitle">把游戏改成窗口模式并铺满屏幕后，即可在游戏画面上使用浮窗。</p>
               </div>
             </div>
-
-            <div class="two-col-equal">
-              <div class="glass-panel section-card">
-                <div class="card-header compact">
-                  <div class="card-title">悬浮窗快捷控制</div>
+            <div class="ovl-status-bar glass-panel">
+              <div class="ovl-status-item">
+                <div class="ovl-status-icon" id="ovl-mode-icon-box">
+                  <svg id="ovl-mode-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
-                <div class="pref-summary" id="ovl-pref-summary"></div>
-                <div class="btn-row" style="margin-top: 12px;">
-                  <button class="ghost-btn" id="ovl-toggle-topmost" type="button">切换窗口置顶</button>
-                  <button class="ghost-btn" id="ovl-cycle-alpha" type="button">切换透明度</button>
-                  <button class="ghost-btn" id="ovl-toggle-dock" type="button">切换停靠侧</button>
+                <div class="ovl-status-copy">
+                  <span class="ovl-status-label">当前画面显示模式</span>
+                  <span class="ovl-status-value" id="ovl-mode-text">检测中…</span>
                 </div>
               </div>
-
-              <div class="glass-panel section-card">
-                <div class="card-header compact">
-                  <div class="card-title">全局快捷键一览</div>
+              <div class="ovl-status-item">
+                <div class="ovl-status-icon gold">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                 </div>
-                <div class="hotkey-list">
-                  <div class="hotkey-row"><kbd>F8</kbd><span>在「完整工具箱」与「右上角迷你穿透 HUD」间切换</span></div>
-                  <div class="hotkey-row"><kbd>F9</kbd><span>切换迷你 HUD「鼠标穿透锁定」与「解锁拖动/切项」</span></div>
-                  <div class="hotkey-row"><kbd>F10</kbd><span>一键完全隐藏 / 恢复显示所有窗口</span></div>
-                  <div class="hotkey-row"><kbd>F5</kbd><span>立即刷新存档与 Steam 成就缓存</span></div>
+                <div class="ovl-status-copy">
+                  <span class="ovl-status-label">游戏内浮窗状态</span>
+                  <span class="ovl-status-value muted" id="ovl-hud-text">按 F8 打开或收起迷你浮窗</span>
                 </div>
               </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ================= PAGE 3: ACHIEVEMENT GUIDE ================= -->
-        <section class="page" id="page-guide">
-          <div class="page-head">
-            <div class="page-head-left">
-              <div class="page-title-line">
-                <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                <h2 class="page-title">成就指南与收集追踪</h2>
-              </div>
-              <p class="page-subtitle">只读解析存档背包、动作表与 Steam 成就缓存，精准定位全部 43 项成就缺口</p>
-            </div>
-            <div class="search-wrap">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input class="search-input" id="guide-search" type="text" placeholder="搜索成就 / 魔法 / 戒指 / 动作…" />
-              <button class="search-clear hidden" id="guide-search-clear" type="button">✕</button>
-            </div>
-          </div>
-
-          <div class="guide-toolbar">
-            <div class="filter-pills" id="guide-filter-pills">
-              <button class="filter-pill active" data-filter="missing" type="button">未完成</button>
-              <button class="filter-pill" data-filter="collectible" type="button">收集类</button>
-              <button class="filter-pill" data-filter="covenant" type="button">誓约相关</button>
-              <button class="filter-pill" data-filter="all" type="button">全部 43 项</button>
-            </div>
-            <div class="collectible-chips" id="guide-collectible-chips"></div>
-          </div>
-
-          <div class="guide-split">
-            <div class="glass-panel guide-list-pane" id="guide-list-pane"></div>
-            <div class="glass-panel guide-detail-pane" id="guide-detail-pane"></div>
-          </div>
-        </section>
-
-        <!-- ================= PAGE 4: SETTINGS (SAVE MANAGER — Screen 3_2 + DISPLAY PREFS) ================= -->
-        <section class="page" id="page-settings">
-          <div class="page-head">
-            <div class="page-head-left">
-              <div class="page-title-line">
-                <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                <h2 class="page-title" id="settings-page-title">存档检测与备份管理</h2>
-                <span class="mini-tag tag-ok">严格只读</span>
-              </div>
-              <p class="page-subtitle" id="settings-page-subtitle">
-                自动扫描存档路径，支持自定义只读分析、一键命名备份与快照对比。
-              </p>
-            </div>
-
-            <div class="page-head-right">
-              <div class="subtab-bar">
-                <button class="subtab-btn active" data-settings-tab="save" id="settings-tab-save" type="button">存档与备份</button>
-                <button class="subtab-btn" data-settings-tab="prefs" id="settings-tab-prefs" type="button">悬浮与显示偏好</button>
-              </div>
-              <div class="btn-row" id="save-header-actions">
-                <button class="ghost-btn" id="btn-scan-save-path" type="button">重新自动扫描</button>
-                <button class="gold-solid-btn" id="btn-quick-backup" type="button">+ 一键备份当前存档</button>
+              <div class="ovl-status-end">
+                <span class="ovl-pass-pill" id="ovl-passthrough-pill">鼠标穿透: 已开启 (F9)</span>
+                <button class="ghost-btn compact-btn" id="btn-ovl-refresh" type="button">重新检测</button>
               </div>
             </div>
+
+            <div class="ovl-workspace">
+              <div class="ovl-col">
+                <article class="glass-panel ovl-card">
+                  <header class="ovl-card-head">
+                    <div class="ovl-card-title">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                      <span>浮窗快捷操作</span>
+                    </div>
+                    <span class="ovl-card-meta">全局热键支持</span>
+                  </header>
+                  <div class="ovl-action-grid">
+                    <button class="ovl-action-btn primary" id="btn-ovl-primary" type="button">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                      <span id="btn-ovl-primary-label">铺满屏幕</span>
+                    </button>
+                    <button class="ovl-action-btn outline" id="btn-ovl-mini" type="button">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                      <span>打开 / 收起浮窗 (F8)</span>
+                    </button>
+                    <button class="ovl-action-btn ghost" id="btn-ovl-passthrough" type="button">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="11"/></svg>
+                      <span id="btn-ovl-passthrough-label">关闭鼠标穿透 (F9)</span>
+                    </button>
+                    <button class="ovl-action-btn ghost" id="btn-ovl-reset-pos" type="button">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+                      <span>重置浮窗默认位置</span>
+                    </button>
+                  </div>
+                  <p class="ovl-next" id="ovl-next-hint"></p>
+                </article>
+
+                <article class="glass-panel ovl-card">
+                  <header class="ovl-card-head">
+                    <div class="ovl-card-title">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                      <span>使用简要说明</span>
+                    </div>
+                  </header>
+                  <div class="ovl-guide-list">
+                    <div class="ovl-guide-item">
+                      <span class="ovl-guide-num">1</span>
+                      <div>
+                        <h3>先改成窗口模式，再铺满屏幕</h3>
+                        <p>游戏里的「全屏」会挡住浮窗。请先把游戏设为窗口模式，进入标题画面后再点「铺满屏幕」。</p>
+                      </div>
+                    </div>
+                    <div class="ovl-guide-item">
+                      <span class="ovl-guide-num">2</span>
+                      <div>
+                        <h3>用原来的快捷键操作浮窗</h3>
+                        <p>F8 打开或收起迷你浮窗；F9 锁定或解锁鼠标穿透；F10 暂时隐藏或重新显示窗口。</p>
+                      </div>
+                    </div>
+                    <div class="ovl-guide-item">
+                      <span class="ovl-guide-num">3</span>
+                      <div>
+                        <h3>打开浮窗后即可边玩边看</h3>
+                        <p>按 F8 打开迷你浮窗。需要换位置时，先按 F9 解锁，拖好后再锁定。</p>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="ovl-col">
+                <article class="glass-panel ovl-card ovl-preview-card">
+                  <header class="ovl-card-head">
+                    <div class="ovl-card-title">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                      <span>游戏内浮窗效果预览</span>
+                    </div>
+                    <span class="ovl-preview-chip" id="ovl-preview-chip">检测中…</span>
+                  </header>
+                  <div class="ovl-preview-stage" id="ovl-preview-stage">
+                    <img class="ovl-preview-bg" src="assets/hero_banner.webp" alt="应用封面预览背景" />
+                    <div class="ovl-preview-mask"></div>
+                    <div class="ovl-preview-block" id="ovl-preview-block">
+                      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                      <h3 id="ovl-preview-block-title">当前画面下浮窗无法显示</h3>
+                      <p id="ovl-preview-block-text">请先把游戏设为窗口模式，再铺满屏幕，浮窗就能出现在游戏画面上。</p>
+                    </div>
+                    <div class="ovl-preview-widget hidden" id="ovl-preview-widget">
+                      <div class="ovl-widget-head">
+                        <span>魂3 成就浮窗</span>
+                        <span class="ovl-widget-pass hidden" id="ovl-widget-pass">穿透</span>
+                        <span class="ovl-widget-key">F8</span>
+                      </div>
+                      <div class="ovl-widget-body">
+                        <div class="ovl-widget-title-row">
+                          <strong id="ovl-widget-ach-name">未完成成就</strong>
+                          <span id="ovl-widget-ach-progress">0/0</span>
+                        </div>
+                        <div class="ovl-widget-sub" id="ovl-widget-ach-hint">当前目标会随存档进度更新</div>
+                      </div>
+                    </div>
+                    <div class="ovl-preview-foot">
+                      <span id="ovl-preview-foot-left">DARK SOULS III</span>
+                      <span id="ovl-preview-foot-right">等待检测</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
           </div>
 
-          <!-- Sub-panel A: Save Detection & Backup Manager (Screen 3_2 Layout) -->
-          <div class="settings-subpanel active" id="settings-panel-save">
-            <!-- Top Detection & Path Configuration Card -->
+          <!-- Independent tool: save backup -->
+          <div class="tool-subpanel" id="tool-panel-save">
+            <div class="page-head">
+              <div class="page-head-left">
+                <button class="tbx-back-btn" data-back-hub type="button">← 返回工具箱</button>
+                <div class="page-title-line">
+                  <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  <h2 class="page-title">存档备份与恢复</h2>
+                  <span class="mini-tag tag-ok">严格只读</span>
+                </div>
+                <p class="page-subtitle">扫描存档路径，创建只读备份。还原时打开快照位置后手动复制。</p>
+              </div>
+              <div class="page-head-right">
+                <div class="btn-row" id="save-header-actions">
+                  <button class="ghost-btn" id="btn-scan-save-path" type="button">重新自动扫描</button>
+                  <button class="gold-solid-btn" id="btn-quick-backup" type="button">+ 一键备份当前存档</button>
+                </div>
+              </div>
+            </div>
+
             <div class="glass-panel save-detect-card">
               <div class="save-detect-head">
                 <div class="save-detect-left">
@@ -610,13 +703,11 @@
               </div>
             </div>
 
-            <!-- Lower 12-Column Grid: Backup List (7 cols) + Snapshot Detail & Safety Rules (5 cols) -->
             <div class="studio-grid">
-              <!-- Left 7 Columns: Quick Create Bar + Snapshot Rows -->
               <div class="studio-left">
                 <div class="glass-panel named-backup-bar">
                   <svg class="gold-text" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                  <input class="dark-input" id="input-backup-name" type="text" placeholder="输入新备份名称，例如：三周目刷暗月前、结局分支前…" />
+                  <input class="dark-input" id="input-backup-name" type="text" placeholder="输入新备份名称，例如：出门刷材料前…" />
                   <button class="gold-outline-btn" id="btn-create-named-backup" type="button">创建命名备份</button>
                 </div>
 
@@ -625,7 +716,6 @@
                 </div>
               </div>
 
-              <!-- Right 5 Columns: Selected Snapshot Detail + Auto-Backup Policy -->
               <div class="studio-right">
                 <article class="glass-panel side-card">
                   <div class="card-header">
@@ -643,7 +733,7 @@
                   </div>
 
                   <p class="safety-note">
-                    为确保绝对安全，本工具坚持<strong>严格只读原则</strong>，绝不直接覆写游戏目录中的 <code>DS30000.sl2</code>。如需恢复某份快照，请先完全退出游戏，再点击下方打开目录后手动复制覆盖。
+                    本工具坚持<strong>严格只读</strong>，不会直接覆写游戏目录中的 <code>DS30000.sl2</code>。如需恢复某份快照，请先完全退出游戏，再打开目录后手动复制覆盖。
                   </p>
 
                   <button class="gold-solid-btn full-width-btn" id="btn-reveal-selected-bk" type="button" disabled>
@@ -651,7 +741,7 @@
                   </button>
 
                   <div class="btn-row compact-gap" style="margin-top: 8px;">
-                    <button class="ghost-btn compact-btn flex-1-btn" id="btn-preview-selected-bk" type="button" disabled>只读分析此快照</button>
+                    <button class="ghost-btn compact-btn flex-1-btn" id="btn-preview-selected-bk" type="button" disabled>查看此快照</button>
                     <button class="danger-outline-btn compact-btn" id="btn-delete-selected-bk" type="button" disabled>删除快照</button>
                   </div>
                 </article>
@@ -680,9 +770,54 @@
               </div>
             </div>
           </div>
+        </section>
 
-          <!-- Sub-panel B: Overlay & Display Preferences + Diagnostics -->
-          <div class="settings-subpanel" id="settings-panel-prefs">
+        <!-- ================= PAGE 3: ACHIEVEMENT GUIDE ================= -->
+        <section class="page" id="page-guide">
+          <div class="page-head">
+            <div class="page-head-left">
+              <div class="page-title-line">
+                <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                <h2 class="page-title">成就指南与收集追踪</h2>
+              </div>
+              <p class="page-subtitle">只读解析存档背包、动作表与 Steam 成就缓存，精准定位全部 43 项成就缺口</p>
+            </div>
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="search-input" id="guide-search" type="text" placeholder="搜索成就 / 魔法 / 戒指 / 动作…" />
+              <button class="search-clear hidden" id="guide-search-clear" type="button">✕</button>
+            </div>
+          </div>
+
+          <div class="guide-toolbar">
+            <div class="filter-pills" id="guide-filter-pills">
+              <button class="filter-pill active" data-filter="missing" type="button">未完成</button>
+              <button class="filter-pill" data-filter="collectible" type="button">收集类</button>
+              <button class="filter-pill" data-filter="covenant" type="button">誓约相关</button>
+              <button class="filter-pill" data-filter="all" type="button">全部 43 项</button>
+            </div>
+            <div class="collectible-chips" id="guide-collectible-chips"></div>
+          </div>
+
+          <div class="guide-split">
+            <div class="glass-panel guide-list-pane" id="guide-list-pane"></div>
+            <div class="glass-panel guide-detail-pane" id="guide-detail-pane"></div>
+          </div>
+        </section>
+
+        <!-- ================= PAGE 4: SETTINGS ================= -->
+        <section class="page" id="page-settings">
+          <div class="page-head">
+            <div class="page-head-left">
+              <div class="page-title-line">
+                <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <h2 class="page-title">设置</h2>
+              </div>
+              <p class="page-subtitle">窗口置顶、透明度、迷你浮窗停靠位置与本机只读数据源。</p>
+            </div>
+          </div>
+
+          <div class="settings-subpanel active" id="settings-panel-prefs">
             <div class="settings-grid">
               <div class="glass-panel section-card">
                 <div class="card-header compact">
@@ -691,7 +826,7 @@
                 <div class="setting-row">
                   <div>
                     <div class="setting-label">主窗口始终置顶</div>
-                    <div class="setting-desc">开启后主工具箱将悬浮在无边框游戏画面之上</div>
+                    <div class="setting-desc">开启后，工具箱会显示在游戏画面上方</div>
                   </div>
                   <button class="toggle-btn" id="set-topmost-btn" type="button">关闭</button>
                 </div>
@@ -705,7 +840,7 @@
                 <div class="setting-row">
                   <div>
                     <div class="setting-label">迷你浮窗默认停靠侧</div>
-                    <div class="setting-desc">按 F8 切到穿透 HUD 时自动停靠的屏幕边缘</div>
+                    <div class="setting-desc">按 F8 打开迷你浮窗时，默认靠屏幕哪一边</div>
                   </div>
                   <button class="ghost-btn" id="set-dock-btn" type="button">屏幕右侧</button>
                 </div>
@@ -764,7 +899,7 @@
       </div>
 
       <p class="modal-desc">
-        选择需要优先刷取的誓约预设，点击下方按钮将立即生成含 <code>blockNetworkAccess=1</code> 的离线 Mod Engine 包（不修改原版游戏文件，请离线使用）。
+        选择要改掉率的道具，点击下方按钮将立即生成含 <code>blockNetworkAccess=1</code> 的离线 Mod Engine 包。请离线使用。
       </p>
 
       <div class="modal-preset-list" id="drop-modal-list"></div>
@@ -799,6 +934,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=droptool2"></script>
 </body>
 </html>

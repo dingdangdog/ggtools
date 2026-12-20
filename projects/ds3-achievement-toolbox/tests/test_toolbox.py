@@ -11,7 +11,9 @@ from ds3_toolbox.covenant_link import (
     link_for_item,
     recommended_covenant_keys,
 )
-from ds3_toolbox.drop.item_lot import COVENANT_BY_KEY
+from ds3_toolbox.drop.game_icons import FALLBACK_ICON, game_dir_from_data0, load_covenant_icon_sources
+from ds3_toolbox.drop.item_lot import COVENANT_BY_KEY, COVENANT_ITEMS
+from ds3_toolbox.drop.locate import find_ds3_data0_candidates
 from ds3_toolbox.guide.catalog import ACHIEVEMENTS, COLLECTIBLES_BY_CATEGORY
 from ds3_toolbox.guide.tracker import AchievementStatus, CollectibleStatus, GuideReport
 
@@ -175,11 +177,48 @@ class WebBridgeTests(unittest.TestCase):
         st = controller.toggle_dock()
         self.assertEqual(st["prefs"]["dock_side"], "left")
 
-        # Redesigned studio covenant metadata & routes present
+        # Drop tool lists farmable items without achievement-gap metadata
         for cov in payload["covenants"]:
             self.assertTrue(cov["covenant_name"])
-            self.assertTrue(cov["route"])
-            self.assertTrue((web_dir / cov["icon"]).is_file(), f"Missing covenant icon: {cov['icon']}")
+            self.assertNotIn("route", cov)
+            self.assertNotIn("needed", cov)
+            self.assertNotIn("required_count", cov)
+            self.assertNotIn("badge_text", cov)
+            icon = cov["icon"]
+            if icon.startswith("data:image/png;base64,"):
+                self.assertGreater(len(icon), 64)
+            else:
+                self.assertTrue((web_dir / icon).is_file(), f"Missing covenant icon: {icon}")
+
+        overlay = payload["overlay"]
+        overlay_blob = " ".join(str(v) for v in overlay.values())
+        self.assertNotIn("写入本机", overlay_blob)
+        self.assertNotIn("GraphicsConfig", overlay_blob)
+        self.assertNotIn("DX11", overlay_blob)
+        self.assertNotIn("自动无边框", overlay_blob)
+        self.assertIn("next_hint", overlay)
+        self.assertIn("show_windowed_btn", overlay)
+        html_overlay = (web_dir / "index.html").read_text(encoding="utf-8")
+        self.assertIn("把游戏设为窗口模式", html_overlay)
+        self.assertIn("铺满屏幕", html_overlay)
+        self.assertIn("游戏内浮窗效果预览", html_overlay)
+        self.assertIn("浮窗快捷操作", html_overlay)
+        self.assertIn("assets/hero_banner.webp", html_overlay)
+        self.assertNotIn("overlay_preview.png", html_overlay)
+        self.assertNotIn("写入本机分辨率窗口配置", html_overlay)
+        self.assertIn('id="tool-panel-hub"', html_overlay)
+        self.assertIn("游戏内浮窗工具", html_overlay)
+        self.assertIn("道具掉落率修改", html_overlay)
+        self.assertIn("存档备份与恢复", html_overlay)
+        self.assertIn("tbx-card-title-line", html_overlay)
+        self.assertIn("返回工具箱", html_overlay)
+        self.assertNotIn("按缺口勾选", html_overlay)
+        self.assertNotIn("drop-link-summary", html_overlay)
+        self.assertNotIn('id="settings-panel-save"', html_overlay)
+        self.assertNotIn('id="drop-filter-tabs"', html_overlay)
+        self.assertNotIn('id="drop-detail-route"', html_overlay)
+        self.assertNotIn("掉落位置", html_overlay)
+        self.assertIn("勾选要改掉率的道具", html_overlay)
 
         # Verify every static $("id") reference in app.js exists in index.html or is dynamically created
         import re
@@ -192,6 +231,23 @@ class WebBridgeTests(unittest.TestCase):
         referenced_ids = set(re.findall(r'\$\("([^"]+)"\)', js_text))
         missing_ids = sorted(referenced_ids - all_known_ids)
         self.assertEqual(missing_ids, [], f"app.js references missing DOM IDs: {missing_ids}")
+
+
+class GameIconTests(unittest.TestCase):
+    def test_missing_game_dir_falls_back_to_bundled_icon(self) -> None:
+        sources = load_covenant_icon_sources(None)
+        self.assertEqual(len(sources), len(COVENANT_ITEMS))
+        for item in COVENANT_ITEMS:
+            self.assertEqual(sources[item.key], FALLBACK_ICON)
+
+    def test_extracts_original_icons_from_local_game_when_present(self) -> None:
+        candidates = find_ds3_data0_candidates()
+        game_dir = game_dir_from_data0(candidates[0]) if candidates else None
+        if game_dir is None:
+            self.skipTest("本机未找到黑暗之魂 3 游戏目录")
+        sources = load_covenant_icon_sources(game_dir)
+        extracted = [src for src in sources.values() if src.startswith("data:image/png;base64,")]
+        self.assertEqual(len(extracted), len(COVENANT_ITEMS))
 
 
 class SaveBackupManagerTests(unittest.TestCase):

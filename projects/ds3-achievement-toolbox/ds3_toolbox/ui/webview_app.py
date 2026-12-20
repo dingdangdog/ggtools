@@ -8,7 +8,6 @@ import json
 import os
 from pathlib import Path
 import queue
-import tempfile
 import threading
 import time
 import tkinter as tk
@@ -263,6 +262,8 @@ class WebViewToolboxApp:
             on_report_updated=self._sync_hud_from_report,
             on_prefs_changed=self._apply_window_prefs,
             on_switch_mini=lambda: self.switch_mode("mini"),
+            on_toggle_passthrough=self._toggle_mini_click_through,
+            on_reset_mini_pos=self._reset_mini_pos,
             on_window_action=self._handle_window_action,
             on_browse_data0=self._browse_data0_dialog,
             on_browse_save=self._browse_save_dialog,
@@ -313,6 +314,11 @@ class WebViewToolboxApp:
         if self._hwnd:
             _set_win32_alpha(self._hwnd, WEB_ALPHAS[self.controller.alpha_index])
         self._hud.post("reset_pos", self.controller.dock_side)
+
+    def _reset_mini_pos(self) -> None:
+        self.controller.dock_side = "right"
+        self._hud.post("reset_pos", "right")
+        self._push_state_to_web()
 
     def _handle_window_action(self, action: str) -> None:
         if not self._window:
@@ -515,28 +521,22 @@ class WebViewToolboxApp:
     def run(self) -> int:
         import webview
 
-        index_html = web_ui_dir() / "index.html"
+        web_dir = web_ui_dir()
+        index_html = web_dir / "index.html"
         if not index_html.is_file():
             raise FileNotFoundError(f"未找到前端界面入口：{index_html}")
+        cache_stamp = 0
+        for name in ("index.html", "app.js", "styles.css"):
+            asset = web_dir / name
+            if asset.is_file():
+                cache_stamp = max(cache_stamp, int(asset.stat().st_mtime))
 
         self._hud.start()
         self._sync_hud_from_report(self.controller.report, self.controller.resolve_pinned_id())
 
-        storage_dir: Optional[Path] = None
-        for candidate in (
-            Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "DS3AchievementToolbox" / "WebView2",
-            Path(tempfile.gettempdir()) / "DS3AchievementToolbox_WebView2",
-        ):
-            try:
-                candidate.mkdir(parents=True, exist_ok=True)
-                storage_dir = candidate
-                break
-            except OSError:
-                continue
-
         self._window = webview.create_window(
             title=self.WINDOW_TITLE,
-            url=str(index_html),
+            url=f"{index_html}?v={cache_stamp}",
             js_api=self.controller,
             width=1280,
             height=850,
@@ -561,8 +561,8 @@ class WebViewToolboxApp:
             func=self._background_loop,
             gui="edgechromium" if IS_WINDOWS else None,
             http_server=True,
-            private_mode=storage_dir is None,
-            storage_path=str(storage_dir) if storage_dir else None,
+            private_mode=True,
+            storage_path=None,
             icon=str(ico) if ico else None,
             debug=False,
         )

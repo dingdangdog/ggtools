@@ -32,11 +32,10 @@ from .theme import (
 )
 from .widgets import PillButton, ScrollArea, auto_wrap, make_badge
 from .win32_overlay import (
+    apply_ds3_borderless,
     configure_ds3_borderless_graphics_xml,
-    get_ds3_window_status,
-    get_monitor_bounds,
-    read_graphics_config,
-    toggle_ds3_borderless,
+    describe_ds3_overlay_setup,
+    restore_ds3_windowed,
 )
 
 
@@ -83,7 +82,7 @@ class OverlayView(tk.Frame):
 
         d_head = tk.Frame(diag_card, bg=BG_PANEL)
         d_head.pack(fill="x", padx=14, pady=(10, 6))
-        tk.Label(d_head, text="◆ 全屏游玩悬浮适配（纯 Win32 无边框方案）", bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SECTION).pack(side="left")
+        tk.Label(d_head, text="边玩边看成就浮窗", bg=BG_PANEL, fg=GOLD_BRIGHT, font=FONT_SECTION).pack(side="left")
         self.win_badge = make_badge(d_head, "检测中…", bg=BG_CARD, fg=TEXT_SUB)
         self.win_badge.pack(side="right")
 
@@ -91,6 +90,19 @@ class OverlayView(tk.Frame):
 
         d_body = tk.Frame(diag_card, bg=BG_PANEL)
         d_body.pack(fill="x", padx=14, pady=10)
+
+        lead = tk.Label(
+            d_body,
+            text="游戏里按 F8 打开右上角小窗。要看到浮窗，游戏需要用窗口模式；想铺满屏幕时，进入标题画面后再点「铺满屏幕」。",
+            bg=BG_PANEL,
+            fg=TEXT_SUB,
+            font=FONT_SMALL,
+            anchor="w",
+            justify="left",
+            wraplength=self._px(800),
+        )
+        lead.pack(fill="x", pady=(0, 8))
+        auto_wrap(lead, pad=24)
 
         self.status_box = tk.Label(
             d_body,
@@ -104,8 +116,21 @@ class OverlayView(tk.Frame):
             padx=12,
             pady=10,
         )
-        self.status_box.pack(fill="x", pady=(0, 10))
+        self.status_box.pack(fill="x", pady=(0, 8))
         auto_wrap(self.status_box, pad=24)
+
+        self.next_hint_lbl = tk.Label(
+            d_body,
+            text="",
+            bg=BG_PANEL,
+            fg=GOLD_BRIGHT,
+            font=FONT_SMALL,
+            anchor="w",
+            justify="left",
+            wraplength=self._px(800),
+        )
+        self.next_hint_lbl.pack(fill="x", pady=(0, 8))
+        auto_wrap(self.next_hint_lbl, pad=24)
 
         self.feedback_lbl = tk.Label(
             d_body,
@@ -119,11 +144,11 @@ class OverlayView(tk.Frame):
         )
         self.feedback_lbl.pack(fill="x", pady=(0, 8))
 
-        btn_row = tk.Frame(d_body, bg=BG_PANEL)
-        btn_row.pack(fill="x", pady=(0, 10))
-        PillButton(
-            btn_row,
-            "写入本机分辨率窗口配置（未开游戏时用）",
+        self.btn_row = tk.Frame(d_body, bg=BG_PANEL)
+        self.btn_row.pack(fill="x", pady=(0, 10))
+        self.windowed_btn = PillButton(
+            self.btn_row,
+            "把游戏设为窗口模式",
             self._do_write_xml,
             bg=BADGE_PIN_BG,
             hover_bg="#3d2f1b",
@@ -133,25 +158,31 @@ class OverlayView(tk.Frame):
             font=FONT_SMALL_BOLD,
             padx=12,
             pady=6,
-        ).pack(side="left", padx=(0, 8))
-
-        PillButton(
-            btn_row,
-            "立即切换无边框全屏 / 恢复窗口",
-            self._do_toggle_now,
+        )
+        self.fill_btn = PillButton(
+            self.btn_row,
+            "铺满屏幕",
+            self._do_fill_now,
             font=FONT_SMALL_BOLD,
             padx=12,
             pady=6,
-        ).pack(side="left", padx=(0, 8))
-
-        PillButton(
-            btn_row,
-            "刷新检测",
+        )
+        self.restore_btn = PillButton(
+            self.btn_row,
+            "恢复成普通窗口",
+            self._do_restore_now,
+            font=FONT_SMALL_BOLD,
+            padx=12,
+            pady=6,
+        )
+        self.refresh_btn = PillButton(
+            self.btn_row,
+            "重新检测",
             self.refresh_status,
             font=FONT_SMALL_BOLD,
             padx=10,
             pady=6,
-        ).pack(side="left")
+        )
 
         why_box = tk.Frame(d_body, bg=BG_CALLOUT, highlightthickness=1, highlightbackground=BORDER)
         why_box.pack(fill="x")
@@ -159,12 +190,9 @@ class OverlayView(tk.Frame):
         why_lbl = tk.Label(
             why_box,
             text=(
-                "为什么游戏「全屏」模式看不到悬浮窗？\n"
-                "《黑暗之魂 3》自带的「全屏」是 DX11 独占全屏，系统会跳过桌面合成器并屏蔽所有非注入式外部窗口（注入 DLL 又有联机封号风险）。\n\n"
-                "安全步骤（不注入进程、不修改游戏本体，启动阶段不干预窗口，零崩溃、零封号风险）：\n"
-                "1. 在未开游戏时点击「写入本机分辨率窗口配置」，或在游戏「系统 → 画面设定」中改为「窗口模式」；\n"
-                "2. 启动《黑暗之魂 3》并完全进入标题画面 / 游戏场景；\n"
-                "3. 点击「立即切换无边框全屏」，即可去掉标题栏铺满屏幕，悬浮窗与穿透 HUD 稳定置顶。"
+                "只需记住两步：\n"
+                "1. 把游戏设为窗口模式。游戏没开时点上面的按钮；游戏开着时，也可以在「系统 → 画面设定」里改。\n"
+                "2. 进入标题画面后，点「铺满屏幕」。看起来仍是全屏，浮窗可以正常显示。"
             ),
             bg=BG_CALLOUT,
             fg=TEXT_SUB,
@@ -186,7 +214,7 @@ class OverlayView(tk.Frame):
 
         pref_card = tk.Frame(bottom, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
         pref_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
-        tk.Label(pref_card, text="悬浮窗偏好设置", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
+        tk.Label(pref_card, text="浮窗外观", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
         tk.Frame(pref_card, bg=BORDER_SUBTLE, height=1).pack(fill="x", padx=10)
 
         p_body = tk.Frame(pref_card, bg=BG_PANEL)
@@ -208,7 +236,7 @@ class OverlayView(tk.Frame):
         p_btns2.pack(fill="x", pady=(4, 0))
         PillButton(
             p_btns2,
-            "立即切到右上角迷你穿透 HUD (F8)",
+            "打开迷你浮窗 (F8)",
             self._on_switch_mini,
             bg=BADGE_PIN_BG,
             hover_bg="#3d2f1b",
@@ -221,18 +249,18 @@ class OverlayView(tk.Frame):
 
         hotkey_card = tk.Frame(bottom, bg=BG_PANEL, highlightthickness=1, highlightbackground=BORDER)
         hotkey_card.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
-        tk.Label(hotkey_card, text="全局快捷键一览", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
+        tk.Label(hotkey_card, text="快捷键", bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(anchor="w", padx=12, pady=(10, 6))
         tk.Frame(hotkey_card, bg=BORDER_SUBTLE, height=1).pack(fill="x", padx=10)
 
         hk_body = tk.Frame(hotkey_card, bg=BG_PANEL)
         hk_body.pack(fill="both", expand=True, padx=12, pady=10)
 
         for key_name, desc in (
-            ("F8", "在「完整工具箱」与「右上角迷你穿透 HUD」间一键切换"),
-            ("F9", "切换迷你 HUD「鼠标穿透锁定」与「解锁拖动/切项」"),
-            ("F10", "一键完全隐藏 / 恢复显示所有悬浮窗口"),
-            ("F5", "在工具箱聚焦时手动立即刷新存档与 Steam 成就"),
-            ("右键卡片", "在成就指引左侧列表中右键点击成就，快速钉到迷你浮窗"),
+            ("F8", "打开或收起迷你浮窗"),
+            ("F9", "锁定浮窗，或解锁后拖动"),
+            ("F10", "暂时隐藏或重新显示窗口"),
+            ("F5", "刷新存档与成就进度"),
+            ("右键卡片", "在成就指引里右键成就，钉到迷你浮窗"),
         ):
             r = tk.Frame(hk_body, bg=BG_PANEL)
             r.pack(fill="x", pady=(0, 5))
@@ -252,34 +280,44 @@ class OverlayView(tk.Frame):
         self.refresh_status()
 
     def refresh_status(self) -> None:
-        st, _ = get_ds3_window_status()
-        mon, _ = get_monitor_bounds()
-        mw, mh = mon[2] - mon[0], mon[3] - mon[1]
-        cfg = read_graphics_config()
-
-        st_map = {
-            "not_running": ("《黑暗之魂 3》当前未运行", BG_CARD, TEXT_SUB),
-            "exclusive_fullscreen": ("检测到 DX11 独占全屏 —— 系统正在屏蔽外部浮窗！", MISS_BG, MISS),
-            "windowed": ("检测到窗口模式 —— 进入游戏标题画面后可手动切换无边框全屏", BADGE_NG_BG, GOLD_BRIGHT),
-            "borderless": ("已处于无边框全屏 —— 悬浮窗与穿透 HUD 可稳定置顶", OK_BG, OK),
-        }
-        st_text, st_bg, st_fg = st_map.get(st, ("未知状态", BG_CARD, TEXT_SUB))
-        self.win_badge.configure(text=st_text.split("——")[0].strip(), bg=st_bg, fg=st_fg)
-
-        if cfg:
-            cfg_line = f"显示配置文件：{cfg['screen_mode']}（窗口 {cfg['win_w']}×{cfg['win_h']}）  ·  本机显示器：{mw}×{mh}"
+        info = describe_ds3_overlay_setup()
+        level = str(info.get("status_level") or "")
+        if level == "danger":
+            st_bg, st_fg = MISS_BG, MISS
+        elif level == "ok":
+            st_bg, st_fg = OK_BG, OK
+        elif level == "warn":
+            st_bg, st_fg = BADGE_NG_BG, GOLD_BRIGHT
         else:
-            cfg_line = f"本机显示器：{mw}×{mh}（未找到 GraphicsConfig.xml，请先运行过一次游戏）"
-        self.status_box.configure(text=f"窗口状态：{st_text}\n{cfg_line}", fg=st_fg)
+            st_bg, st_fg = BG_CARD, TEXT_SUB
+
+        self.win_badge.configure(text=str(info.get("status_short") or "检测中…"), bg=st_bg, fg=st_fg)
+        self.status_box.configure(
+            text=f"{info.get('status_text')}\n{info.get('config_line')}",
+            fg=st_fg,
+        )
+        self.next_hint_lbl.configure(text=str(info.get("next_hint") or ""))
+        self._sync_action_buttons(info)
 
         prefs = self._get_prefs_summary()
-        topmost_str = "开启（悬浮在游戏上方）" if prefs.get("topmost") else "关闭（普通桌面窗口）"
+        topmost_str = "开启（显示在游戏上方）" if prefs.get("topmost") else "关闭"
         alpha_str = f"{int(round(float(prefs.get('alpha', 0.96)) * 100))}%"
         dock_str = "屏幕右侧" if prefs.get("dock_side") == "right" else "屏幕左侧"
-        mini_str = "穿透锁定" if prefs.get("mini_click_through") else "已解锁可拖动"
+        mini_str = "已锁定，鼠标可点到游戏（F9 解锁）" if prefs.get("mini_click_through") else "已解锁，可拖动"
         self.pref_info.configure(
-            text=f"窗口置顶：{topmost_str}\n当前透明度：{alpha_str}   ·   停靠位置：{dock_str}\n迷你浮窗状态：{mini_str}"
+            text=f"窗口置顶：{topmost_str}\n透明度：{alpha_str}   ·   停靠：{dock_str}\n迷你浮窗：{mini_str}"
         )
+
+    def _sync_action_buttons(self, info: dict) -> None:
+        for btn in (self.windowed_btn, self.fill_btn, self.restore_btn, self.refresh_btn):
+            btn.pack_forget()
+        if info.get("show_windowed_btn"):
+            self.windowed_btn.pack(side="left", padx=(0, 8))
+        if info.get("show_fill_btn"):
+            self.fill_btn.pack(side="left", padx=(0, 8))
+        if info.get("show_restore_btn"):
+            self.restore_btn.pack(side="left", padx=(0, 8))
+        self.refresh_btn.pack(side="left")
 
     def _do_write_xml(self) -> None:
         ok, msg = configure_ds3_borderless_graphics_xml()
@@ -288,8 +326,15 @@ class OverlayView(tk.Frame):
         self.refresh_status()
         self._on_status_changed()
 
-    def _do_toggle_now(self) -> None:
-        ok, msg = toggle_ds3_borderless()
+    def _do_fill_now(self) -> None:
+        ok, msg = apply_ds3_borderless()
+        self.feedback_lbl.configure(text=msg, fg=OK if ok else GOLD)
+        self._on_toast(msg, OK if ok else GOLD)
+        self.refresh_status()
+        self._on_status_changed()
+
+    def _do_restore_now(self) -> None:
+        ok, msg = restore_ds3_windowed()
         self.feedback_lbl.configure(text=msg, fg=OK if ok else GOLD)
         self._on_toast(msg, OK if ok else GOLD)
         self.refresh_status()

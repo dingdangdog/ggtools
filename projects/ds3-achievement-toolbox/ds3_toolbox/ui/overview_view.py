@@ -478,9 +478,9 @@ class OverviewView(tk.Frame):
 
         st_map = {
             "not_running": ("游戏未运行", BG_CARD, TEXT_MUTED),
-            "exclusive_fullscreen": ("独占全屏（会遮挡浮窗）", MISS_BG, MISS),
-            "windowed": ("窗口模式（可切无边框）", BADGE_NG_BG, GOLD_BRIGHT),
-            "borderless": ("无边框全屏 · 适配正常", OK_BG, OK),
+            "exclusive_fullscreen": ("全屏中，浮窗被挡住", MISS_BG, MISS),
+            "windowed": ("窗口模式，浮窗可用", BADGE_NG_BG, GOLD_BRIGHT),
+            "borderless": ("已铺满，浮窗可用", OK_BG, OK),
         }
         st_text, st_bg, st_fg = st_map.get(self._ds3_status, ("状态未知", BG_CARD, TEXT_MUTED))
         make_badge(ov_head, st_text, bg=st_bg, fg=st_fg).pack(side="right")
@@ -489,7 +489,7 @@ class OverviewView(tk.Frame):
         ov_body.pack(fill="x", padx=12, pady=(2, 10))
         tk.Label(
             ov_body,
-            text="游戏中按 F8 展开/收起迷你穿透浮窗，F9 解锁拖动，F10 隐藏。若全屏游戏看不到浮窗，请进入悬浮适配。",
+            text="游戏中按 F8 打开迷你浮窗。若全屏时看不到浮窗，请先把游戏改成窗口模式。",
             bg=BG_PANEL,
             fg=TEXT_MUTED,
             font=FONT_SMALL,
@@ -499,7 +499,7 @@ class OverviewView(tk.Frame):
         ).pack(fill="x", pady=(0, 8))
         PillButton(
             ov_body,
-            "打开悬浮与全屏适配 →",
+            "打开浮窗设置 →",
             self._on_open_overlay,
             font=FONT_SMALL_BOLD,
             padx=10,

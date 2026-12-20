@@ -393,7 +393,7 @@ def configure_ds3_borderless_graphics_xml(target_w: Optional[int] = None, target
     """
     path = find_graphics_config_path()
     if path is None:
-        return False, "未找到 GraphicsConfig.xml，请先至少启动过一次《黑暗之魂 3》。"
+        return False, "还没找到游戏画面设置。请先打开过一次《黑暗之魂 3》。"
 
     if not target_w or not target_h:
         mon, _ = get_monitor_bounds(find_ds3_window())
@@ -425,10 +425,10 @@ def configure_ds3_borderless_graphics_xml(target_w: Optional[int] = None, target
         path.write_bytes(new_text.encode(enc))
         running = find_ds3_window() is not None
         if running:
-            return True, f"已将显示配置设为 {target_w}×{target_h} 窗口模式。重启游戏（或在游戏画面设定切窗口模式）后将自动无边框铺满全屏。"
-        return True, f"已将显示配置设为 {target_w}×{target_h} 窗口模式。现在启动《黑暗之魂 3》将自动无边框全屏，悬浮窗直接置顶显示。"
+            return True, f"已把游戏设为窗口模式（{target_w}×{target_h}）。请先退出游戏再重新打开，进入标题画面后即可看到浮窗。"
+        return True, f"已把游戏设为窗口模式（{target_w}×{target_h}）。现在打开游戏就能看到浮窗；进入标题画面后，如需铺满屏幕可再点「铺满屏幕」。"
     except OSError as exc:
-        return False, f"写入 GraphicsConfig.xml 失败：{exc}"
+        return False, f"设置窗口模式失败：{exc}"
 
 
 def get_ds3_window_status() -> Tuple[str, Optional[int]]:
@@ -466,18 +466,18 @@ def apply_ds3_borderless(hwnd: Optional[int] = None) -> Tuple[bool, str]:
     """Convert a fully-loaded windowed Dark Souls III window into borderless fullscreen."""
     target = hwnd or find_ds3_window()
     if not target:
-        return False, "未检测到正在运行的《黑暗之魂 3》窗口。"
+        return False, "还没检测到正在运行的游戏。请先打开《黑暗之魂 3》，进入标题画面后再铺满屏幕。"
     if IS_WINDOWS and not ctypes.windll.user32.IsWindowVisible(wintypes.HWND(target)):
-        return False, "游戏窗口尚未就绪，请等待进入主菜单后再手动切换无边框。"
+        return False, "游戏窗口还没准备好，请等到进入标题画面后再铺满屏幕。"
     uptime = get_window_process_uptime_seconds(target)
     if uptime is not None and uptime < MIN_DS3_UPTIME_SECONDS:
         wait_s = int(MIN_DS3_UPTIME_SECONDS - uptime) + 1
-        return False, f"游戏刚启动（DX11 初始化阶段不可改窗口样式），请等待进入标题画面（约 {wait_s} 秒后）再点击切换。"
+        return False, f"游戏刚启动，请再等约 {wait_s} 秒，进入标题画面后再铺满屏幕。"
     status, _ = get_ds3_window_status()
     if status == "exclusive_fullscreen":
-        return False, "游戏当前处于 DX11 独占全屏（会屏蔽一切外部浮窗）。请在游戏「系统 → 画面设定」中切到「窗口模式」，再手动点击本按钮转为无边框全屏。"
+        return False, "游戏现在是全屏，浮窗会被挡住。请先改成窗口模式，再铺满屏幕。"
     if status == "borderless":
-        return True, "《黑暗之魂 3》已处于无边框全屏状态。"
+        return True, "游戏已经铺满屏幕，浮窗可以正常显示。"
     try:
         mon, _ = get_monitor_bounds(target)
         ml, mt, mr, mb = mon
@@ -496,23 +496,18 @@ def apply_ds3_borderless(hwnd: Optional[int] = None) -> Tuple[bool, str]:
             SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
         )
         _CONVERTED_BORDERLESS_HWNDS.add(target)
-        return True, f"已将《黑暗之魂 3》切换为无边框全屏（{mw}×{mh}），悬浮窗可稳定置顶。"
+        return True, f"已铺满屏幕（{mw}×{mh}），浮窗可以正常显示。"
     except Exception as exc:
-        return False, f"切换无边框失败：{exc}"
+        return False, f"铺满屏幕失败：{exc}"
 
 
-def toggle_ds3_borderless() -> Tuple[bool, str]:
-    """Switch a windowed Dark Souls III window into clean borderless fullscreen (pure Win32 style).
-
-    Does NOT inject DLLs, touch process memory, or modify game files.
-    """
+def restore_ds3_windowed() -> Tuple[bool, str]:
+    """Restore a previously borderless Dark Souls III window back to a normal framed window."""
     status, hwnd = get_ds3_window_status()
     if not hwnd:
-        return False, "未检测到正在运行的《黑暗之魂 3》窗口。可点击「全屏适配」预设无边框启动配置。"
-    if status == "exclusive_fullscreen":
-        return False, "游戏当前为 DX11 独占全屏，系统屏蔽外部浮窗。请先在游戏内将画面设为「窗口模式」，本工具将自动无边框铺满全屏。"
-    if status == "windowed":
-        return apply_ds3_borderless(hwnd)
+        return False, "还没检测到正在运行的游戏。"
+    if status != "borderless":
+        return False, "当前不是铺满屏幕状态，无需恢复。"
 
     try:
         mon, _ = get_monitor_bounds(hwnd)
@@ -535,6 +530,114 @@ def toggle_ds3_borderless() -> Tuple[bool, str]:
             SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
         )
         _CONVERTED_BORDERLESS_HWNDS.discard(hwnd)
-        return True, "已将《黑暗之魂 3》恢复为标准窗口模式。"
+        return True, "已恢复成普通窗口。"
     except Exception as exc:
-        return False, f"恢复窗口模式失败：{exc}"
+        return False, f"恢复窗口失败：{exc}"
+
+
+def toggle_ds3_borderless() -> Tuple[bool, str]:
+    """Switch a windowed Dark Souls III window into clean borderless fullscreen (pure Win32 style).
+
+    Does NOT inject DLLs, touch process memory, or modify game files.
+    """
+    status, hwnd = get_ds3_window_status()
+    if not hwnd:
+        return False, "还没检测到正在运行的游戏。请先把游戏设为窗口模式，打开后再铺满屏幕。"
+    if status == "exclusive_fullscreen":
+        return False, "游戏现在是全屏，浮窗会被挡住。请先改成窗口模式。"
+    if status == "windowed":
+        return apply_ds3_borderless(hwnd)
+    return restore_ds3_windowed()
+
+
+def _screen_mode_label(mode: object) -> str:
+    text = str(mode or "").strip().upper()
+    if text == "WINDOW":
+        return "窗口模式"
+    if text == "FULLSCREEN":
+        return "全屏"
+    return "未知"
+
+
+def describe_ds3_overlay_setup() -> Dict[str, object]:
+    """Return plain-language overlay setup status and the next action for the UI."""
+    status, _ = get_ds3_window_status()
+    mon, _ = get_monitor_bounds()
+    mw, mh = mon[2] - mon[0], mon[3] - mon[1]
+    cfg = read_graphics_config()
+
+    if cfg:
+        mode_label = _screen_mode_label(cfg.get("screen_mode"))
+        win_w = int(cfg.get("win_w") or 0)
+        win_h = int(cfg.get("win_h") or 0)
+        if win_w and win_h:
+            config_line = f"游戏画面设置：{mode_label} · {win_w}×{win_h}"
+        else:
+            config_line = f"游戏画面设置：{mode_label}"
+        already_windowed_cfg = str(cfg.get("screen_mode") or "").upper() == "WINDOW"
+    else:
+        config_line = f"还没找到游戏画面设置。请先打开过一次游戏。本机显示器：{mw}×{mh}"
+        already_windowed_cfg = False
+
+    if status == "not_running":
+        if already_windowed_cfg:
+            short_label = "游戏未打开"
+            status_text = "游戏还没打开。画面已是窗口模式，打开后就能看到浮窗。"
+            next_hint = "直接打开游戏即可。进入标题画面后，如需铺满屏幕，回到本页点「重新检测」，再点「铺满屏幕」。"
+            status_level = "ok"
+            show_windowed_btn = False
+        else:
+            short_label = "游戏未打开"
+            status_text = "游戏还没打开。若要用浮窗，请先把游戏设为窗口模式。"
+            next_hint = "点「把游戏设为窗口模式」，然后再打开游戏。也可以进游戏后，在「系统 → 画面设定」里改成窗口模式。"
+            status_level = ""
+            show_windowed_btn = True
+        show_fill_btn = False
+        show_restore_btn = False
+    elif status == "exclusive_fullscreen":
+        short_label = "全屏中，浮窗被挡住"
+        status_text = "游戏现在是全屏，浮窗会被挡住。"
+        next_hint = "请在游戏「系统 → 画面设定」里改成窗口模式；或先退出游戏，再点「把游戏设为窗口模式」。"
+        status_level = "danger"
+        show_windowed_btn = True
+        show_fill_btn = False
+        show_restore_btn = False
+    elif status == "windowed":
+        short_label = "窗口模式，浮窗可用"
+        status_text = "游戏正在窗口模式运行，浮窗可以显示。"
+        next_hint = "进入标题画面后，点「铺满屏幕」。看起来仍是全屏，浮窗会继续显示。"
+        status_level = "warn"
+        show_windowed_btn = False
+        show_fill_btn = True
+        show_restore_btn = False
+    elif status == "borderless":
+        short_label = "已铺满，浮窗可用"
+        status_text = "游戏已铺满屏幕，浮窗可以正常显示。"
+        next_hint = "按 F8 打开或收起迷你浮窗。若要改回普通窗口，点「恢复成普通窗口」。"
+        status_level = "ok"
+        show_windowed_btn = False
+        show_fill_btn = False
+        show_restore_btn = True
+    else:
+        short_label = "状态未知"
+        status_text = "暂时无法判断游戏画面状态。"
+        next_hint = "请点「重新检测」。"
+        status_level = ""
+        show_windowed_btn = True
+        show_fill_btn = False
+        show_restore_btn = False
+
+    return {
+        "status": status,
+        "status_short": short_label,
+        "status_text": status_text,
+        "status_level": status_level,
+        "config_line": config_line,
+        "next_hint": next_hint,
+        "game_running": status != "not_running",
+        "show_windowed_btn": show_windowed_btn,
+        "show_fill_btn": show_fill_btn,
+        "show_restore_btn": show_restore_btn,
+        "already_windowed_cfg": already_windowed_cfg,
+        "monitor_label": f"{mw}×{mh}",
+    }

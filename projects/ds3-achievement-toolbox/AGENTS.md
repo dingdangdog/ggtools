@@ -16,7 +16,7 @@
 ## 代码地图
 
 - `ds3_toolbox/guide/`：只读成就检测核心（`crypto.py`、`save.py`、`steam.py`、`catalog.py`、`tracker.py`）
-- `ds3_toolbox/drop/`：离线掉落率修改器核心（`crypto.py`、`dcx.py`、`bnd4.py`、`param.py`、`item_lot.py`、`locate.py`、`service.py`）
+- `ds3_toolbox/drop/`：离线掉落率修改器核心（`crypto.py`、`dcx.py`、`bnd4.py`、`param.py`、`item_lot.py`、`locate.py`、`service.py`、`game_icons.py`）
 - `ds3_toolbox/covenant_link.py`：成就缺口与 7 种可刷誓约道具的精准映射层（自动计算缺失奖励与建议刷取数量）
 - `ds3_toolbox/save_backup.py`：严格只读的本地存档快照管理（命名备份、重命名、SHA-256 校验、启动保护自动快照与策略持久化，绝不覆写游戏原存档）
 - `ds3_toolbox/paths.py`：源码与冻结 exe 路径管理（输出、掉落备份与存档备份写在 exe 同级目录，从 `dist/` 运行时也会回退识别项目根目录 `backup/`）
@@ -34,5 +34,5 @@
 - 成就检测与指引严格只读，绝不写回 `DS30000.sl2`，不注入进程，不伪造成就。
 - 掉落助手仅修改 `Data0.bdt` 副本中的 `ItemLotParam` 可重复怪物掉落组，不改宝箱/尸体/剧情/Boss 一次性奖励。
 - 掉落助手界面固定提示必须离线，默认仅生成含 `blockNetworkAccess=1` 的 Mod Engine 配置包。
-- 不得把 `Data0.bdt`、`.sl2` 或游戏本体资源提交进仓库或对外分发。
+- 不得把 `Data0.bdt`、`.sl2` 或游戏本体资源提交进仓库或对外分发。掉落工具展示的誓约物图标只在运行时从本机游戏读取，缓存到本地 `output/icon_cache/`。
 - 测试：`python -m unittest discover -s tests -v`

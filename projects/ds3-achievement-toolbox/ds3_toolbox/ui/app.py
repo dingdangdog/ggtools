@@ -565,16 +565,16 @@ class ToolboxApp:
     def _update_ds3_button_state(self) -> str:
         status, _ = get_ds3_window_status()
         if status == "borderless":
-            self.ds3_status_btn.configure(text="已无边框")
+            self.ds3_status_btn.configure(text="已铺满")
             self.ds3_status_btn.set_palette(fg=OK, border=OK_BORDER)
         elif status == "exclusive_fullscreen":
-            self.ds3_status_btn.configure(text="独占全屏!")
+            self.ds3_status_btn.configure(text="全屏挡住浮窗")
             self.ds3_status_btn.set_palette(fg=MISS, border=MISS)
         elif status == "windowed":
             self.ds3_status_btn.configure(text="窗口模式")
             self.ds3_status_btn.set_palette(fg=GOLD_BRIGHT, border=BORDER_GOLD)
         else:
-            self.ds3_status_btn.configure(text="全屏适配")
+            self.ds3_status_btn.configure(text="浮窗设置")
             self.ds3_status_btn.set_palette(fg=TEXT_SUB, border=BORDER)
         return status
 

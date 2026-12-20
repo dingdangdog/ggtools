@@ -8,8 +8,8 @@
   const state = {
     data: null,
     activeNav: "overview",          // overview | toolbox | guide | settings | about
-    activeToolTab: "drop",          // drop | overlay
-    activeSettingsTab: "save",      // save | prefs
+    activeToolTab: "hub",           // hub | drop | overlay | save
+    activeSettingsTab: "prefs",     // prefs
 
     // Overview state
     ovTab: "done",                  // done | todo
@@ -31,7 +31,6 @@
     // Drop studio state
     dropMode: "covenant",           // covenant | all | all-fair
     dropQuantity: 1,
-    dropCategoryFilter: "all",      // all | needed | miracle | ring
     dropFocusedKey: "concord",
     dropSelectedCovenants: new Set(),
     dropCovenantsInitialized: false,
@@ -110,16 +109,13 @@
       sec.classList.toggle("active", sec.id === `page-${nav}`);
     });
 
-    if (nav === "toolbox" && opts.toolTab) {
-      switchToolTab(opts.toolTab);
-    }
-    if (nav === "settings" && opts.settingsTab) {
-      switchSettingsTab(opts.settingsTab);
+    if (nav === "toolbox") {
+      switchToolTab(opts.toolTab || "hub");
     }
     if (nav === "guide" && opts.achId) {
       jumpGuideToAchievement(opts.achId);
     }
-    if (nav === "toolbox" && state.activeToolTab === "overlay") {
+    if (nav === "toolbox" && (state.activeToolTab === "hub" || state.activeToolTab === "overlay")) {
       callApi("refresh_overlay_status").then((res) => {
         if (res) applyState(res);
       });
@@ -135,42 +131,18 @@
   }
 
   function switchToolTab(toolTab) {
-    state.activeToolTab = toolTab === "overlay" ? "overlay" : "drop";
-    document.querySelectorAll(".subtab-btn[data-tool-tab]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.toolTab === state.activeToolTab);
-    });
+    const valid = new Set(["hub", "drop", "overlay", "save"]);
+    state.activeToolTab = valid.has(toolTab) ? toolTab : "hub";
+    $("tool-panel-hub").classList.toggle("active", state.activeToolTab === "hub");
     $("tool-panel-drop").classList.toggle("active", state.activeToolTab === "drop");
     $("tool-panel-overlay").classList.toggle("active", state.activeToolTab === "overlay");
+    $("tool-panel-save").classList.toggle("active", state.activeToolTab === "save");
 
-    const isDrop = state.activeToolTab === "drop";
-    $("toolbox-page-title").textContent = isDrop ? "道具掉落率修改" : "迷你浮窗与全屏适配";
-    $("toolbox-page-subtitle").textContent = isDrop
-      ? "按誓约一键生成离线必掉 Mod 包（仅改 Data0.bdt 副本怪物掉落组，不注入进程）。"
-      : "零注入纯 Win32 无边框全屏适配，配合右上角穿透迷你 HUD（F8/F9/F10）实时追踪成就。";
-    $("toolbox-offline-tag").classList.toggle("hidden", !isDrop);
-    $("drop-header-actions").classList.toggle("hidden", !isDrop);
-
-    if (!isDrop) {
+    if (state.activeToolTab === "overlay" || state.activeToolTab === "hub") {
       callApi("refresh_overlay_status").then((res) => {
         if (res) applyState(res);
       });
     }
-  }
-
-  function switchSettingsTab(settingsTab) {
-    state.activeSettingsTab = settingsTab === "prefs" ? "prefs" : "save";
-    document.querySelectorAll(".subtab-btn[data-settings-tab]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.settingsTab === state.activeSettingsTab);
-    });
-    $("settings-panel-save").classList.toggle("active", state.activeSettingsTab === "save");
-    $("settings-panel-prefs").classList.toggle("active", state.activeSettingsTab === "prefs");
-
-    const isSave = state.activeSettingsTab === "save";
-    $("settings-page-title").textContent = isSave ? "存档检测与备份管理" : "悬浮与显示偏好";
-    $("settings-page-subtitle").textContent = isSave
-      ? "自动扫描存档路径，支持自定义只读分析、一键命名备份与快照对比。"
-      : "窗口置顶、透明度、迷你穿透浮窗停靠位置与本机只读数据源诊断。";
-    $("save-header-actions").classList.toggle("hidden", !isSave);
   }
 
   /* ── Apply State From Python ── */
@@ -190,12 +162,9 @@
 
     if (!state.dropCovenantsInitialized && Array.isArray(payload.covenants)) {
       state.dropCovenantsInitialized = true;
-      const rec = payload.recommended_covenants || [];
-      const keys = rec.length > 0 ? rec : payload.covenants.filter((c) => !c.is_dlc_only).map((c) => c.key);
-      state.dropSelectedCovenants = new Set(keys);
-      if (rec.length > 0) {
-        state.dropFocusedKey = rec[0];
-        state.quickModalSelectedKey = rec[0];
+      state.dropSelectedCovenants = new Set();
+      if (payload.covenants.length > 0) {
+        state.dropFocusedKey = payload.covenants[0].key;
       }
     }
 
@@ -207,6 +176,7 @@
     renderTitlebarStatus();
     renderCharacterPicker();
     renderOverview();
+    renderToolboxHub();
     renderDropStudio();
     renderOverlayPanel();
     renderGuidePage();
@@ -472,10 +442,9 @@
   function openDropQuickModal() {
     const d = state.data;
     if (!d) return;
-    const covs = (d.covenants || []).filter((c) => !c.is_dlc_only);
+    const covs = d.covenants || [];
     if (!covs.some((c) => c.key === state.quickModalSelectedKey) && covs.length) {
-      const rec = d.recommended_covenants || [];
-      state.quickModalSelectedKey = rec[0] || covs[0].key;
+      state.quickModalSelectedKey = covs[0].key;
     }
     renderDropQuickModal();
     $("drop-quick-modal").classList.remove("hidden");
@@ -488,24 +457,23 @@
   function renderDropQuickModal() {
     const d = state.data;
     if (!d) return;
-    const covs = (d.covenants || []).filter((c) => !c.is_dlc_only);
+    const covs = d.covenants || [];
     const listEl = $("drop-modal-list");
     listEl.innerHTML = covs
       .map((c) => {
         const active = c.key === state.quickModalSelectedKey;
-        const needTag = c.needed
-          ? `<span class="mini-tag tag-warn">需约 ${c.required_count} 个</span>`
-          : `<span class="mini-tag tag-ok">已齐</span>`;
+        const extraPill = c.is_dlc_only ? `<span class="mini-tag tag-muted">DLC2</span>` : "";
         return `
           <label class="modal-preset-item ${active ? "active" : ""}" data-modal-cov="${escapeHtml(c.key)}">
             <div class="modal-preset-left">
               <input type="radio" name="quick-drop-preset" value="${escapeHtml(c.key)}" ${active ? "checked" : ""} />
+              <div class="preset-icon-wrap"><img src="${escapeHtml(c.icon)}" alt="" /></div>
               <div class="ach-row-info">
                 <div class="ach-row-title-line">
-                  <span class="ach-row-name">${escapeHtml(c.covenant_name)} · ${escapeHtml(c.name_zh)}</span>
-                  ${needTag}
+                  <span class="ach-row-name">${escapeHtml(c.name_zh)}</span>
+                  ${extraPill}
                 </div>
-                <div class="ach-row-desc">${escapeHtml(c.summary_hint)}</div>
+                <div class="ach-row-desc">${escapeHtml(c.covenant_name)}</div>
               </div>
             </div>
             <span class="mini-tag tag-gold">100% 必掉</span>
@@ -532,7 +500,7 @@
     state.dropMode = "covenant";
     switchNav("toolbox", { toolTab: "drop" });
     renderDropStudio();
-    showToast("已按成就缺口自动勾选对应誓约道具", "ok");
+    showToast("已勾选对应道具", "ok");
   }
 
   function setDropQuantity(qty) {
@@ -576,7 +544,6 @@
     if (!d) return;
 
     const covs = d.covenants || [];
-    const rec = d.recommended_covenants || [];
 
     // Summary Strip: Data0 file status
     const rawPath = ($("drop-path-input").value || (d.drop && d.drop.data0_path) || "").trim();
@@ -593,15 +560,6 @@
       fileBox.className = "summary-icon-box warn";
     }
 
-    // Linkage inline hint
-    if (rec.length > 0) {
-      $("drop-link-summary").textContent = `当前存档有 ${rec.length} 种誓约成就缺口`;
-    } else if (d.character) {
-      $("drop-link-summary").textContent = "本体全成就誓约奖励已集齐 ✓";
-    } else {
-      $("drop-link-summary").textContent = "可自由勾选誓约道具打包";
-    }
-
     // Backup badge
     const bk = d.drop ? d.drop.backup : null;
     const badge = $("drop-backup-badge");
@@ -610,38 +568,21 @@
       badge.className = `status-pill ${bk.level || ""}`;
     }
 
-    // Filter tab counters & active state
-    $("cov-cnt-all").textContent = String(covs.length);
-    $("cov-cnt-needed").textContent = String(rec.length);
-    document.querySelectorAll("#drop-filter-tabs .underline-tab").forEach((tab) => {
-      tab.classList.toggle("active", tab.dataset.covFilter === state.dropCategoryFilter);
-    });
-
-    // Filtered rows
-    const filtered = covs.filter((c) => {
-      if (state.dropCategoryFilter === "needed") return c.needed;
-      if (state.dropCategoryFilter === "miracle") return c.category === "miracle";
-      if (state.dropCategoryFilter === "ring") return c.category === "ring";
-      return true;
-    });
-
     if (!covs.some((c) => c.key === state.dropFocusedKey) && covs.length) {
       state.dropFocusedKey = covs[0].key;
     }
 
     const listEl = $("drop-covenant-list");
-    if (filtered.length === 0) {
-      listEl.innerHTML = `<div class="empty-state">当前分类下没有需要刷取的誓约道具 ✓</div>`;
+    if (covs.length === 0) {
+      listEl.innerHTML = `<div class="empty-state">没有可配置的道具</div>`;
     } else {
-      listEl.innerHTML = filtered
+      listEl.innerHTML = covs
         .map((c) => {
           const checked = state.dropSelectedCovenants.has(c.key);
           const focused = c.key === state.dropFocusedKey;
-          const needPill = c.is_dlc_only
-            ? `<span class="mini-tag tag-muted">DLC2 可选</span>`
-            : c.needed
-            ? `<span class="mini-tag tag-warn">需约 ${c.required_count} 个</span>`
-            : `<span class="mini-tag tag-ok">已集齐</span>`;
+          const extraPill = c.is_dlc_only
+            ? `<span class="mini-tag tag-muted">DLC2</span>`
+            : "";
           const ratePill = checked
             ? `<span class="mini-tag tag-gold">100% 必掉</span>`
             : `<span class="mini-tag tag-muted">未勾选</span>`;
@@ -652,12 +593,12 @@
                 <button class="preset-check-btn ${checked ? "checked" : ""}" data-toggle-cov="${escapeHtml(c.key)}" type="button" title="${checked ? "取消勾选" : "勾选加入 Mod 包"}">${checked ? "✓" : ""}</button>
                 <div class="preset-icon-wrap"><img src="${escapeHtml(c.icon)}" alt="" /></div>
                 <div class="ach-row-info">
-                  <div class="ach-row-name">${escapeHtml(c.covenant_name)} · ${escapeHtml(c.name_zh)}</div>
-                  <div class="ach-row-desc">${escapeHtml(c.summary_hint)}</div>
+                  <div class="ach-row-name">${escapeHtml(c.name_zh)}</div>
+                  <div class="ach-row-desc">${escapeHtml(c.covenant_name || "")}</div>
                 </div>
               </div>
               <div class="preset-row-right">
-                ${needPill}
+                ${extraPill}
                 ${ratePill}
               </div>
             </div>
@@ -687,9 +628,8 @@
     if (focusedCov) {
       const checked = state.dropSelectedCovenants.has(focusedCov.key);
       $("drop-detail-icon").src = focusedCov.icon;
-      $("drop-detail-title").textContent = `${focusedCov.covenant_name} · ${focusedCov.name_zh}`;
-      $("drop-detail-subtitle").textContent = focusedCov.badge_text || focusedCov.enemy_hint;
-      $("drop-detail-route").textContent = focusedCov.route || focusedCov.enemy_hint;
+      $("drop-detail-title").textContent = focusedCov.name_zh;
+      $("drop-detail-subtitle").textContent = focusedCov.covenant_name || "";
       const toggleBtn = $("drop-detail-toggle-btn");
       toggleBtn.textContent = checked ? "✓ 已勾选" : "+ 勾选此项";
       toggleBtn.className = checked ? "inline-chip-btn gold" : "inline-chip-btn";
@@ -717,27 +657,92 @@
     el.scrollTop = el.scrollHeight;
   }
 
+  /* ── Page 2: Toolbox Hub ── */
+  function renderToolboxHub() {
+    const d = state.data;
+    if (!d) return;
+    const ov = d.overlay || {};
+    const snaps = (d.save_backup && d.save_backup.snapshots) || [];
+    const gameDot = $("tbx-game-dot");
+    const gameStatus = $("tbx-game-status");
+    const modeStatus = $("tbx-mode-status");
+    if (!gameDot || !gameStatus || !modeStatus) return;
+
+    if (ov.game_running) {
+      gameDot.className = "status-dot";
+      gameStatus.textContent = "DarkSoulsIII.exe · 已运行";
+    } else {
+      gameDot.className = "status-dot offline";
+      gameStatus.textContent = "游戏未打开";
+    }
+    modeStatus.textContent = ov.status_short ? `画面：${ov.status_short}` : "画面模式检测中…";
+    $("tbx-overlay-badge").textContent = ov.status === "windowed" || ov.status === "borderless" ? "浮窗可用" : "需窗口模式";
+    $("tbx-save-badge").textContent = `${snaps.length} 份备份`;
+    if (d.drop && d.drop.data0_path) {
+      $("tbx-drop-meta").textContent = "已定位 Data0.bdt";
+    } else {
+      $("tbx-drop-meta").textContent = "改 Data0.bdt 副本";
+    }
+  }
+
   /* ── Page 2B: Overlay Panel ── */
   function renderOverlayPanel() {
     const d = state.data;
     if (!d || !d.overlay) return;
     const ov = d.overlay;
+    const prefs = d.prefs || {};
+    const level = ov.status_level || "";
+    const overlayReady = ov.status === "windowed" || ov.status === "borderless";
 
-    const badge = $("ovl-win-badge");
-    badge.textContent = ov.status_short;
-    badge.className = `status-pill ${ov.status_level}`;
+    const iconBox = $("ovl-mode-icon-box");
+    iconBox.className = `ovl-status-icon ${level}`.trim();
+    $("ovl-mode-text").textContent = ov.status_short || "检测中…";
+    $("ovl-mode-text").className = `ovl-status-value ${level}`.trim();
+    $("ovl-hud-text").textContent = overlayReady
+      ? "浮窗可用 · 按 F8 打开或收起"
+      : "当前画面下浮窗可能被挡住";
+    $("ovl-passthrough-pill").textContent = prefs.mini_click_through
+      ? "鼠标穿透: 已开启 (F9)"
+      : "鼠标穿透: 已关闭 (F9)";
+    $("ovl-next-hint").textContent = ov.next_hint || "";
 
-    $("ovl-diag-box").innerHTML = `
-      <div><strong>窗口状态：</strong>${escapeHtml(ov.status_text)}</div>
-      <div style="margin-top:4px; color:var(--text-sub);">${escapeHtml(ov.config_line)}</div>
-    `;
+    const primary = $("btn-ovl-primary-label");
+    if (ov.show_windowed_btn) primary.textContent = "把游戏设为窗口模式";
+    else if (ov.show_fill_btn) primary.textContent = "铺满屏幕";
+    else if (ov.show_restore_btn) primary.textContent = "恢复成普通窗口";
+    else primary.textContent = "重新检测画面";
 
-    const prefs = d.prefs;
-    $("ovl-pref-summary").innerHTML = `
-      <div>窗口置顶：<strong>${prefs.topmost ? "开启（悬浮在游戏上方）" : "关闭（普通桌面窗口）"}</strong></div>
-      <div>当前透明度：<strong>${Math.round(prefs.alpha * 100)}%</strong> &nbsp;·&nbsp; 停靠位置：<strong>${prefs.dock_side === "right" ? "屏幕右侧" : "屏幕左侧"}</strong></div>
-      <div>迷你浮窗状态：<strong>${prefs.mini_click_through ? "穿透锁定 (F9 可解锁)" : "已解锁可拖动"}</strong></div>
-    `;
+    $("btn-ovl-passthrough-label").textContent = prefs.mini_click_through
+      ? "关闭鼠标穿透 (F9)"
+      : "开启鼠标穿透 (F9)";
+
+    const chip = $("ovl-preview-chip");
+    chip.textContent = overlayReady ? "浮窗可显示" : "需先调整画面";
+    chip.className = `ovl-preview-chip ${overlayReady ? "ok" : level}`.trim();
+
+    $("ovl-preview-block").classList.toggle("hidden", overlayReady);
+    $("ovl-preview-widget").classList.toggle("hidden", !overlayReady);
+    $("ovl-preview-block-title").textContent = ov.status === "exclusive_fullscreen"
+      ? "游戏全屏时浮窗会被挡住"
+      : "当前还不能稳定显示浮窗";
+    $("ovl-preview-block-text").textContent = ov.next_hint || "请先把游戏设为窗口模式，再铺满屏幕。";
+
+    const pinned = (d.achievements || []).find((a) => a.ach_id === d.pinned_ach_id)
+      || (d.achievements || []).find((a) => !a.unlocked)
+      || (d.achievements || [])[0];
+    if (pinned) {
+      $("ovl-widget-ach-name").textContent = pinned.name;
+      $("ovl-widget-ach-progress").textContent = pinned.total_count > 0
+        ? `${pinned.owned_count}/${pinned.total_count}`
+        : (pinned.unlocked ? "已完成" : "未完成");
+      const firstMissing = (pinned.missing && pinned.missing[0]) ? pinned.missing[0].name : "";
+      $("ovl-widget-ach-hint").textContent = firstMissing
+        ? `当前目标：${firstMissing}`
+        : (pinned.desc || "当前目标会随存档进度更新");
+    }
+    $("ovl-widget-pass").classList.toggle("hidden", !prefs.mini_click_through);
+    $("ovl-preview-foot-left").textContent = ov.game_running ? "DARK SOULS III · 运行中" : "DARK SOULS III · 未打开";
+    $("ovl-preview-foot-right").textContent = ov.monitor_label || ov.config_line || "";
   }
 
   /* ── Page 3: Achievement Guide ── */
@@ -1071,7 +1076,7 @@
                     ${isPreviewing ? `<span class="mini-tag tag-gold">预览中</span>` : ""}
                     ${s.is_auto ? `<span class="mini-tag tag-ok">自动</span>` : ""}
                   </div>
-                  <div class="backup-meta-mono">${escapeHtml(s.created_at)} · ${formatSize(s.size_bytes, s.size_mb)} · ${escapeHtml(charMeta)} · 成就 ${s.unlocked_count}/${s.total_count}</div>
+                  <div class="backup-meta-mono">${escapeHtml(s.created_at)} · ${formatSize(s.size_bytes, s.size_mb)} · ${escapeHtml(charMeta)}</div>
                 </div>
               </div>
               <div class="backup-row-actions">
@@ -1118,7 +1123,7 @@
         ? `${selectedSnap.character_name} Lv.${selectedSnap.character_level}${selectedSnap.ng_label ? ` (${selectedSnap.ng_label})` : ""}`
         : "存档副本";
       $("detail-bk-meta").textContent =
-        `${selectedSnap.created_at} · 成就进度 ${selectedSnap.unlocked_count} / ${selectedSnap.total_count} · ${charPart}`;
+        `${selectedSnap.created_at} · ${charPart}`;
       hashEl.textContent = selectedSnap.sha256 ? `SHA-256: ${selectedSnap.sha256.slice(0, 16)}… · ${formatSize(selectedSnap.size_bytes, selectedSnap.size_mb)}` : "";
       hashEl.classList.toggle("hidden", !selectedSnap.sha256);
       autoTag.classList.toggle("hidden", !selectedSnap.is_auto);
@@ -1127,7 +1132,7 @@
       btnPreview.disabled = false;
       btnDelete.disabled = false;
       btnPreview.textContent =
-        si.preview_snapshot_id === selectedSnap.snapshot_id ? "退出只读预览" : "只读分析此快照";
+        si.preview_snapshot_id === selectedSnap.snapshot_id ? "退出查看" : "查看此快照";
     } else {
       $("detail-bk-name").textContent = "尚未创建本地快照";
       $("detail-bk-meta").textContent = "点击上方「+ 一键备份当前存档」即可留存只读副本";
@@ -1136,7 +1141,7 @@
       btnReveal.disabled = true;
       btnPreview.disabled = true;
       btnDelete.disabled = true;
-      btnPreview.textContent = "只读分析此快照";
+      btnPreview.textContent = "查看此快照";
     }
   }
 
@@ -1217,7 +1222,7 @@
       callApi("window_toggle_maximize");
     });
 
-    $("btn-goto-save-mgr").addEventListener("click", () => switchNav("settings", { settingsTab: "save" }));
+    $("btn-goto-save-mgr").addEventListener("click", () => switchNav("toolbox", { toolTab: "save" }));
     $("btn-refresh").addEventListener("click", async () => {
       const res = await callApi("refresh", true);
       if (res) {
@@ -1278,9 +1283,9 @@
       const preview = resolvePreviewAchievement();
       switchNav("guide", { achId: preview ? preview.ach_id : null });
     });
-    $("ov-tools-more").addEventListener("click", () => switchNav("toolbox", { toolTab: "drop" }));
+    $("ov-tools-more").addEventListener("click", () => switchNav("toolbox"));
     $("quick-open-drop-modal").addEventListener("click", openDropQuickModal);
-    $("quick-open-save-mgr").addEventListener("click", () => switchNav("settings", { settingsTab: "save" }));
+    $("quick-open-save-mgr").addEventListener("click", () => switchNav("toolbox", { toolTab: "save" }));
     $("quick-open-overlay").addEventListener("click", () => switchNav("toolbox", { toolTab: "overlay" }));
 
     // Quick drop modal events
@@ -1309,16 +1314,11 @@
       }
     });
 
-    // Toolbox subtabs
-    $("tool-tab-drop").addEventListener("click", () => switchToolTab("drop"));
-    $("tool-tab-overlay").addEventListener("click", () => switchToolTab("overlay"));
-
-    // Drop studio category tabs
-    document.querySelectorAll("#drop-filter-tabs .underline-tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        state.dropCategoryFilter = tab.dataset.covFilter;
-        renderDropStudio();
-      });
+    document.querySelectorAll("[data-open-tool]").forEach((btn) => {
+      btn.addEventListener("click", () => switchNav("toolbox", { toolTab: btn.dataset.openTool }));
+    });
+    document.querySelectorAll("[data-back-hub]").forEach((btn) => {
+      btn.addEventListener("click", () => switchNav("toolbox", { toolTab: "hub" }));
     });
 
     // Drop studio segmented quantity & mode controls
@@ -1337,18 +1337,6 @@
       if (state.dropSelectedCovenants.has(key)) state.dropSelectedCovenants.delete(key);
       else state.dropSelectedCovenants.add(key);
       renderDropStudio();
-    });
-
-    $("drop-auto-select").addEventListener("click", () => {
-      const rec = (state.data && state.data.recommended_covenants) || [];
-      if (rec.length === 0) {
-        showToast("当前角色没有未完成的誓约成就缺口", "info");
-        return;
-      }
-      state.dropSelectedCovenants = new Set(rec);
-      state.dropFocusedKey = rec[0];
-      renderDropStudio();
-      showToast(`已按成就缺口勾选 ${rec.length} 种誓约道具`, "ok");
     });
 
     $("drop-select-all").addEventListener("click", () => {
@@ -1432,34 +1420,41 @@
     $("btn-drop-open-out").addEventListener("click", () => callApi("open_output_dir"));
 
     // Overlay panel controls
-    $("btn-ovl-xml").addEventListener("click", async () => {
-      const res = await callApi("write_borderless_xml");
+    $("btn-ovl-primary").addEventListener("click", async () => {
+      const ov = state.data && state.data.overlay ? state.data.overlay : {};
+      let method = "refresh_overlay_status";
+      if (ov.show_windowed_btn) method = "write_borderless_xml";
+      else if (ov.show_fill_btn) method = "fill_ds3_screen";
+      else if (ov.show_restore_btn) method = "restore_ds3_window";
+      const res = await callApi(method);
       if (res) {
         if (res.state) applyState(res.state);
-        showToast(res.message, res.ok ? "ok" : "error");
-      }
-    });
-    $("btn-ovl-toggle").addEventListener("click", async () => {
-      const res = await callApi("toggle_ds3_borderless");
-      if (res) {
-        if (res.state) applyState(res.state);
-        showToast(res.message, res.ok ? "ok" : "info");
+        else applyState(res);
+        if (res.message) showToast(res.message, res.ok === false ? "error" : "ok");
+        else if (method === "refresh_overlay_status") showToast("已重新检测游戏画面", "ok");
       }
     });
     $("btn-ovl-refresh").addEventListener("click", async () => {
       const res = await callApi("refresh_overlay_status");
       if (res) {
         applyState(res);
-        showToast("已刷新游戏窗口状态", "ok");
+        showToast("已重新检测游戏画面", "ok");
       }
     });
     $("btn-ovl-mini").addEventListener("click", () => callApi("switch_to_mini"));
+    $("btn-ovl-passthrough").addEventListener("click", async () => {
+      const res = await callApi("toggle_passthrough");
+      if (res) applyState(res);
+    });
+    $("btn-ovl-reset-pos").addEventListener("click", async () => {
+      const res = await callApi("reset_mini_pos");
+      if (res) {
+        if (res.state) applyState(res.state);
+        showToast(res.message || "已重置浮窗位置", "ok");
+      }
+    });
 
-    // Settings subtabs
-    $("settings-tab-save").addEventListener("click", () => switchSettingsTab("save"));
-    $("settings-tab-prefs").addEventListener("click", () => switchSettingsTab("prefs"));
-
-    // Save manager events (Screen 3_2)
+    // Save manager events
     $("btn-scan-save-path").addEventListener("click", async () => {
       const res = await callApi("reset_save_path");
       if (res) {
@@ -1609,9 +1604,6 @@
       if (res) applyState(res);
     };
 
-    $("ovl-toggle-topmost").addEventListener("click", toggleTopmost);
-    $("ovl-cycle-alpha").addEventListener("click", cycleAlpha);
-    $("ovl-toggle-dock").addEventListener("click", toggleDock);
     $("set-topmost-btn").addEventListener("click", toggleTopmost);
     $("set-alpha-btn").addEventListener("click", cycleAlpha);
     $("set-dock-btn").addEventListener("click", toggleDock);
@@ -1699,8 +1691,10 @@
   window.__DS3_OPEN_TAB__ = function (tab) {
     if (tab === "drop") switchNav("toolbox", { toolTab: "drop" });
     else if (tab === "overlay") switchNav("toolbox", { toolTab: "overlay" });
+    else if (tab === "save") switchNav("toolbox", { toolTab: "save" });
+    else if (tab === "toolbox") switchNav("toolbox");
     else if (tab === "guide") switchNav("guide");
-    else if (tab === "settings" || tab === "save") switchNav("settings", { settingsTab: "save" });
+    else if (tab === "settings") switchNav("settings");
     else switchNav("overview");
   };
 

@@ -10,11 +10,11 @@ from typing import Callable, Dict, List, Optional, Sequence
 
 from .. import __version__
 from ..covenant_link import (
-    analyze_covenant_needs,
     is_covenant_related_achievement,
     link_for_item,
     recommended_covenant_keys,
 )
+from ..drop.game_icons import game_dir_from_data0, load_covenant_icon_sources
 from ..drop.item_lot import COVENANT_ITEMS
 from ..drop.locate import find_ds3_data0_candidates
 from ..drop.service import (
@@ -32,83 +32,25 @@ from ..paths import output_dir
 from ..save_backup import SaveBackupManager
 from .theme import COLLECTIBLE_CHIPS, display_desc, display_name, ng_badge_text
 from .win32_overlay import (
+    apply_ds3_borderless,
     configure_ds3_borderless_graphics_xml,
-    get_ds3_window_status,
-    get_monitor_bounds,
-    read_graphics_config,
-    toggle_ds3_borderless,
+    describe_ds3_overlay_setup,
+    restore_ds3_windowed,
 )
 
 
 WEB_ALPHAS = (1.0, 0.94, 0.86)
 
 
-# Rich metadata for each farmable covenant offering shown in the redesigned Drop Rate studio
+# Display names for farmable covenant offerings on the drop-rate tool page.
 COVENANT_UI_META: Dict[str, Dict[str, str]] = {
-    "concord": {
-        "covenant_name": "暗月之剑",
-        "category": "miracle",
-        "icon": "assets/icon_spell.webp",
-        "summary_hint": "亚诺尔隆德银骑士 · 奇迹/戒指成就需 30 个",
-        "route": (
-            "传送至「亚诺尔隆德」营火，沿正面阶梯向上依次击杀 2 名红眼银骑士（枪/剑）后返回营火重置；"
-            "若不开必掉，建议佩戴贪欲者烙印、结晶老者刺剑与金蛇戒指+3。"
-        ),
-    },
-    "shackle": {
-        "covenant_name": "累积者",
-        "category": "ring",
-        "icon": "assets/icon_covenant.webp",
-        "summary_hint": "卡萨斯地下墓地骷髅剑士 · 咒术成就需 30 个",
-        "route": (
-            "传送至「卡萨斯地下墓地」营火，向右侧通道滚动躲过滚动骨球，进入岔道击杀 2 名红眼卡萨斯大剑骷髅后返回坐火重置。"
-        ),
-    },
-    "sunlight": {
-        "covenant_name": "太阳战士",
-        "category": "miracle",
-        "icon": "assets/icon_crown.webp",
-        "summary_hint": "洛斯里克城骑士 · 奇迹成就需 30 个",
-        "route": (
-            "传送至「洛斯里克城」营火，转身出门即可迅速背刺/击杀 1 名红眼洛斯里克骑士，紧邻营火单轮仅需约 10 秒。"
-        ),
-    },
-    "swordgrass": {
-        "covenant_name": "法兰守卫",
-        "category": "ring",
-        "icon": "assets/icon_ring.webp",
-        "summary_hint": "城塞迹咕噜敌人 · 戒指成就需 30 个",
-        "route": (
-            "传送至「城塞迹」营火，出门转身即有 3 名背对营火的咕噜站在石桥上，用范围攻击一次清完后立刻坐火重置，效率极高。"
-        ),
-    },
-    "dregs": {
-        "covenant_name": "吞噬神明的守护人",
-        "category": "miracle",
-        "icon": "assets/icon_spell.webp",
-        "summary_hint": "教宗沙力万后院主教 · 魔法成就需 10 个",
-        "route": (
-            "传送至「吞噬神明的艾尔德利奇」或「教宗沙力万」营火，清理高台与后院区域的多名幽邃蓝衣主教，顺路可刷取灵魂。"
-        ),
-    },
-    "tongue": {
-        "covenant_name": "罗莎莉亚的指头",
-        "category": "ring",
-        "icon": "assets/icon_covenant.webp",
-        "summary_hint": "法兰要塞外围吸魂鬼 · 戒指/动作成就需 10 个",
-        "route": (
-            "传送至「法兰要塞外围」营火，沿林间大道前行击杀 2 名正在与咕噜混战的吸魂鬼（Darkwraith），同时有概率掉落狼血剑草。"
-        ),
-    },
-    "ornament": {
-        "covenant_name": "教会之枪（DLC2）",
-        "category": "dlc",
-        "icon": "assets/icon_knight.webp",
-        "summary_hint": "环印城环印骑士 · DLC2 可选（不计入全成就）",
-        "route": (
-            "传送至「环印城市街」或「菲莉亚诺尔教会」附近营火，击杀环印骑士即可获得费莲诺尔枪饰。本项不计入本体 43 项全成就。"
-        ),
-    },
+    "concord": {"covenant_name": "暗月之剑"},
+    "shackle": {"covenant_name": "累积者"},
+    "sunlight": {"covenant_name": "太阳战士"},
+    "swordgrass": {"covenant_name": "法兰守卫"},
+    "dregs": {"covenant_name": "吞噬神明的守护人"},
+    "tongue": {"covenant_name": "罗莎莉亚的指头"},
+    "ornament": {"covenant_name": "教会之枪（DLC2）"},
 }
 
 
@@ -160,6 +102,8 @@ class ToolboxController:
         on_report_updated: Optional[Callable[[Optional[GuideReport], Optional[str]], None]] = None,
         on_prefs_changed: Optional[Callable[[], None]] = None,
         on_switch_mini: Optional[Callable[[], None]] = None,
+        on_toggle_passthrough: Optional[Callable[[], None]] = None,
+        on_reset_mini_pos: Optional[Callable[[], None]] = None,
         on_window_action: Optional[Callable[[str], None]] = None,
         on_browse_data0: Optional[Callable[[], Optional[str]]] = None,
         on_browse_save: Optional[Callable[[], Optional[str]]] = None,
@@ -186,6 +130,8 @@ class ToolboxController:
         self._on_report_updated = on_report_updated
         self._on_prefs_changed = on_prefs_changed
         self._on_switch_mini = on_switch_mini
+        self._on_toggle_passthrough = on_toggle_passthrough
+        self._on_reset_mini_pos = on_reset_mini_pos
         self._on_window_action = on_window_action
         self._on_browse_data0 = on_browse_data0
         self._on_browse_save = on_browse_save
@@ -261,43 +207,7 @@ class ToolboxController:
 
     # ── Serialization ───────────────────────────────────────────────────────
     def _serialize_overlay(self) -> Dict[str, object]:
-        st, _ = get_ds3_window_status()
-        mon, _ = get_monitor_bounds()
-        mw, mh = mon[2] - mon[0], mon[3] - mon[1]
-        cfg = read_graphics_config()
-
-        st_map = {
-            "not_running": ("游戏未运行", "《黑暗之魂 3》当前未运行", ""),
-            "exclusive_fullscreen": (
-                "独占全屏警告",
-                "检测到 DX11 独占全屏 —— 系统正在屏蔽外部浮窗！",
-                "danger",
-            ),
-            "windowed": (
-                "窗口模式",
-                "检测到窗口模式 —— 进入游戏标题画面后可点击下方切换无边框全屏",
-                "warn",
-            ),
-            "borderless": (
-                "无边框全屏就绪",
-                "已处于无边框全屏 —— 悬浮窗与穿透 HUD 可稳定置顶",
-                "ok",
-            ),
-        }
-        short_label, full_text, level = st_map.get(st, ("未知状态", "未知状态", ""))
-        if cfg:
-            cfg_line = f"显示配置文件：{cfg['screen_mode']}（窗口 {cfg['win_w']}×{cfg['win_h']}） · 本机显示器：{mw}×{mh}"
-        else:
-            cfg_line = f"本机显示器：{mw}×{mh}（未找到 GraphicsConfig.xml，请先运行过一次游戏）"
-
-        return {
-            "status": st,
-            "status_short": short_label,
-            "status_text": full_text,
-            "status_level": level,
-            "config_line": cfg_line,
-            "game_running": st != "not_running",
-        }
+        return describe_ds3_overlay_setup()
 
     def _serialize_backup(self) -> Dict[str, str]:
         bk = get_backup_status()
@@ -448,13 +358,11 @@ class ToolboxController:
                 }
             )
 
-        needs = analyze_covenant_needs(report)
         recommended = recommended_covenant_keys(report)
+        icon_sources = load_covenant_icon_sources(game_dir_from_data0(self.data0_path))
         covenants = []
         for cov in COVENANT_ITEMS:
-            need = needs.get(cov.key)
             meta = COVENANT_UI_META.get(cov.key, {})
-            missing_rewards = [r.reward_name_zh for r in (need.missing_rewards if need else [])]
             covenants.append(
                 {
                     "key": cov.key,
@@ -462,16 +370,8 @@ class ToolboxController:
                     "name_zh": cov.name_zh,
                     "name_en": cov.name_en,
                     "covenant_name": meta.get("covenant_name", cov.name_zh),
-                    "category": meta.get("category", "ring"),
-                    "icon": meta.get("icon", "assets/icon_covenant.webp"),
-                    "summary_hint": meta.get("summary_hint", cov.enemy_hint_zh),
-                    "route": meta.get("route", cov.enemy_hint_zh),
-                    "enemy_hint": cov.enemy_hint_zh,
-                    "needed": bool(need and need.needed_for_achievement),
-                    "required_count": need.required_count if need else 0,
-                    "missing_rewards": missing_rewards,
-                    "is_dlc_only": bool(need and need.is_dlc_only),
-                    "badge_text": need.badge_text if need else "",
+                    "icon": icon_sources.get(cov.key, "assets/icon_covenant.webp"),
+                    "is_dlc_only": cov.key == "ornament",
                 }
             )
 
@@ -871,7 +771,15 @@ class ToolboxController:
         return {"ok": ok, "message": msg, "state": self.build_state_payload()}
 
     def toggle_ds3_borderless(self) -> Dict[str, object]:
-        ok, msg = toggle_ds3_borderless()
+        ok, msg = apply_ds3_borderless()
+        return {"ok": ok, "message": msg, "state": self.build_state_payload()}
+
+    def fill_ds3_screen(self) -> Dict[str, object]:
+        ok, msg = apply_ds3_borderless()
+        return {"ok": ok, "message": msg, "state": self.build_state_payload()}
+
+    def restore_ds3_window(self) -> Dict[str, object]:
+        ok, msg = restore_ds3_windowed()
         return {"ok": ok, "message": msg, "state": self.build_state_payload()}
 
     def toggle_topmost(self) -> Dict[str, object]:
@@ -893,6 +801,21 @@ class ToolboxController:
         if self._on_switch_mini:
             self._on_switch_mini()
         return {"ok": True}
+
+    def toggle_passthrough(self) -> Dict[str, object]:
+        if self._on_toggle_passthrough:
+            self._on_toggle_passthrough()
+        else:
+            self.mini_click_through = not self.mini_click_through
+        return self.build_state_payload()
+
+    def reset_mini_pos(self) -> Dict[str, object]:
+        self.dock_side = "right"
+        if self._on_reset_mini_pos:
+            self._on_reset_mini_pos()
+        else:
+            self._notify_prefs_changed()
+        return {"ok": True, "message": "已将迷你浮窗重置到默认位置", "state": self.build_state_payload()}
 
     def window_minimize(self) -> None:
         if self._on_window_action:

@@ -228,9 +228,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mini", action="store_true", help="启动时直接进入右上角迷你穿透悬浮模式")
     parser.add_argument(
         "--tab",
-        choices=("overview", "guide", "drop", "overlay"),
+        choices=("overview", "guide", "drop", "overlay", "save", "toolbox"),
         default="overview",
-        help="启动时默认打开的功能页（overview/guide/drop/overlay）",
+        help="启动时默认打开的功能页（overview/guide/drop/overlay/save/toolbox）",
     )
     parser.add_argument("--dump", action="store_true", help="在命令行打印成就与收集缺口")
     parser.add_argument("--all", action="store_true", help="与 --dump 一起使用，打印全部 43 项成就")
