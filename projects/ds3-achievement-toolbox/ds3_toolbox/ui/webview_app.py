@@ -566,7 +566,6 @@ class WebViewToolboxApp:
                 self.controller.refresh(user_initiated=False)
                 self._capture_mtimes()
                 self._push_state_to_web()
-                self._push_toast_to_web(t("toast.auto_refresh"), "ok")
 
             time.sleep(0.08)
 

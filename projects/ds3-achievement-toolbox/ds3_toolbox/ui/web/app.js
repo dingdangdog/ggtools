@@ -7,7 +7,7 @@
 
   const state = {
     data: null,
-    activeNav: "overview",          // overview | toolbox | guide | settings | about
+    activeNav: "overview",          // overview | toolbox | guide | gear | settings | about
     activeToolTab: "hub",           // hub | drop | overlay | save
 
     // Overview state
@@ -27,6 +27,12 @@
     guideSelectedAchId: null,
     guideNgFilter: null,            // null | 0 | 1 | 2
     guideShowCollected: false,
+
+    gearFilter: "missing",
+    gearCategory: "all",
+    gearTag: "all",
+    gearSearch: "",
+    gearSelectedId: null,
 
     // Drop studio state
     dropMode: "covenant",           // covenant | all | all-fair
@@ -98,7 +104,7 @@
 
   /* ── Navigation ── */
   function switchNav(nav, opts = {}) {
-    const valid = new Set(["overview", "toolbox", "guide", "settings", "about"]);
+    const valid = new Set(["overview", "toolbox", "guide", "gear", "settings", "about"]);
     if (!valid.has(nav)) nav = "overview";
     state.activeNav = nav;
 
@@ -190,6 +196,7 @@
     renderDropStudio();
     renderOverlayPanel();
     renderGuidePage();
+    renderGearPage();
     renderSaveManager();
     renderSettingsPrefs();
   }
@@ -813,6 +820,112 @@
     }
 
     renderGuideDetail();
+  }
+
+  function gearItems() {
+    const d = state.data || {};
+    return Array.isArray(d.gear && d.gear.items) ? d.gear.items : [];
+  }
+
+  function filteredGearItems() {
+    const q = state.gearSearch.trim().toLowerCase();
+    return gearItems().filter((item) => {
+      if (state.gearFilter === "missing" && item.owned) return false;
+      if (state.gearFilter === "owned" && !item.owned) return false;
+      if (state.gearCategory === "armor" && !String(item.category || "").startsWith("armor_")) return false;
+      if (state.gearCategory !== "all" && state.gearCategory !== "armor" && item.category !== state.gearCategory) return false;
+      if (state.gearTag !== "all") {
+        const tags = item.tags || [];
+        if (state.gearTag === "drop") {
+          if (!tags.includes("drop") && !tags.includes("drop_chance") && !tags.includes("drop_guaranteed")) return false;
+        } else if (!tags.includes(state.gearTag)) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      return [item.name, item.name_en, item.how, item.category_label, ...(item.tag_labels || [])].some((v) => String(v || "").toLowerCase().includes(q));
+    });
+  }
+
+  function renderGearPage() {
+    const pane = $("gear-list-pane");
+    const detail = $("gear-detail-pane");
+    const summary = $("gear-summary");
+    if (!pane || !detail) return;
+    const gear = (state.data && state.data.gear) || {};
+    if (summary) {
+      summary.textContent = t("gear.summary", {
+        owned: gear.owned_count || 0,
+        total: gear.total_count || 0,
+        missing: Math.max(0, (gear.total_count || 0) - (gear.owned_count || 0)),
+      });
+    }
+    document.querySelectorAll("#gear-status-pills .filter-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.filter === state.gearFilter);
+    });
+    document.querySelectorAll("#gear-category-pills .filter-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.filter === state.gearCategory);
+    });
+    const dropFamily = state.gearTag === "drop" || state.gearTag === "drop_chance" || state.gearTag === "drop_guaranteed";
+    document.querySelectorAll("#gear-tag-pills .filter-pill").forEach((pill) => {
+      const key = pill.dataset.filter;
+      pill.classList.toggle("active", key === state.gearTag || (key === "drop" && dropFamily));
+    });
+    const dropToolbar = $("gear-drop-toolbar");
+    if (dropToolbar) dropToolbar.classList.toggle("hidden", !dropFamily);
+    document.querySelectorAll("#gear-drop-pills .filter-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.filter === state.gearTag);
+    });
+    const items = filteredGearItems();
+    if (!items.some((item) => item.item_id === state.gearSelectedId)) {
+      state.gearSelectedId = items.length ? items[0].item_id : null;
+    }
+    if (!items.length) {
+      pane.innerHTML = `<div class="empty-state">${escapeHtml(t("gear.empty"))}</div>`;
+      detail.innerHTML = `<div class="empty-state">${escapeHtml(gear.scan_ok ? t("gear.empty") : t("gear.need_save"))}</div>`;
+      return;
+    }
+    pane.innerHTML = items.map((item) => {
+      const active = item.item_id === state.gearSelectedId;
+      const status = item.owned ? t("gear.owned") : t("gear.missing");
+      const tags = (item.tag_labels || [])
+        .map((label) => `<span class="mini-tag tag-gold">${escapeHtml(label)}</span>`)
+        .join("");
+      return `<div class="guide-list-item${active ? " active" : ""}" data-gear-id="${item.item_id}">
+        <img class="guide-list-icon" src="${escapeHtml(item.icon)}" alt="" />
+        <div class="guide-list-meta">
+          <div class="guide-list-name">${escapeHtml(item.name)}</div>
+          <div class="guide-list-sub">${escapeHtml(item.category_label)} · <span class="${item.owned ? "gear-status-owned" : "gear-status-missing"}">${escapeHtml(status)}</span>${tags}</div>
+        </div>
+      </div>`;
+    }).join("");
+    pane.querySelectorAll("[data-gear-id]").forEach((row) => {
+      row.addEventListener("click", () => {
+        state.gearSelectedId = Number(row.dataset.gearId);
+        renderGearPage();
+      });
+    });
+    const selected = items.find((item) => item.item_id === state.gearSelectedId) || items[0];
+    const status = selected.owned ? t("gear.owned") : t("gear.missing");
+    detail.innerHTML = `
+      <div class="detail-header">
+        <div class="detail-header-left">
+          <img class="gear-detail-icon" src="${escapeHtml(selected.icon)}" alt="" />
+          <div>
+            <h3>${escapeHtml(selected.name)}</h3>
+            <div class="muted-text">${escapeHtml(selected.name_en)} · ${escapeHtml(selected.category_label)}</div>
+            <div class="gear-status-line">
+              <span class="${selected.owned ? "gear-status-owned" : "gear-status-missing"}">${escapeHtml(status)}</span>
+              ${(selected.tag_labels || []).map((label) => `<span class="mini-tag tag-gold">${escapeHtml(label)}</span>`).join("")}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="collectible-card${selected.owned ? " owned" : ""}">
+        <div class="collectible-how">${escapeHtml(selected.how)}</div>
+      </div>
+      <p class="muted-text">${escapeHtml(t("gear.detect_note"))}</p>
+    `;
   }
 
   function renderGuideDetail() {
@@ -1538,6 +1651,46 @@
       renderGuidePage();
     });
 
+    document.querySelectorAll("#gear-status-pills .filter-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.gearFilter = btn.dataset.filter;
+        renderGearPage();
+      });
+    });
+    document.querySelectorAll("#gear-category-pills .filter-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.gearCategory = btn.dataset.filter;
+        renderGearPage();
+      });
+    });
+    document.querySelectorAll("#gear-tag-pills .filter-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.gearTag = btn.dataset.filter;
+        renderGearPage();
+      });
+    });
+    document.querySelectorAll("#gear-drop-pills .filter-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.gearTag = btn.dataset.filter;
+        renderGearPage();
+      });
+    });
+    const gearSearch = $("gear-search");
+    const gearSearchClear = $("gear-search-clear");
+    if (gearSearch && gearSearchClear) {
+      gearSearch.addEventListener("input", () => {
+        state.gearSearch = gearSearch.value;
+        gearSearchClear.classList.toggle("hidden", !state.gearSearch);
+        renderGearPage();
+      });
+      gearSearchClear.addEventListener("click", () => {
+        gearSearch.value = "";
+        state.gearSearch = "";
+        gearSearchClear.classList.add("hidden");
+        renderGearPage();
+      });
+    }
+
     // Global keyboard shortcuts
     window.addEventListener("keydown", async (e) => {
       if (e.key === "Escape") {
@@ -1588,6 +1741,7 @@
     else if (tab === "save") switchNav("toolbox", { toolTab: "save" });
     else if (tab === "toolbox") switchNav("toolbox");
     else if (tab === "guide") switchNav("guide");
+    else if (tab === "gear") switchNav("gear");
     else if (tab === "settings") switchNav("settings");
     else if (tab === "about") switchNav("about");
     else switchNav("overview");

@@ -20,10 +20,18 @@ from ds3_toolbox.guide.steam_icons import (  # noqa: E402
     bundled_achievement_icons_ready,
     collect_bundled_achievement_icons,
 )
+from ds3_toolbox.gear.catalog import all_gear_items, load_gear_catalog  # noqa: E402
+from ds3_toolbox.gear.icons import bundled_gear_icons_ready  # noqa: E402
+from ds3_toolbox.gear.prepare import catalog_json_path, prepare_bundled_gear  # noqa: E402
 
 
 def bundled_ui_icons_ready() -> bool:
-    return bundled_achievement_icons_ready() and bundled_covenant_icons_ready()
+    return (
+        bundled_achievement_icons_ready()
+        and bundled_covenant_icons_ready()
+        and catalog_json_path().is_file()
+        and bundled_gear_icons_ready()
+    )
 
 
 def prepare_bundled_icons(*, force: bool = False) -> None:
@@ -42,6 +50,13 @@ def prepare_bundled_icons(*, force: bool = False) -> None:
         game_dir = game_dir_from_data0(candidates[0]) if candidates else None
         dest = collect_bundled_covenant_icons(game_dir)
         print(f"已写入誓约物图标：{dest}")
+
+    if force or not catalog_json_path().is_file() or not bundled_gear_icons_ready():
+        print("正在从本机游戏收集剧情装备目录与图标…")
+        catalog_path, icon_dir = prepare_bundled_gear(force=force)
+        load_gear_catalog.cache_clear()
+        print(f"已写入装备目录：{catalog_path}")
+        print(f"已写入装备图标：{icon_dir}（{len(all_gear_items())} 件）")
 
     if not bundled_ui_icons_ready():
         raise SystemExit("界面图标仍不完整，无法打包。")

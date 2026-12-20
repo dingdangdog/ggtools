@@ -342,6 +342,45 @@ class GameIconTests(unittest.TestCase):
 
 
 class SaveBackupManagerTests(unittest.TestCase):
+    def test_default_save_backup_dir_uses_user_documents(self) -> None:
+        from ds3_toolbox.paths import SAVE_BACKUP_FOLDER_NAME, save_backup_dir, user_documents_dir
+
+        documents = user_documents_dir()
+        default_dir = save_backup_dir()
+        self.assertEqual(default_dir, documents / SAVE_BACKUP_FOLDER_NAME)
+        self.assertTrue(documents.is_absolute())
+
+    def test_migrate_legacy_save_backups_into_documents_folder(self) -> None:
+        from pathlib import Path
+        import json
+        import tempfile
+        from ds3_toolbox.save_backup import SaveBackupManager, migrate_legacy_save_backups
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            legacy = root / "save_backups"
+            dest = root / "Documents" / "DS3AchievementGuide"
+            fake_save = root / "DS30000.sl2"
+            original_bytes = b"BND4" + b"\x11\x22\x33\x44" * 16
+            fake_save.write_bytes(original_bytes)
+
+            legacy_mgr = SaveBackupManager(state_root=legacy)
+            snap = legacy_mgr.create_snapshot(fake_save, name="旧目录备份")
+            migrate_legacy_save_backups(dest, legacy_dirs=[legacy])
+
+            migrated = SaveBackupManager(state_root=dest)
+            snaps = migrated.list_snapshots()
+            self.assertEqual(len(snaps), 1)
+            self.assertEqual(snaps[0].name, "旧目录备份")
+            self.assertEqual(snaps[0].snapshot_id, snap.snapshot_id)
+            self.assertTrue(Path(snaps[0].file_path).is_file())
+            self.assertEqual(Path(snaps[0].file_path).read_bytes(), original_bytes)
+            self.assertTrue(str(Path(snaps[0].file_path)).startswith(str(dest)))
+            saved = json.loads((dest / "snapshots.json").read_text(encoding="utf-8"))
+            self.assertTrue(str(Path(saved[0]["file_path"])).startswith(str(dest)))
+            self.assertEqual(Path(migrated.backup_dir).resolve(), dest.resolve())
+            self.assertTrue((legacy / snap.snapshot_id / "DS30000.sl2").is_file())
+
     def test_read_only_snapshot_lifecycle(self) -> None:
         from pathlib import Path
         import tempfile
@@ -649,6 +688,200 @@ class AppVersionTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("packaged_exe_stem()", spec)
         self.assertNotIn('name="DS3AchievementGuide"', spec)
+
+
+class GearCollectionTests(unittest.TestCase):
+    def test_catalog_covers_story_gear_and_guides(self) -> None:
+        from ds3_toolbox.gear.catalog import all_gear_items, catalog_counts
+        from ds3_toolbox.gear.guides import gear_how
+
+        items = all_gear_items()
+        counts = catalog_counts()
+        self.assertGreaterEqual(counts["total"], 700)
+        self.assertGreaterEqual(counts["weapon"], 180)
+        self.assertGreaterEqual(counts["shield"], 50)
+        self.assertGreaterEqual(counts["catalyst"], 20)
+        self.assertGreaterEqual(counts["ring"], 100)
+        self.assertGreaterEqual(
+            counts["armor_head"] + counts["armor_body"] + counts["armor_arms"] + counts["armor_legs"],
+            300,
+        )
+        missing = []
+        for item in items:
+            how_zh, how_en, how_ja = gear_how(item.item_id, item.category, item.name_en)
+            if "按剧情推进拾取" in how_zh or how_zh.startswith("Obtain "):
+                missing.append(item.name_zh or item.name_en)
+            self.assertTrue(item.name_zh)
+            self.assertTrue(item.name_en)
+            self.assertTrue(item.name_ja)
+            self.assertTrue(how_en)
+            self.assertTrue(how_ja)
+        self.assertEqual(missing, [])
+
+    def test_morion_blade_comes_from_yuria_and_orbeck(self) -> None:
+        from ds3_toolbox.gear.catalog import load_gear_catalog
+        from ds3_toolbox.gear.guides import gear_how
+
+        load_gear_catalog.cache_clear()
+        how_zh, how_en, how_ja = gear_how(2180000, "weapon", "Morion Blade")
+        self.assertIn("尤莉雅", how_zh)
+        self.assertIn("欧贝克", how_zh)
+        self.assertNotIn("监牢", how_zh)
+        self.assertNotIn("地下监牢", how_zh)
+        self.assertIn("Yuria", how_en)
+        self.assertIn("Orbeck", how_en)
+        self.assertNotIn("Dungeon", how_en)
+        self.assertIn("ユリア", how_ja)
+        self.assertIn("オーベック", how_ja)
+        self.assertNotIn("地下牢", how_ja)
+
+    def test_corrected_dlc_tags_and_known_locations(self) -> None:
+        from ds3_toolbox.gear.catalog import all_gear_items, load_gear_catalog
+        from ds3_toolbox.gear.guides import gear_how
+
+        load_gear_catalog.cache_clear()
+        by_id = {item.item_id: item for item in all_gear_items()}
+        self.assertEqual(by_id[1140000].dlc, "dlc2")
+        self.assertEqual(by_id[4090000].dlc, "")
+        self.assertEqual(by_id[7150000].dlc, "")
+        self.assertEqual(by_id[7180000].dlc, "dlc1")
+        self.assertEqual(by_id[8310000].dlc, "dlc1")
+        self.assertEqual(by_id[9250000].dlc, "dlc2")
+        self.assertEqual(by_id[13410000].dlc, "dlc1")
+        self.assertEqual(by_id[16140000].dlc, "dlc1")
+        self.assertEqual(by_id[20310000].dlc, "dlc2")
+        self.assertEqual(by_id[21300000].dlc, "dlc1")
+        self.assertEqual(by_id[21310000].dlc, "dlc2")
+        self.assertEqual(by_id[28501000].dlc, "dlc2")
+        self.assertEqual(by_id[55500000].dlc, "dlc1")
+        self.assertEqual(by_id[59500000].dlc, "")
+        fallen_zh, _, _ = gear_how(19000000, "armor_head", "Fallen Knight Helm")
+        self.assertIn("半路要塞", fallen_zh)
+        court_zh, _, _ = gear_how(29000000, "armor_head", "Court Sorcerer Hood")
+        self.assertIn("手怪", court_zh)
+        murky_zh, _, _ = gear_how(1150000, "weapon", "Murky Hand Scythe")
+        self.assertIn("玻璃", murky_zh)
+
+    def test_acquisition_tags_cover_every_item(self) -> None:
+        from ds3_toolbox.gear.catalog import all_gear_items, load_gear_catalog
+        from ds3_toolbox.gear.tags import TAG_ORDER
+        from ds3_toolbox.i18n import SUPPORTED_LOCALES, reset_for_tests, t
+        from ds3_toolbox.ui.web_bridge import ToolboxController
+
+        load_gear_catalog.cache_clear()
+        items = all_gear_items()
+        self.assertEqual(len(items), 764)
+        by_id = {item.item_id: item for item in items}
+        for item in items:
+            self.assertTrue(item.tags, item.name_zh or item.name_en)
+            self.assertTrue(set(item.tags).issubset(TAG_ORDER), item.tags)
+        self.assertEqual(by_id[2180000].tags, ("quest",))
+        self.assertEqual(by_id[3010000].tags, ("starting", "pickup", "quest"))
+        self.assertEqual(by_id[5050000].tags, ("drop", "drop_guaranteed", "quest", "story"))
+        self.assertEqual(by_id[6370000].tags, ("pickup",))
+        self.assertEqual(by_id[2140000].tags, ("drop", "drop_guaranteed"))
+        self.assertEqual(by_id[5010000].tags, ("shop",))
+        self.assertEqual(by_id[21160000].tags, ("trade",))
+        self.assertEqual(by_id[59500000].tags, ("unobtainable",))
+        self.assertEqual(by_id[32000000].tags, ("story", "shop", "quest"))
+        self.assertEqual(by_id[74000000].tags, ("story", "shop", "quest"))
+        self.assertEqual(by_id[83000000].tags, ("shop",))
+        self.assertEqual(by_id[53000000].tags, ("drop", "drop_guaranteed"))
+        self.assertEqual(by_id[40000000].tags, ("drop", "drop_chance"))
+        self.assertEqual(by_id[78500000].tags, ("pickup", "drop", "drop_chance"))
+        drop_items = [item for item in items if "drop" in item.tags]
+        self.assertTrue(drop_items)
+        for item in drop_items:
+            subtypes = [tag for tag in item.tags if tag in ("drop_chance", "drop_guaranteed")]
+            self.assertEqual(len(subtypes), 1, item.name_zh or item.name_en)
+        for item in items:
+            if "drop" not in item.tags:
+                self.assertNotIn("drop_chance", item.tags)
+                self.assertNotIn("drop_guaranteed", item.tags)
+        self.assertEqual(by_id[6270000].tags, ("transpose", "ng"))
+        self.assertEqual(by_id[6270000].ng_cycle, 1)
+        self.assertEqual(by_id[20000].tags, ("starting", "shop"))
+        self.assertEqual(by_id[20000].ng_cycle, 0)
+        self.assertEqual(by_id[20001].ng_cycle, 1)
+        self.assertIn("ng", by_id[20001].tags)
+        self.assertEqual(by_id[20002].ng_cycle, 1)
+        self.assertIn("ng", by_id[20002].tags)
+        self.assertEqual(by_id[20003].ng_cycle, 2)
+        self.assertIn("ng", by_id[20003].tags)
+        self.assertEqual(by_id[20012].ng_cycle, 2)
+        self.assertIn("ng", by_id[20012].tags)
+        self.assertEqual(by_id[20013].ng_cycle, 0)
+        self.assertNotIn("ng", by_id[20013].tags)
+        self.assertEqual(by_id[20430].ng_cycle, 0)
+        self.assertNotIn("ng", by_id[20430].tags)
+        self.assertEqual(by_id[5040000].tags, ("covenant",))
+        self.assertEqual(by_id[20210].tags, ("pickup", "shop"))
+        self.assertEqual(by_id[16070000].tags, ("story",))
+
+        for locale_code in SUPPORTED_LOCALES:
+            reset_for_tests(locale_code=locale_code)
+            for tag in TAG_ORDER:
+                label = t(f"gear.tag_{tag}")
+                self.assertTrue(label)
+                self.assertNotEqual(label, f"gear.tag_{tag}")
+            self.assertTrue(t("gear.tag_all"))
+            self.assertTrue(t("gear.tag_drop_chance"))
+            self.assertTrue(t("gear.tag_drop_guaranteed"))
+
+        reset_for_tests(locale_code="zh-CN")
+        payload = ToolboxController(initial_tab="gear").get_state()
+        gear_items = payload["gear"]["items"]
+        self.assertEqual(len(gear_items), 764)
+        morion = next(item for item in gear_items if item["item_id"] == 2180000)
+        self.assertEqual(morion["tags"], ["quest"])
+        self.assertEqual(morion["tag_labels"], ["支线任务"])
+        irithyll = next(item for item in gear_items if item["item_id"] == 2140000)
+        self.assertEqual(irithyll["tags"], ["drop", "drop_guaranteed"])
+        self.assertEqual(irithyll["tag_labels"], ["必定掉落"])
+        soldier = next(item for item in gear_items if item["item_id"] == 40000000)
+        self.assertEqual(soldier["tag_labels"], ["概率掉落"])
+        from pathlib import Path
+
+        html_gear = (Path(__file__).resolve().parents[1] / "ds3_toolbox" / "ui" / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-filter="drop"', html_gear)
+        self.assertIn('id="gear-drop-pills"', html_gear)
+        self.assertIn('data-filter="drop_chance"', html_gear)
+        self.assertIn('data-filter="drop_guaranteed"', html_gear)
+        life_plus = next(item for item in gear_items if item["item_id"] == 20001)
+        self.assertIn("ng", life_plus["tags"])
+        self.assertIn("二周目", life_plus["tag_labels"])
+        life_plus3 = next(item for item in gear_items if item["item_id"] == 20003)
+        self.assertIn("三周目", life_plus3["tag_labels"])
+        reset_for_tests(preference="system")
+
+    def test_live_save_detects_owned_gear(self) -> None:
+        from ds3_toolbox.gear.inventory import collect_owned_gear
+        from ds3_toolbox.gear.tracker import build_gear_report
+        from ds3_toolbox.guide.save import find_save_files, load_save
+
+        saves = find_save_files()
+        if not saves:
+            self.skipTest("本机没有黑暗之魂 3 存档")
+        save = load_save(saves[0])
+        slot = next((s for s in save.slots if s.occupied and s.raw), None)
+        if slot is None:
+            self.skipTest("存档中没有可解析角色")
+        owned = collect_owned_gear(slot.raw)
+        self.assertIsNotNone(owned)
+        weapons, armor, rings = owned
+        self.assertTrue(weapons or armor or rings)
+        report = build_gear_report(save_path=saves[0], slot_index=slot.index)
+        self.assertTrue(report.scan_ok)
+        self.assertGreater(report.total_count, 700)
+        self.assertGreater(report.owned_count, 0)
+        self.assertEqual(report.owned_count + sum(1 for item in report.items if not item.owned), report.total_count)
+
+    def test_weapon_upgrade_ids_normalize_to_base(self) -> None:
+        from ds3_toolbox.gear.inventory import weapon_base_id
+
+        self.assertEqual(weapon_base_id(2010000), 2010000)
+        self.assertEqual(weapon_base_id(2010010), 2010000)
+        self.assertEqual(weapon_base_id(2011300), 2010000)
 
 
 if __name__ == "__main__":

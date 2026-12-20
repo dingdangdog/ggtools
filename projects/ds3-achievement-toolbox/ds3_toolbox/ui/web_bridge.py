@@ -33,6 +33,8 @@ from ..drop.service import (
 from ..guide.steam_icons import FALLBACK_ICON, load_achievement_icon_sources
 from ..guide.save import find_save_files
 from ..guide.tracker import AchievementStatus, GuideReport, build_report
+from ..gear.tags import gear_display_labels
+from ..gear.tracker import GearReport, build_gear_report
 from ..paths import output_dir
 from ..save_backup import SaveBackupManager
 from ..guide.localize import (
@@ -112,6 +114,7 @@ class ToolboxController:
         ensure_initialized()
         self.initial_tab = initial_tab
         self.report: Optional[GuideReport] = None
+        self.gear_report: Optional[GearReport] = None
         self.slot_index: Optional[int] = None
         self.explicit_pinned_id: Optional[str] = None
         self.data0_path: str = ""
@@ -324,6 +327,42 @@ class ToolboxController:
             "icon": (icon_sources or {}).get(ach_id) or icon_for_achievement(ach_id),
         }
 
+    def _serialize_gear(self) -> Dict[str, object]:
+        report = self.gear_report
+        if report is None:
+            report = build_gear_report(
+                save_path=self.custom_save_path if (self.custom_save_path and self.custom_save_path.is_file()) else None,
+                slot_index=self.slot_index,
+            )
+            self.gear_report = report
+        items = []
+        for status in report.items:
+            items.append(
+                {
+                    "item_id": status.item.item_id,
+                    "category": status.item.category,
+                    "category_label": t(f"gear.cat_{status.item.category}" if not status.item.category.startswith("armor_") else "gear.cat_armor"),
+                    "name": status.item.name(),
+                    "name_en": status.item.name_en,
+                    "how": status.item.how(),
+                    "owned": bool(status.owned),
+                    "icon": status.icon,
+                    "dlc": status.item.dlc,
+                    "ng_cycle": status.item.ng_cycle,
+                    "ng_label": ng_badge_text(status.item.ng_cycle) if status.item.ng_cycle else "",
+                    "tags": list(status.item.tags),
+                    "tag_labels": list(gear_display_labels(status.item.tags, status.item.ng_cycle)),
+                }
+            )
+        return {
+            "owned_count": report.owned_count,
+            "total_count": report.total_count,
+            "scan_ok": report.scan_ok,
+            "category_owned": report.category_owned,
+            "category_total": report.category_total,
+            "items": items,
+        }
+
     def build_state_payload(self) -> Dict[str, object]:
         report = self.report
         total = report.total_count if report else 43
@@ -419,6 +458,7 @@ class ToolboxController:
             "pinned_ach_id": self.resolve_pinned_id(),
             "explicit_pinned_id": self.explicit_pinned_id,
             "achievements": achievements,
+            "gear": self._serialize_gear(),
             "collectible_chips": chip_rows,
             "covenants": covenants,
             "recommended_covenants": recommended,
@@ -455,6 +495,7 @@ class ToolboxController:
         self.report = build_report(save_path=save_arg, slot_index=self.slot_index)
         if self.report and self.report.character:
             self.slot_index = self.report.character.index
+        self.gear_report = build_gear_report(save_path=save_arg, slot_index=self.slot_index)
         self._notify_report_updated()
         return self.build_state_payload()
 

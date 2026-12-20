@@ -834,7 +834,6 @@ class ToolboxApp:
                     pass
             if changed:
                 self.refresh()
-                self._toast(t("tk.auto_refresh"), OK)
 
             self._update_ds3_button_state()
             if self.mode == "mini":

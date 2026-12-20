@@ -1,6 +1,6 @@
 # 全成就指引工具-黑暗之魂3
 
-Windows 桌面工具：只读检测成就与收集缺口，提供游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3AchievementGuide-0.0.1.exe`，无需安装 Python。
+Windows 桌面工具：只读检测成就与收集缺口，提供剧情装备全收集、游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3AchievementGuide-0.0.1.exe`，无需安装 Python。
 
 界面操作见 [`docs/20261220_130340_全成就工具箱使用说明.md`](../../docs/20261220_130340_全成就工具箱使用说明.md)。下文列出开发、测试、打包和命令行用法。
 
@@ -231,13 +231,13 @@ output\patch_report.txt
 
 ## 运行时目录
 
-源码运行时，可写目录在项目根下；从 `dist\` 启动 exe 时，写在 exe 同级目录。
+源码运行时，掉落助手的可写目录在项目根下；从 `dist\` 启动 exe 时，写在 exe 同级目录。存档备份默认写到当前用户的 Documents 文件夹。
 
 | 目录 | 内容 |
 | --- | --- |
 | `output\` | 掉落助手生成的 Mod 包与报告 |
 | `backup\` | 原版 `Data0.bdt` 备份与清单 |
-| `save_backups\` | 本地存档备份 |
+| 系统 Documents 下的 `DS3AchievementGuide\` | 本地存档备份，跟随当前用户实际 Documents 路径 |
 
 这些目录以及 `Data0.bdt`、`.sl2` 都不要提交进仓库。
 

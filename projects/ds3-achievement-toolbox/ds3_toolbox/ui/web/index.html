@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title data-i18n="app.title">全成就指引工具-黑暗之魂3</title>
-  <link rel="stylesheet" href="styles.css?v=launch1" />
+  <link rel="stylesheet" href="styles.css?v=gearfit1" />
 </head>
 <body>
   <div class="app-frame">
@@ -71,6 +71,10 @@
           <button class="nav-item" data-nav="guide" type="button">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
             <span data-i18n="nav.guide">成就指南</span>
+          </button>
+          <button class="nav-item" data-nav="gear" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z"/><path d="M4 10 7.5 4h3.2L12 10"/><path d="M20 10 16.5 4h-3.2L12 10"/><path d="M9 14h6"/></svg>
+            <span data-i18n="nav.gear">装备收集</span>
           </button>
           <button class="nav-item" data-nav="settings" type="button">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -604,7 +608,7 @@
                 <div class="path-field">
                   <label class="path-field-label" for="input-backup-dir" data-i18n="save.backup_dir">本地备份存放目录</label>
                   <div class="path-row">
-                    <input class="dark-input mono-input" id="input-backup-dir" type="text" readonly placeholder="save_backups/" />
+                    <input class="dark-input mono-input" id="input-backup-dir" type="text" readonly placeholder="Documents/DS3AchievementGuide" />
                     <button class="ghost-btn compact-btn" id="btn-browse-backup-dir" type="button" data-i18n="save.change_dir">更改</button>
                     <button class="ghost-btn compact-btn" id="btn-open-backup-dir" type="button" data-i18n="save.open_dir">打开目录</button>
                   </div>
@@ -707,6 +711,67 @@
           <div class="guide-split">
             <div class="glass-panel guide-list-pane" id="guide-list-pane"></div>
             <div class="glass-panel guide-detail-pane" id="guide-detail-pane"></div>
+          </div>
+        </section>
+
+        <!-- ================= PAGE: GEAR COLLECTION ================= -->
+        <section class="page" id="page-gear">
+          <div class="page-head">
+            <div class="page-head-left">
+              <div class="page-title-line">
+                <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z"/><path d="M4 10 7.5 4h3.2L12 10"/><path d="M20 10 16.5 4h-3.2L12 10"/><path d="M9 14h6"/></svg>
+                <h2 class="page-title" data-i18n="gear.title">剧情装备全收集</h2>
+              </div>
+              <p class="page-subtitle" data-i18n="gear.subtitle">只读解析当前角色背包与仓库，列出已获得和未获得的武器、防具与戒指，并给出获取说明</p>
+            </div>
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="search-input" id="gear-search" type="text" placeholder="搜索装备名称、获取说明或获得方式…" data-i18n-placeholder="gear.search" />
+              <button class="search-clear hidden" id="gear-search-clear" type="button">✕</button>
+            </div>
+          </div>
+
+          <div class="guide-toolbar">
+            <div class="filter-pills" id="gear-status-pills">
+              <button class="filter-pill active" data-filter="missing" type="button" data-i18n="gear.filter_missing">未获得</button>
+              <button class="filter-pill" data-filter="owned" type="button" data-i18n="gear.filter_owned">已获得</button>
+              <button class="filter-pill" data-filter="all" type="button" data-i18n="gear.filter_all">全部</button>
+            </div>
+            <div class="filter-pills" id="gear-category-pills">
+              <button class="filter-pill active" data-filter="all" type="button" data-i18n="gear.cat_all">全部分类</button>
+              <button class="filter-pill" data-filter="weapon" type="button" data-i18n="gear.cat_weapon">武器</button>
+              <button class="filter-pill" data-filter="shield" type="button" data-i18n="gear.cat_shield">盾牌</button>
+              <button class="filter-pill" data-filter="catalyst" type="button" data-i18n="gear.cat_catalyst">触媒</button>
+              <button class="filter-pill" data-filter="armor" type="button" data-i18n="gear.cat_armor">防具</button>
+              <button class="filter-pill" data-filter="ring" type="button" data-i18n="gear.cat_ring">戒指</button>
+            </div>
+          </div>
+          <div class="guide-toolbar gear-tag-toolbar">
+            <div class="filter-pills" id="gear-tag-pills">
+              <button class="filter-pill active" data-filter="all" type="button" data-i18n="gear.tag_all">全部获得方式</button>
+              <button class="filter-pill" data-filter="starting" type="button" data-i18n="gear.tag_starting">初始装备</button>
+              <button class="filter-pill" data-filter="pickup" type="button" data-i18n="gear.tag_pickup">拾取</button>
+              <button class="filter-pill" data-filter="story" type="button" data-i18n="gear.tag_story">剧情拾取</button>
+              <button class="filter-pill" data-filter="drop" type="button" data-i18n="gear.tag_drop">掉落</button>
+              <button class="filter-pill" data-filter="shop" type="button" data-i18n="gear.tag_shop">商店购买</button>
+              <button class="filter-pill" data-filter="quest" type="button" data-i18n="gear.tag_quest">支线任务</button>
+              <button class="filter-pill" data-filter="transpose" type="button" data-i18n="gear.tag_transpose">灵魂炼成</button>
+              <button class="filter-pill" data-filter="covenant" type="button" data-i18n="gear.tag_covenant">誓约报酬</button>
+              <button class="filter-pill" data-filter="trade" type="button" data-i18n="gear.tag_trade">乌鸦交换</button>
+              <button class="filter-pill" data-filter="unobtainable" type="button" data-i18n="gear.tag_unobtainable">无法获得</button>
+              <button class="filter-pill" data-filter="ng" type="button" data-i18n="gear.tag_ng">周目</button>
+            </div>
+          </div>
+          <div class="guide-toolbar gear-drop-toolbar hidden" id="gear-drop-toolbar">
+            <div class="filter-pills" id="gear-drop-pills">
+              <button class="filter-pill" data-filter="drop_chance" type="button" data-i18n="gear.tag_drop_chance">概率掉落</button>
+              <button class="filter-pill" data-filter="drop_guaranteed" type="button" data-i18n="gear.tag_drop_guaranteed">必定掉落</button>
+            </div>
+          </div>
+          <div class="gear-summary" id="gear-summary"></div>
+          <div class="guide-split">
+            <div class="glass-panel guide-list-pane" id="gear-list-pane"></div>
+            <div class="glass-panel guide-detail-pane" id="gear-detail-pane"></div>
           </div>
         </section>
 
@@ -828,6 +893,6 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="i18n.js?v=launch1"></script>
-  <script src="app.js?v=launch1"></script>
+  <script src="app.js?v=droptag1"></script>
 </body>
 </html>

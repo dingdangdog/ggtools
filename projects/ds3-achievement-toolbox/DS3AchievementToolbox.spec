@@ -30,16 +30,30 @@ for key in ("concord", "shackle", "sunlight", "swordgrass", "dregs", "tongue", "
     icon_path = COV_ICON_DIR / f"{key}.png"
     if not icon_path.is_file():
         missing_icons.append(str(icon_path))
+GEAR_CATALOG = ROOT / "ds3_toolbox" / "data" / "gear_catalog.json"
+GEAR_ICON_DIR = WEB_ASSETS / "gear"
+if not GEAR_CATALOG.is_file():
+    missing_icons.append(str(GEAR_CATALOG))
+elif GEAR_ICON_DIR.is_dir():
+    import json as _json
+    gear_items = _json.loads(GEAR_CATALOG.read_text(encoding="utf-8")).get("items", [])
+    for row in gear_items:
+        icon_path = GEAR_ICON_DIR / f"{row['category']}_{row['item_id']}.png"
+        if not icon_path.is_file():
+            missing_icons.append(str(icon_path))
+else:
+    missing_icons.append(str(GEAR_ICON_DIR))
 if missing_icons:
     raise SystemExit(
-        "打包前必须先把成就图标和誓约物图标写入内置资源。"
-        "请运行 python prepare_icons.py。缺少：\n- " + "\n- ".join(missing_icons)
+        "打包前必须先把成就图标、誓约物图标和剧情装备图标写入内置资源。"
+        "请运行 python prepare_icons.py。缺少：\n- " + "\n- ".join(missing_icons[:20])
     )
 
 datas = [
     ("mod_template/modengine.ini", "mod_template"),
     ("ds3_toolbox/ui/web", "ds3_toolbox/ui/web"),
     ("ds3_toolbox/locales", "ds3_toolbox/locales"),
+    ("ds3_toolbox/data", "ds3_toolbox/data"),
     (str(WORKSPACE_ICON), "."),
 ]
 binaries = []

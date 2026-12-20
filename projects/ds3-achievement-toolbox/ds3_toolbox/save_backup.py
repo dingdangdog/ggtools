@@ -16,7 +16,7 @@ import uuid
 from typing import Dict, List, Optional
 
 from .i18n import t
-from .paths import save_backup_dir
+from .paths import legacy_save_backup_dirs, save_backup_dir
 
 
 @dataclass
@@ -60,11 +60,126 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _same_path(left: Path, right: Path) -> bool:
+    try:
+        return left.resolve() == right.resolve()
+    except OSError:
+        return str(left) == str(right)
+
+
+def _dir_has_backup_state(path: Path) -> bool:
+    if not path.is_dir():
+        return False
+    if (path / "config.json").is_file() or (path / "snapshots.json").is_file():
+        return True
+    try:
+        return any(path.iterdir())
+    except OSError:
+        return False
+
+
+def _rewrite_under(path_text: str, old_root: Path, new_root: Path) -> str:
+    if not path_text:
+        return path_text
+    try:
+        relative = Path(path_text).resolve().relative_to(old_root.resolve())
+    except (OSError, ValueError):
+        return path_text
+    return str((new_root / relative).resolve())
+
+
+def _copy_backup_tree(source: Path, dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    for child in source.iterdir():
+        if child.name == "config.json":
+            continue
+        target = dest / child.name
+        if target.exists():
+            continue
+        if child.is_dir():
+            shutil.copytree(child, target)
+        elif child.is_file():
+            shutil.copy2(child, target)
+
+
+def _rewrite_snapshot_manifest(manifest: Path, old_root: Path, new_root: Path) -> None:
+    if not manifest.is_file():
+        return
+    try:
+        raw = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return
+    if not isinstance(raw, list):
+        return
+    changed = False
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        original = str(entry.get("file_path") or "")
+        rewritten = _rewrite_under(original, old_root, new_root)
+        if rewritten != original:
+            entry["file_path"] = rewritten
+            changed = True
+    if changed:
+        manifest.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def migrate_legacy_save_backups(
+    dest: Path,
+    legacy_dirs: Optional[List[Path]] = None,
+) -> Path:
+    """Copy old exe-side save backups into the Documents default folder once."""
+    dest = Path(dest)
+    if (dest / "config.json").is_file() or (dest / "snapshots.json").is_file():
+        return dest
+
+    sources = list(legacy_dirs) if legacy_dirs is not None else legacy_save_backup_dirs()
+    for legacy in sources:
+        if _same_path(legacy, dest) or not _dir_has_backup_state(legacy):
+            continue
+
+        dest.mkdir(parents=True, exist_ok=True)
+        config_data: Dict[str, object] = {}
+        config_src = legacy / "config.json"
+        backup_root = legacy
+        if config_src.is_file():
+            try:
+                raw = json.loads(config_src.read_text(encoding="utf-8"))
+                if isinstance(raw, dict):
+                    config_data = dict(raw)
+                    custom = str(raw.get("backup_dir") or "").strip()
+                    if custom:
+                        backup_root = Path(custom)
+            except (OSError, ValueError, TypeError):
+                config_data = {}
+
+        snapshots_lived_in_legacy = _same_path(backup_root, legacy) or not backup_root.exists()
+        if snapshots_lived_in_legacy:
+            _copy_backup_tree(legacy, dest)
+            _rewrite_snapshot_manifest(dest / "snapshots.json", legacy, dest)
+            config_data["backup_dir"] = str(dest.resolve())
+        elif "backup_dir" not in config_data:
+            config_data["backup_dir"] = str(backup_root)
+
+        config_data.setdefault("auto_backup_on_startup", False)
+        config_data.setdefault("lock_while_game_running", True)
+        (dest / "config.json").write_text(
+            json.dumps(config_data, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        return dest
+    return dest
+
+
 class SaveBackupManager:
     """Manages local copies of DS30000.sl2 and snapshot metadata."""
 
     def __init__(self, state_root: Optional[Path] = None) -> None:
-        self._state_root = Path(state_root) if state_root else save_backup_dir()
+        if state_root is None:
+            self._state_root = save_backup_dir()
+            migrate_legacy_save_backups(self._state_root)
+        else:
+            self._state_root = Path(state_root)
         self._config_path = self._state_root / "config.json"
         self._config = self._load_config()
 
