@@ -54,12 +54,12 @@ def save_backup_dir() -> Path:
 
 
 def legacy_backup_dirs() -> List[Path]:
-    """Optional fallback locations from earlier standalone drop-mod builds."""
+    """Optional fallback backup locations (e.g., project-level backup when running from dist/)."""
     candidates: List[Path] = []
-    if not is_frozen():
-        sibling = app_root().parent / "ds3-guaranteed-drop" / "backup"
-        if sibling.is_dir():
-            candidates.append(sibling)
+    if is_frozen():
+        parent_backup = app_root().parent / "backup"
+        if parent_backup.is_dir():
+            candidates.append(parent_backup)
     return candidates
 
 

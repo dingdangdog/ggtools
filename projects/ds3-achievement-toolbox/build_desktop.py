@@ -46,13 +46,6 @@ def ensure_build_python() -> Path:
     if _has_build_deps(local_py):
         return local_py
 
-    # Reuse an already-provisioned sibling PyInstaller venv in this workspace if it also has pywebview
-    for sibling_name in ("ds3-achievement-guide", "ds3-guaranteed-drop"):
-        cand = _venv_python(ROOT.parent / sibling_name / ".venv-build")
-        if _has_build_deps(cand):
-            print(f"复用已有打包环境：{cand}")
-            return cand
-
     if not local_py.is_file():
         print(f"创建打包用虚拟环境：{VENV_DIR}")
         venv.EnvBuilder(with_pip=True, clear=False).create(VENV_DIR)

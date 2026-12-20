@@ -14,20 +14,16 @@ gamemods/
 ├── changelog/                     # 每次代码修改后的变更记录
 ├── .cursor/rules/                 # 持久规则
 └── projects/
-    ├── ds3-achievement-toolbox/   # 【主项目】黑暗之魂 3 全成就工具箱（指引 + 掉落助手整合版）
-    ├── ds3-achievement-guide/     # [旧版独立工具] 全成就游戏内指引
-    └── ds3-guaranteed-drop/       # [旧版独立工具] 誓约物/掉落必定掉落生成器
+    └── ds3-achievement-toolbox/   # 【主项目】黑暗之魂 3 全成就工具箱（指引 + 掉落助手整合版）
 ```
 
-原有根目录文件已确认全部属于 `ds3-guaranteed-drop`，已整体迁入该项目目录。不要把新项目文件重新摊回仓库根目录。
+不要把新项目文件摊回仓库根目录；原有独立子项目（`ds3-achievement-guide` 与 `ds3-guaranteed-drop`）已验证完全整合进 `ds3-achievement-toolbox` 并已移除，原版 `Data0.bdt.original` 备份已迁移至 `projects/ds3-achievement-toolbox/backup/`。
 
 ## 项目一览
 
 | 目录 | 作用 | 入口 |
 | --- | --- | --- |
-| `projects/ds3-achievement-toolbox` | **整合版全成就工具箱**：总览仪表盘、只读成就指引、迷你穿透 HUD、全屏适配与离线掉落率助手 | `dist/DS3全成就工具箱.exe` / `start_toolbox.bat` |
-| `projects/ds3-achievement-guide` | 旧版独立成就指引（已整合入工具箱） | `dist/DS3全成就指引.exe` / `start_guide.bat` |
-| `projects/ds3-guaranteed-drop` | 旧版独立掉落工具（已整合入工具箱；保留原有 `backup/`） | `dist/DS3誓约掉落工具.exe` / `generate_mod.bat` |
+| `projects/ds3-achievement-toolbox` | **整合版全成就工具箱**：总览仪表盘、只读成就指引、迷你穿透 HUD、全屏适配、本地存档只读备份与离线掉落率助手 | `dist/DS3全成就工具箱.exe` / `start_toolbox.bat` |
 
 ## 通用约束
 
@@ -51,12 +47,6 @@ python -m unittest discover -s tests -v
 .\dist\DS3全成就工具箱.exe
 # 或
 python ds3_achievement_toolbox.py
-
-# 旧版独立项目测试
-cd projects\ds3-guaranteed-drop
-python -m unittest discover -s tests -v
-cd ..\ds3-achievement-guide
-python -m unittest discover -s tests -v
 ```
 
 ## 本机已知路径（开发机）

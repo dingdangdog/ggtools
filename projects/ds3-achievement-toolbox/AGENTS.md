@@ -19,7 +19,7 @@
 - `ds3_toolbox/drop/`：离线掉落率修改器核心（`crypto.py`、`dcx.py`、`bnd4.py`、`param.py`、`item_lot.py`、`locate.py`、`service.py`）
 - `ds3_toolbox/covenant_link.py`：成就缺口与 7 种可刷誓约道具的精准映射层（自动计算缺失奖励与建议刷取数量）
 - `ds3_toolbox/save_backup.py`：严格只读的本地存档快照管理（命名备份、重命名、SHA-256 校验、启动保护自动快照与策略持久化，绝不覆写游戏原存档）
-- `ds3_toolbox/paths.py`：源码与冻结 exe 路径管理（输出、掉落备份与存档备份写在 exe 同级目录，还原时兼容识别旧版 `ds3-guaranteed-drop/backup`）
+- `ds3_toolbox/paths.py`：源码与冻结 exe 路径管理（输出、掉落备份与存档备份写在 exe 同级目录，从 `dist/` 运行时也会回退识别项目根目录 `backup/`）
 - `ds3_toolbox/ui/`：暗黑鎏金 WebView2 界面（含轻量 Win32 迷你穿透浮窗与经典 Tk 兜底）
   - `web/`：Edge WebView2 前端资源（`index.html`、`styles.css`、`app.js` 与 `assets/` 原创暗黑魂风横幅及分类图标）
   - `web_bridge.py`：前后端 JSON 桥接控制器（43 项成就图标映射、只读分析、离线掉落与悬浮控制 API）
