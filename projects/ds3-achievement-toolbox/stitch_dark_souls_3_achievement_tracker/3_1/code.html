@@ -1,0 +1,619 @@
+<!DOCTYPE html><html lang="zh-CN" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>魂3 全成就指引工具 — 道具掉落率修改</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4A349',
+        'light-primary': '#7D5700',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D4A349',
+        'light-on-primary-container': '#553A00',
+        'light-secondary': '#765934',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FED6A7',
+        'light-on-secondary-container': '#795B36',
+        'light-tertiary': '#336097',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#83ADE9',
+        'light-on-tertiary-container': '#064075',
+        'light-error': '#9D3F52',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFD9DD',
+        'light-on-error-container': '#7E273B',
+        'light-background': '#FFF8F4',
+        'light-on-background': '#1D1B19',
+        'light-surface': '#FFF8F4',
+        'light-surface-dim': '#DFD9D5',
+        'light-surface-bright': '#FFF8F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F2EF',
+        'light-surface-container': '#F3EDE9',
+        'light-surface-container-high': '#EDE7E3',
+        'light-surface-container-highest': '#E7E1DE',
+        'light-on-surface': '#1D1B19',
+        'light-surface-variant': '#EFE0CD',
+        'light-on-surface-variant': '#4F4537',
+        'light-outline': '#817565',
+        'light-outline-variant': '#D3C4B1',
+        'light-inverse-surface': '#32302E',
+        'light-inverse-on-surface': '#F6F0EC',
+        'light-inverse-primary': '#F2BE61',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'light-success': '#006D41',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#93F7BB',
+        'light-on-success-container': '#002110',
+        'dark-primary': '#F2BE61',
+        'dark-on-primary': '#422C00',
+        'dark-primary-container': '#D4A349',
+        'dark-on-primary-container': '#553A00',
+        'dark-secondary': '#E6C093',
+        'dark-on-secondary': '#432C0A',
+        'dark-secondary-container': '#5E4421',
+        'dark-on-secondary-container': '#D7B286',
+        'dark-tertiary': '#A4C9FF',
+        'dark-on-tertiary': '#00315D',
+        'dark-tertiary-container': '#83ADE9',
+        'dark-on-tertiary-container': '#064075',
+        'dark-error': '#FFB2BC',
+        'dark-on-error': '#600F26',
+        'dark-error-container': '#7E273B',
+        'dark-on-error-container': '#FFD9DD',
+        'dark-background': '#151311',
+        'dark-on-background': '#E7E1DE',
+        'dark-surface': '#151311',
+        'dark-surface-dim': '#151311',
+        'dark-surface-bright': '#3B3936',
+        'dark-surface-container-lowest': '#100E0C',
+        'dark-surface-container-low': '#1D1B19',
+        'dark-surface-container': '#211F1D',
+        'dark-surface-container-high': '#2C2A27',
+        'dark-surface-container-highest': '#373432',
+        'dark-on-surface': '#E7E1DE',
+        'dark-surface-variant': '#4F4537',
+        'dark-on-surface-variant': '#D3C4B1',
+        'dark-outline': '#9B8F7E',
+        'dark-outline-variant': '#4F4537',
+        'dark-inverse-surface': '#E7E1DE',
+        'dark-inverse-on-surface': '#32302E',
+        'dark-inverse-primary': '#7D5700',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+        'dark-success': '#77DAA0',
+        'dark-on-success': '#003920',
+        'dark-success-container': '#005230',
+        'dark-on-success-container': '#93F7BB',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-metric': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-dark-primary/30 selection:text-dark-on-surface">
+
+  <div class="min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Desktop Window Title Bar (Shell Parity) -->
+    <header class="h-10 shrink-0 bg-dark-surface-container-lowest border-b border-dark-outline-variant/60 px-gutter-md flex items-center justify-between gap-gutter-md select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-6 h-6 rounded-sm bg-dark-primary-container/20 border border-dark-primary/40 flex items-center justify-center">
+          <span class="material-symbols-outlined text-dark-primary text-body-md" aria-hidden="true">local_fire_department</span>
+        </div>
+        <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">魂3 全成就指引工具</span>
+        <span class="font-mono text-mono-sm text-dark-outline" data-design-text-token="mono-sm">v1.0.0</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <!-- Save Detection Status -->
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant/50">
+          <span class="w-2 h-2 rounded-full bg-dark-success" aria-hidden="true"></span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">已检测存档: DS30000.sl2</span>
+          <button type="button" aria-label="重新检测游戏存档" class="inline-flex items-center justify-center text-dark-on-surface-variant hover:text-dark-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">refresh</span>
+          </button>
+        </div>
+
+        <!-- Window Controls -->
+        <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+          <button type="button" aria-label="最小化" class="w-7 h-7 rounded-sm hover:bg-dark-surface-container flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">remove</span>
+          </button>
+          <button type="button" aria-label="最大化" class="w-7 h-7 rounded-sm hover:bg-dark-surface-container flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">crop_square</span>
+          </button>
+          <button type="button" aria-label="关闭" class="w-7 h-7 rounded-sm hover:bg-dark-error-container hover:text-dark-on-error-container flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Body: Left Sidebar + Main Workspace -->
+    <div class="flex-1 flex">
+      <!-- Persistent Left Navigation Rail (Shell Parity, Active: 工具箱) -->
+      <aside class="w-52 shrink-0 min-h-[1024px] bg-dark-surface-container-low border-r border-dark-outline-variant/60 flex flex-col justify-between py-gutter-md px-gutter-sm" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="主导航" class="flex flex-col gap-gutter-xs">
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">首页</span>
+          </button>
+          <button type="button" aria-current="page" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-dark-primary-container/20 border border-dark-primary/40 text-dark-primary text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">build</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">工具箱</span>
+          </button>
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu_book</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">成就指南</span>
+          </button>
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">设置</span>
+          </button>
+        </nav>
+
+        <div class="pt-gutter-md border-t border-dark-outline-variant/40">
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">sports_esports</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">关于</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 flex flex-col bg-dark-surface p-gutter-lg gap-gutter-lg">
+        <!-- Page Header & Process Status Bar -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-dark-primary text-headline-lg" aria-hidden="true">science</span>
+                <h1 class="font-headline text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">道具掉落率修改</h1>
+              </div>
+              <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">
+                按誓约或全成就刷取道具一键预设高爆率，减少重复刷怪耗时（仅限离线单人模式使用）。
+              </p>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm shrink-0">
+              <button id="btn-reset-rate" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">restart_alt</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">恢复默认爆率</span>
+              </button>
+              <button id="btn-apply-preset" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-dark-primary text-dark-on-primary hover:bg-dark-primary-container transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">bolt</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">应用选中预设</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Process & Effective Discovery Summary Card -->
+          <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-md grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-center">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-10 h-10 rounded bg-dark-success-container/30 border border-dark-success/30 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-dark-success text-title-lg" aria-hidden="true">memory</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">游戏进程状态</span>
+                <span class="font-mono text-mono-sm text-dark-on-surface tabular-nums" data-design-text-token="mono-sm">DarkSoulsIII.exe · 已挂载</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-10 h-10 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">auto_fix_high</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">当前寻宝力倍率</span>
+                <div class="flex items-baseline gap-gutter-sm">
+                  <span id="summary-multiplier" class="font-mono text-title-lg text-dark-primary tabular-nums" data-design-text-token="title-lg">10x</span>
+                  <span id="summary-discovery" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">(寻宝力 4,500)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between md:justify-end gap-gutter-md">
+              <div class="flex flex-col md:items-end">
+                <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">生效状态</span>
+                <span id="apply-status-badge" class="inline-flex items-center gap-gutter-xs text-dark-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">待应用预设</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lower 12-Column Grid: Covenant Presets (7 cols) + Preset Details & Log (5 cols) -->
+        <section class="grid grid-cols-12 gap-gutter-lg items-start flex-1">
+          <!-- Left 7 Columns: Preset Selector List -->
+          <div class="col-span-12 lg:col-span-7 flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md border-b border-dark-outline-variant/60 pb-gutter-xs">
+              <div class="flex items-center gap-gutter-xs" role="tablist" aria-label="预设分类">
+                <button role="tab" aria-selected="true" type="button" class="preset-filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-t bg-dark-primary-container/20 border-b-2 border-dark-primary text-dark-primary font-label text-label-lg" data-filter="all">
+                  <span class="font-label text-label-lg" data-design-text-token="label-lg">全部誓约预设 (6)</span>
+                </button>
+                <button role="tab" aria-selected="false" type="button" class="preset-filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-t text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change" data-filter="miracle">
+                  <span class="font-label text-label-lg" data-design-text-token="label-lg">奇迹/魔法 (3)</span>
+                </button>
+                <button role="tab" aria-selected="false" type="button" class="preset-filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-t text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change" data-filter="ring">
+                  <span class="font-label text-label-lg" data-design-text-token="label-lg">咒术/戒指 (3)</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-sm flex flex-col gap-gutter-xs">
+              <!-- Preset 1 -->
+              <div role="button" tabindex="0" data-preset-id="darkmoon" data-category="miracle" class="preset-row rounded bg-dark-surface-container-high border border-dark-primary/60 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-primary/40 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">nights_stay</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">暗月之剑 · 约定之证</h2>
+                    <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">亚诺尔隆德银骑士 · 奇迹成就必需 30 个</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">12 / 30</span>
+                  <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-dark-primary-container/25 border border-dark-primary/40 text-dark-primary font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10x</span>
+                </div>
+              </div>
+
+              <!-- Preset 2 -->
+              <div role="button" tabindex="0" data-preset-id="mound" data-category="ring" class="preset-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">skull</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">累积者 · 枷锁脊椎骨</h2>
+                    <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">卡萨斯地下墓地骷髅剑士 · 咒术成就必需 30 个</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">8 / 30</span>
+                  <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10x</span>
+                </div>
+              </div>
+
+              <!-- Preset 3 -->
+              <div role="button" tabindex="0" data-preset-id="watchdog" data-category="ring" class="preset-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">eco</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">法兰守卫 · 狼血剑草</h2>
+                    <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">城塞迹咕噜敌人 · 戒指/魔法成就必需 30 个</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">19 / 30</span>
+                  <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10x</span>
+                </div>
+              </div>
+
+              <!-- Preset 4 -->
+              <div role="button" tabindex="0" data-preset-id="sunlight" data-category="miracle" class="preset-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">wb_sunny</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">太阳战士 · 太阳徽章</h2>
+                    <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">洛斯里克城骑士 · 奇迹成就必需 30 个</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14 / 30</span>
+                  <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10x</span>
+                </div>
+              </div>
+
+              <!-- Preset 5 -->
+              <div role="button" tabindex="0" data-preset-id="aldrich" data-category="miracle" class="preset-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">water_drop</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">吞噬神明的守护人 · 人心沉淀物</h2>
+                    <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">教宗沙力万后方主教 · 魔法成就必需 10 个</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">3 / 10</span>
+                  <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10x</span>
+                </div>
+              </div>
+
+              <!-- Preset 6 -->
+              <div role="button" tabindex="0" data-preset-id="rosaria" data-category="ring" class="preset-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">loyalty</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">罗莎莉亚的指头 · 发青舌头</h2>
+                    <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">法兰要塞外围黑暗骑士 · 戒指成就必需 10 个</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">6 / 10</span>
+                  <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">8x</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 5 Columns: Preset Parameters + Safety Log -->
+          <div class="col-span-12 lg:col-span-5 flex flex-col gap-gutter-md">
+            <!-- Preset Detail & Multiplier Control -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">tune</span>
+                  <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">预设参数与刷取点位</h2>
+                </div>
+                <span id="detail-badge" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-dark-primary-container/25 border border-dark-primary/40 text-dark-primary font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10x 爆率</span>
+              </header>
+
+              <div class="rounded bg-dark-surface-container border border-dark-outline-variant/40 p-gutter-md flex items-center gap-gutter-md">
+                <div class="w-11 h-11 rounded bg-dark-surface-container-lowest border border-dark-primary/40 flex items-center justify-center shrink-0">
+                  <span id="detail-icon" class="material-symbols-outlined text-dark-primary text-headline-md" aria-hidden="true">nights_stay</span>
+                </div>
+                <div class="flex flex-col">
+                  <h3 id="detail-title" class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">暗月之剑 · 约定之证</h3>
+                  <p id="detail-subtitle" class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">当前背包 12 个 / 全成就需 30 个</p>
+                </div>
+              </div>
+
+              <!-- Multiplier Segmented Selector -->
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">调整掉落倍率档位</span>
+                <div class="grid grid-cols-5 gap-gutter-xs">
+                  <button type="button" data-rate="2x" data-disc="900" class="rate-btn py-gutter-xs rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface font-mono text-mono-sm tabular-nums transition-colors duration-state-change">2x</button>
+                  <button type="button" data-rate="5x" data-disc="2,250" class="rate-btn py-gutter-xs rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface font-mono text-mono-sm tabular-nums transition-colors duration-state-change">5x</button>
+                  <button type="button" data-rate="10x" data-disc="4,500" class="rate-btn py-gutter-xs rounded bg-dark-primary-container/25 border border-dark-primary text-dark-primary font-mono text-mono-sm tabular-nums transition-colors duration-state-change">10x</button>
+                  <button type="button" data-rate="20x" data-disc="9,000" class="rate-btn py-gutter-xs rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface font-mono text-mono-sm tabular-nums transition-colors duration-state-change">20x</button>
+                  <button type="button" data-rate="100%" data-disc="必掉" class="rate-btn py-gutter-xs rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface font-mono text-mono-sm tabular-nums transition-colors duration-state-change">100%</button>
+                </div>
+              </div>
+
+              <!-- Farming Route Guide -->
+              <div class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant/40">
+                <div class="flex items-center gap-gutter-xs text-dark-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">place</span>
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">推荐刷取路线</span>
+                </div>
+                <p id="detail-route" class="font-body text-body-sm text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                  传送至「亚诺尔隆德」营火，沿正面阶梯向上击杀 2 名红眼银骑士后返回营火重置；建议佩戴贪欲者烙印与结晶老者刺剑。
+                </p>
+              </div>
+            </article>
+
+            <!-- Safety & Live Log Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-md flex flex-col gap-gutter-sm">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">verified_user</span>
+                  <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">安全保护与运行日志</h2>
+                </div>
+              </header>
+
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">
+                仅在本地内存中临时提升寻宝掉落率，不会修改存档结构或玩家属性。退出游戏或点击「恢复默认爆率」即自动还原。
+              </p>
+
+              <div id="tool-log" class="rounded bg-dark-surface-container-lowest border border-dark-outline-variant/50 p-gutter-sm flex flex-col gap-gutter-xs font-mono text-mono-sm text-dark-on-surface-variant">
+                <span data-design-text-token="mono-sm">[22:18:04] 已检测到 DarkSoulsIII.exe (PID: 14820)</span>
+                <span data-design-text-token="mono-sm">[22:18:05] 已读取存档背包计数: 约定之证 x12</span>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const presets = {
+        darkmoon: {
+          icon: 'nights_stay',
+          title: '暗月之剑 · 约定之证',
+          subtitle: '当前背包 12 个 / 全成就需 30 个',
+          route: '传送至「亚诺尔隆德」营火，沿正面阶梯向上击杀 2 名红眼银骑士后返回营火重置；建议佩戴贪欲者烙印与结晶老者刺剑。'
+        },
+        mound: {
+          icon: 'skull',
+          title: '累积者 · 枷锁脊椎骨',
+          subtitle: '当前背包 8 个 / 全成就需 30 个',
+          route: '传送至「卡萨斯地下墓地」营火，向右侧通道滚动躲过骨球后击杀 2 名红眼骷髅大剑士。'
+        },
+        watchdog: {
+          icon: 'eco',
+          title: '法兰守卫 · 狼血剑草',
+          subtitle: '当前背包 19 个 / 全成就需 30 个',
+          route: '传送至「城塞迹」营火，转身即可一次性击杀桥上的 3 名咕噜敌人，单轮耗时不到 15 秒。'
+        },
+        sunlight: {
+          icon: 'wb_sunny',
+          title: '太阳战士 · 太阳徽章',
+          subtitle: '当前背包 14 个 / 全成就需 30 个',
+          route: '传送至「洛斯里克城」营火，出门左侧击杀 1 名红眼洛斯里克骑士后立刻坐火重置。'
+        },
+        aldrich: {
+          icon: 'water_drop',
+          title: '吞噬神明的守护人 · 人心沉淀物',
+          subtitle: '当前背包 3 个 / 全成就需 10 个',
+          route: '传送至「教宗沙力万」营火，穿过后院上梯子清理高台上的多名蓝衣主教。'
+        },
+        rosaria: {
+          icon: 'loyalty',
+          title: '罗莎莉亚的指头 · 发青舌头',
+          subtitle: '当前背包 6 个 / 全成就需 10 个',
+          route: '传送至「法兰要塞外围」营火，沿路击杀 2 名正在与咕噜混战的黑暗骑士。'
+        }
+      };
+
+      let currentRate = '10x';
+      let currentTitle = presets.darkmoon.title;
+
+      const detailIcon = document.getElementById('detail-icon');
+      const detailTitle = document.getElementById('detail-title');
+      const detailSubtitle = document.getElementById('detail-subtitle');
+      const detailRoute = document.getElementById('detail-route');
+      const detailBadge = document.getElementById('detail-badge');
+      const summaryMult = document.getElementById('summary-multiplier');
+      const summaryDisc = document.getElementById('summary-discovery');
+      const statusBadge = document.getElementById('apply-status-badge');
+      const logBox = document.getElementById('tool-log');
+
+      document.querySelectorAll('.preset-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          document.querySelectorAll('.preset-row').forEach((r) => {
+            r.className = 'preset-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change';
+          });
+          row.className = 'preset-row rounded bg-dark-surface-container-high border border-dark-primary/60 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer transition-colors duration-state-change';
+
+          const id = row.getAttribute('data-preset-id');
+          if (presets[id]) {
+            const p = presets[id];
+            currentTitle = p.title;
+            detailIcon.textContent = p.icon;
+            detailTitle.textContent = p.title;
+            detailSubtitle.textContent = p.subtitle;
+            detailRoute.textContent = p.route;
+          }
+        });
+      });
+
+      document.querySelectorAll('.rate-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.rate-btn').forEach((b) => {
+            b.className = 'rate-btn py-gutter-xs rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface font-mono text-mono-sm tabular-nums transition-colors duration-state-change';
+          });
+          btn.className = 'rate-btn py-gutter-xs rounded bg-dark-primary-container/25 border border-dark-primary text-dark-primary font-mono text-mono-sm tabular-nums transition-colors duration-state-change';
+
+          currentRate = btn.getAttribute('data-rate');
+          const disc = btn.getAttribute('data-disc');
+          detailBadge.textContent = currentRate + ' 爆率';
+          summaryMult.textContent = currentRate;
+          summaryDisc.textContent = disc === '必掉' ? '(强制必掉)' : '(寻宝力 ' + disc + ')';
+        });
+      });
+
+      document.getElementById('btn-apply-preset').addEventListener('click', () => {
+        statusBadge.textContent = '已注入 · ' + currentRate + ' 生效中';
+        statusBadge.className = 'inline-flex items-center gap-gutter-xs text-dark-success font-label text-label-sm';
+        const line = document.createElement('span');
+        line.setAttribute('data-design-text-token', 'mono-sm');
+        line.textContent = `[22:19:10] 已应用预设「${currentTitle}」(${currentRate})`;
+        logBox.appendChild(line);
+      });
+
+      document.getElementById('btn-reset-rate').addEventListener('click', () => {
+        statusBadge.textContent = '已恢复默认爆率';
+        statusBadge.className = 'inline-flex items-center gap-gutter-xs text-dark-on-surface-variant font-label text-label-sm';
+        const line = document.createElement('span');
+        line.setAttribute('data-design-text-token', 'mono-sm');
+        line.textContent = '[22:19:12] 已恢复游戏默认寻宝掉落率 (1x)';
+        logBox.appendChild(line);
+      });
+
+      document.querySelectorAll('.preset-filter-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.preset-filter-tab').forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'preset-filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-t text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'preset-filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-t bg-dark-primary-container/20 border-b-2 border-dark-primary text-dark-primary font-label text-label-lg';
+
+          const filter = tab.getAttribute('data-filter');
+          document.querySelectorAll('.preset-row').forEach((row) => {
+            row.hidden = filter !== 'all' && row.getAttribute('data-category') !== filter;
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

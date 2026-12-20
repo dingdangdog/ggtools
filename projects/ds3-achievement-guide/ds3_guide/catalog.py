@@ -1,0 +1,367 @@
+"""Achievement and collectible catalog for Dark Souls III."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Sequence, Tuple
+
+
+@dataclass(frozen=True)
+class Collectible:
+    item_id: int
+    name_zh: str
+    name_en: str
+    how_zh: str
+    category: str
+    ng_cycle: int = 0
+    note_zh: str = ""
+    gesture_slot: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class AchievementDef:
+    ach_id: str
+    name_zh: str
+    name_en: str
+    desc_zh: str
+    guide_zh: str
+    collect_category: Optional[str] = None
+
+
+def _c(
+    item_id: int,
+    name_zh: str,
+    name_en: str,
+    how_zh: str,
+    category: str,
+    ng_cycle: int = 0,
+    note_zh: str = "",
+    gesture_slot: Optional[int] = None,
+) -> Collectible:
+    return Collectible(item_id, name_zh, name_en, how_zh, category, ng_cycle, note_zh, gesture_slot)
+
+
+SORCERIES: Tuple[Collectible, ...] = (
+    _c(0x4013D620, "灵魂箭", "Soul Arrow", "魔法师初始持有；也可向祭祀场侍女或彼海姆的欧贝克购买。", "sorcery"),
+    _c(0x4013DA08, "强力灵魂箭", "Great Soul Arrow", "把任意卷轴交给欧贝克后，向他购买。需先在活祭品之路救出欧贝克。", "sorcery"),
+    _c(0x4013DDF0, "灵魂巨箭", "Heavy Soul Arrow", "向欧贝克购买；隆道尔的尤艾尔也可能出售。", "sorcery"),
+    _c(0x4013E1D8, "强力灵魂巨箭", "Great Heavy Soul Arrow", "把古老卷轴交给欧贝克后购买。", "sorcery"),
+    _c(0x40124F80, "法兰短箭", "Farron Dart", "向祭祀场侍女或欧贝克购买。", "sorcery"),
+    _c(0x40127690, "强力法兰短箭", "Great Farron Dart", "把古老卷轴交给欧贝克后购买。古老卷轴在法兰要塞篝火「城塞大门」附近。", "sorcery"),
+    _c(0x4014EF60, "法兰箭雨", "Farron Hail", "把古老卷轴交给欧贝克后购买。", "sorcery"),
+    _c(0x4013E5C0, "追踪灵魂块", "Homing Soulmass", "把罗根卷轴交给欧贝克后购买。罗根卷轴在伊鲁席尔地下监牢。", "sorcery"),
+    _c(0x4013E9A8, "追踪灵魂结晶块", "Homing Crystal Soulmass", "把结晶卷轴交给欧贝克后购买。结晶卷轴在大书库。", "sorcery"),
+    _c(0x4014F348, "结晶降雹", "Crystal Hail", "用结晶老者的灵魂找鲁道斯炼成。", "sorcery"),
+    _c(0x4013ED90, "灵魂枪", "Soul Spear", "把罗根卷轴交给欧贝克后购买。", "sorcery"),
+    _c(0x4013F178, "灵魂结晶枪", "Crystal Soul Spear", "把结晶卷轴交给欧贝克后购买。", "sorcery"),
+    _c(0x4014E790, "白龙吐息", "White Dragon Breath", "用妖王欧斯罗艾斯的灵魂炼成。需先击败妖王。", "sorcery"),
+    _c(0x4018B820, "灵魂激流", "Soul Stream", "大书库三楼隐藏墙后的遗体。面对结晶老者传送的木桥，右侧书架间有拉杆。", "sorcery"),
+    _c(0x4014F730, "灵魂大剑", "Soul Greatsword", "向欧贝克购买；击败咒蚀大树后也可向尤艾尔购买。", "sorcery"),
+    _c(0x4014FB18, "法兰快剑", "Farron Flashsword", "向欧贝克购买。", "sorcery"),
+    _c(0x4013FD30, "魔力武器", "Magic Weapon", "向欧贝克购买。", "sorcery"),
+    _c(0x40140118, "强力魔力武器", "Great Magic Weapon", "法兰要塞外围，结晶蜥蜴附近的遗体。", "sorcery"),
+    _c(0x40140500, "结晶魔力武器", "Crystal Magic Weapon", "把结晶卷轴交给欧贝克后购买。", "sorcery"),
+    _c(0x40144B50, "魔力盾牌", "Magic Shield", "向欧贝克购买。", "sorcery"),
+    _c(0x40144F38, "强力魔力盾牌", "Great Magic Shield", "伊鲁席尔地下监牢中，牢房里背十字架的敌人掉落。", "sorcery"),
+    _c(0x4014A910, "密探", "Spook", "向欧贝克购买。", "sorcery"),
+    _c(0x4014B0E0, "放出声响", "Aural Decoy", "向欧贝克购买。", "sorcery"),
+    _c(0x401A8CE0, "致命水银", "Pestilent Mist", "向欧贝克交付任意卷轴后即可购买。旧译「致死的水银」。", "sorcery"),
+    _c(0x40149970, "光明照耀", "Cast Light", "把黄金卷轴交给欧贝克后购买。黄金卷轴在伊鲁席尔地下监牢。", "sorcery"),
+    _c(0x4014A528, "修理", "Repair", "把黄金卷轴交给欧贝克后购买。", "sorcery"),
+    _c(0x40147260, "隐形武器", "Hidden Weapon", "把黄金卷轴交给欧贝克后购买。", "sorcery"),
+    _c(0x40147648, "隐形身躯", "Hidden Body", "把黄金卷轴交给欧贝克后购买。", "sorcery"),
+    _c(0x4014ACF8, "拟态", "Chameleon", "完成亚斯特拉的安里相关对话后获得。不要告诉安里霍拉斯的下落，并推进到伊鲁席尔教堂。", "sorcery"),
+    _c(0x40193138, "扭曲光壁", "Twisted Wall of Light", "把黄金卷轴交给欧贝克后购买。", "sorcery"),
+    _c(0x4013F560, "幽邃灵魂", "Deep Soul", "用幽邃主教群的灵魂炼成。", "sorcery"),
+    _c(0x4013F948, "强力幽邃灵魂", "Great Deep Soul", "誓约「吞噬神明的守护人」等级 1 报酬，需上交 10 个人性沉淀。", "sorcery"),
+    _c(0x401875B8, "追踪者", "Affinity", "救出卡露拉后向她购买。卡露拉在伊鲁席尔地下监牢，需狱吏钥匙串。", "sorcery"),
+    _c(0x40189CC8, "黑暗刀刃", "Dark Edge", "向卡露拉购买。", "sorcery"),
+)
+
+PYROMANCIES: Tuple[Collectible, ...] = (
+    _c(0x40249F00, "火球", "Fireball", "咒术师初始持有；也可向大沼的柯弭库斯购买。需先在不死聚落救出他。", "pyromancy"),
+    _c(0x4024A6D0, "火球弹", "Fire Orb", "把大沼咒术书交给柯弭库斯后购买。咒术书在活祭品之路大螃蟹附近。", "pyromancy"),
+    _c(0x4027FA60, "爆炸火球", "Bursting Fireball", "把大沼咒术书交给柯弭库斯后购买。", "pyromancy"),
+    _c(0x40256250, "混沌火球弹", "Great Chaos Fire Orb", "把伊扎里斯咒术书交给柯弭库斯后购买。咒术书在烟熏湖「老王的前室」。", "pyromancy"),
+    _c(0x402579C0, "温床残渣", "Chaos Bed Vestiges", "用老恶魔王的灵魂炼成。", "pyromancy"),
+    _c(0x4024B288, "喷射火焰", "Fire Surge", "向柯弭库斯购买。", "pyromancy"),
+    _c(0x40256A20, "横扫火焰", "Fire Whip", "把克拉娜咒术书交给卡露拉后购买。咒术书在烟熏湖恶魔遗迹深处。", "pyromancy"),
+    _c(0x4024AAB8, "火焰风暴", "Firestorm", "把克拉娜咒术书交给卡露拉后购买。", "pyromancy"),
+    _c(0x40256638, "混沌风暴", "Chaos Storm", "把伊扎里斯咒术书交给柯弭库斯后购买。", "pyromancy"),
+    _c(0x4024C9F8, "引燃烈火", "Great Combustion", "向柯弭库斯购买。", "pyromancy"),
+    _c(0x40284880, "净化火焰", "Sacred Flame", "烟熏湖岩浆中的遗体，靠近骑士猎手佐里格区域。", "pyromancy"),
+    _c(0x402575D8, "罪业火焰", "Profaned Flame", "伊鲁席尔地下监牢，巨人附近的遗体。", "pyromancy"),
+    _c(0x4024ED20, "毒雾", "Poison Mist", "把大沼咒术书交给柯弭库斯后购买。", "pyromancy"),
+    _c(0x4024F108, "猛毒雾", "Toxic Mist", "烟熏湖另一处岩浆池遗体，恶魔遗迹方向。", "pyromancy"),
+    _c(0x4024F4F0, "喷射酸液", "Acid Surge", "把卡萨斯咒术书交给柯弭库斯后购买。咒术书在卡萨斯地下墓地入口桥下。", "pyromancy"),
+    _c(0x40251818, "剧烈出汗", "Flash Sweat", "向柯弭库斯购买。", "pyromancy"),
+    _c(0x402717D0, "剧烈油汗", "Profuse Sweat", "把大沼咒术书交给柯弭库斯后购买。", "pyromancy"),
+    _c(0x40251430, "铁身躯", "Iron Flesh", "法兰要塞篝火向右的遗体。", "pyromancy"),
+    _c(0x40253B40, "内在潜力", "Power Within", "大书库一楼有结晶蜥蜴的暗室，拉杆后前方。", "pyromancy"),
+    _c(0x40286F90, "卡萨斯的烽火", "Carthus Beacon", "把卡萨斯咒术书交给柯弭库斯后购买。", "pyromancy"),
+    _c(0x402527B8, "卡萨斯的弯火", "Carthus Flame Arc", "把卡萨斯咒术书交给柯弭库斯后购买。", "pyromancy"),
+    _c(0x4025B070, "温暖的火", "Warmth", "誓约「累积者」等级 2 报酬，需上交 30 个枷锁脊椎。", "pyromancy"),
+    _c(0x40252BA0, "魅惑", "Rapport", "把克拉娜咒术书交给卡露拉后购买。", "pyromancy"),
+    _c(0x40282170, "吐岩", "Boulder Heave", "用离群恶魔的灵魂炼成。离群恶魔在卡萨斯地下墓地。", "pyromancy"),
+    _c(0x40256E08, "黑焰", "Black Flame", "把守墓人咒术书交给卡露拉后购买。咒术书在卡萨斯地下墓地沃尼尔Boss房附近。", "pyromancy"),
+    _c(0x4027D350, "黑火球", "Black Fire Orb", "把守墓人咒术书交给卡露拉后购买。", "pyromancy"),
+    _c(0x4024BA58, "黑蛇", "Black Serpent", "用霸王沃尼尔的灵魂炼成。", "pyromancy"),
+)
+
+MIRACLES: Tuple[Collectible, ...] = (
+    _c(0x403540D0, "略施恢复", "Heal Aid", "向祭祀场侍女购买。", "miracle"),
+    _c(0x403567E0, "恢复", "Heal", "救出卡利姆的伊莉娜后向她购买。", "miracle"),
+    _c(0x40356BC8, "中等恢复", "Med Heal", "把卡利姆盲文圣典交给伊莉娜后购买。圣典在不死聚落。", "miracle"),
+    _c(0x40356FB0, "大恢复", "Great Heal", "冷冽谷伊鲁席尔，远处宅邸篝火附近的湖中。", "miracle"),
+    _c(0x40357398, "阳光疗愈", "Soothing Sunlight", "用舞娘的灵魂炼成。", "miracle"),
+    _c(0x40357780, "生命力涌现", "Replenishment", "向伊莉娜购买。", "miracle"),
+    _c(0x40358338, "光芒恩惠", "Bountiful Light", "把洛斯里克盲文圣典交给伊莉娜后购买。圣典在洛斯里克城。", "miracle"),
+    _c(0x40357B68, "阳光滋润", "Bountiful Sunlight", "用罗莎莉亚的灵魂炼成。需先用宣誓剑进入她的房间并击败她。", "miracle"),
+    _c(0x40358720, "治愈眼泪", "Caressing Tears", "向伊莉娜购买。", "miracle"),
+    _c(0x4035B600, "惜别", "Tears of Denial", "把卡利姆盲文圣典交给伊莉娜后购买。", "miracle"),
+    _c(0x4035B9E8, "返回", "Homeward", "向伊莉娜购买。", "miracle"),
+    _c(0x40360420, "寻求建言", "Seek Guidance", "幽邃教堂第一位巨人之后的遗体。", "miracle"),
+    _c(0x40365DF8, "金石之誓", "Sacred Oath", "誓约「太阳战士」等级 1 报酬，需上交 10 枚太阳徽章。", "miracle"),
+    _c(0x4035DD10, "原力", "Force", "把卡利姆盲文圣典交给伊莉娜后购买。", "miracle"),
+    _c(0x4035E4E0, "原力并射", "Emit Force", "卡塔利纳的杰克巴尔多支线：伊鲁席尔厨房事件后获得。", "miracle"),
+    _c(0x4035E0F8, "诸神之怒", "Wrath of the Gods", "罪业之都沼泽区域的遗体。", "miracle"),
+    _c(0x40362B30, "雷枪", "Lightning Spear", "法兰要塞，离群恶魔附近的遗体。", "miracle"),
+    _c(0x40362F18, "巨雷枪", "Great Lightning Spear", "誓约「太阳战士」等级 2 报酬，需上交 30 枚太阳徽章。", "miracle"),
+    _c(0x40363300, "阳光之枪", "Sunlight Spear", "用诸王的灵魂炼成。需完成最终Boss。", "miracle"),
+    _c(0x40389C30, "雷电柱", "Lightning Stake", "烟熏湖巨大沙虫掉落。可用弩炮或近战击杀。", "miracle"),
+    _c(0x403636E8, "风暴落雷", "Lightning Storm", "用无名王者的灵魂炼成。", "miracle"),
+    _c(0x4038C340, "天使光柱", "Divine Pillars of Light", "大书库三名金翼骑士下方的笼子遗体。", "miracle"),
+    _c(0x40395F80, "祝福武器", "Blessed Weapon", "把洛斯里克盲文圣典交给伊莉娜后购买。", "miracle"),
+    _c(0x4036C770, "雷电剑", "Lightning Blade", "伊鲁席尔地下监牢，电梯中途跳下的遗体。", "miracle"),
+    _c(0x4036CB58, "暗月光剑", "Darkmoon Blade", "誓约「暗月之剑」等级 2 报酬，需上交 30 个约定之证。", "miracle"),
+    _c(0x40365240, "魔力防护", "Magic Barrier", "把洛斯里克盲文圣典交给伊莉娜后购买。", "miracle"),
+    _c(0x40365628, "大魔力防护", "Great Magic Barrier", "古龙顶端，哈贝尔附近的岩架遗体。", "miracle"),
+    _c(0x40378AC0, "黑剑", "Dark Blade", "把隆道尔盲文圣典交给卡露拉购买。不要交给伊莉娜，否则她会无法继续交易。", "miracle"),
+    _c(0x4036A448, "沉默禁令", "Vow of Silence", "把隆道尔盲文圣典交给卡露拉购买。", "miracle"),
+    _c(0x40387520, "死者活化", "Dead Again", "把隆道尔盲文圣典交给卡露拉购买。", "miracle"),
+    _c(0x4039ADA0, "赎罪", "Atonement", "法兰要塞的遗体。", "miracle"),
+    _c(0x40398690, "幽邃庇佑", "Deep Protection", "把幽邃盲文圣典交给卡露拉购买。", "miracle"),
+    _c(0x40363AD0, "侵蚀", "Gnaw", "把幽邃盲文圣典交给卡露拉购买。", "miracle"),
+    _c(0x40363EB8, "朵丽丝的侵蚀", "Dorhys' Gnawing", "冷冽谷伊鲁席尔，导师掉落。", "miracle"),
+    _c(0x4038EA50, "猎命镰刀", "Lifehunt Scythe", "用艾尔德利奇的灵魂炼成。", "miracle"),
+)
+
+# 107 rings required for Master of Rings. DLC +3 rings and Chillbite are excluded.
+RINGS: Tuple[Collectible, ...] = (
+    _c(0x20004E20, "生命戒指", "Life Ring", "出生陪葬品可选；交付追梦者的骨灰后也可向侍女购买。", "ring"),
+    _c(0x20004E21, "生命戒指+1", "Life Ring+1", "二周目：不死聚落，杰克巴尔多准备迎战火焰恶魔处附近可落下的位置。", "ring", 1),
+    _c(0x20004E22, "生命戒指+2", "Life Ring+2", "二周目起：洛斯里克城飞龙旁人脓房间外侧阳台，向右下方前进后的遗体。", "ring", 1),
+    _c(0x20004E23, "生命戒指+3", "Life Ring+3", "三周目：无主墓地，洛斯里克王子王座后方。", "ring", 2),
+    _c(0x20004FBA, "太阳公主戒指", "Sun Princess Ring", "艾尔德利奇Boss房旁电梯上到二层，葛维艾薇雅房间。", "ring"),
+    _c(0x200050DC, "原素戒指", "Estus Ring", "传火祭祀场左侧塔底，需先向侍女购买塔之钥匙。", "ring"),
+    _c(0x200050E6, "原素灰戒指", "Ashen Estus Ring", "无主墓地第一座篝火左侧棺材，周围有鸦人。", "ring"),
+    _c(0x20004E2A, "绿花戒指", "Chloranthy Ring", "不死聚落击败火焰恶魔后，从屋顶跳到邻塔，底层木箱下。", "ring"),
+    _c(0x20004E2B, "绿花戒指+1", "Chloranthy Ring+1", "二周目：冷冽谷沙力万雾门附近落下，太阳长子戒指祭坛背面。", "ring", 1),
+    _c(0x20004E2C, "绿花戒指+2", "Chloranthy Ring+2", "三周目：活祭品之路第一座篝火附近，喷毒鸦人左侧可落下的岩架。", "ring", 2),
+    _c(0x20004E34, "哈维尔戒指", "Havel's Ring", "用离群恶魔的灵魂炼成。", "ring"),
+    _c(0x20004E35, "哈维尔戒指+1", "Havel's Ring+1", "二周目：古龙顶端，龙体石祭坛下方建筑背面。", "ring", 1),
+    _c(0x20004E36, "哈维尔戒指+2", "Havel's Ring+2", "三周目：伊鲁席尔「囚徒塔」篝火下方木梁。", "ring", 2),
+    _c(0x20004E3E, "宠爱戒指", "Ring of Favor", "冷冽谷击败沙力万的野兽后，噬神守护人誓约点附近。", "ring"),
+    _c(0x20004E3F, "宠爱戒指+1", "Ring of Favor+1", "二周目：沙力万篝火房间楼上。", "ring", 1),
+    _c(0x20004E40, "宠爱戒指+2", "Ring of Favor+2", "三周目：幽邃教堂前往罗莎莉亚房间的梁上，持大斧敌人后方。", "ring", 2),
+    _c(0x20005046, "囚徒链", "Prisoner's Chain", "用英雄古达的灵魂炼成。", "ring"),
+    _c(0x20004E48, "钢铁庇佑戒指", "Ring of Steel Protection", "古龙顶端古老飞龙Boss场，敲钟后右侧下行，沿窄边走到尽头。", "ring"),
+    _c(0x20004E49, "钢铁庇佑戒指+1", "Ring of Steel Protection+1", "二周目：无主墓地，祭祀场使用塔之钥匙的塔后方。", "ring", 1),
+    _c(0x20004E4A, "钢铁庇佑戒指+2", "Ring of Steel Protection+2", "三周目：卡萨斯地下墓地桥下石柱上。", "ring", 2),
+    _c(0x20004E66, "魔力方石戒指", "Magic Stoneplate Ring", "妖王庭院雾门前持大剑的洛斯里克骑士掉落。", "ring"),
+    _c(0x20004E67, "魔力方石戒指+1", "Magic Stoneplate Ring+1", "二周目：法兰要塞沼泽前篝火右转，蜥蜴人聚集处。", "ring", 1),
+    _c(0x20004E68, "魔力方石戒指+2", "Magic Stoneplate Ring+2", "三周目：罪业之都篝火附近下行阶梯尽头。", "ring", 2),
+    _c(0x20004E52, "火焰方石戒指", "Flame Stoneplate Ring", "不死聚落，通往活祭品之路的教堂外树上吊着的尸体，用弓或投掷物打落。", "ring"),
+    _c(0x20004E53, "火焰方石戒指+1", "Flame Stoneplate Ring+1", "二周目：罪业之都毒沼建筑梯子上去后的屋顶遗体。", "ring", 1),
+    _c(0x20004E54, "火焰方石戒指+2", "Flame Stoneplate Ring+2", "三周目：烟熏湖恶魔遗迹，黑骑士所在隐藏墙内。", "ring", 2),
+    _c(0x20004E5C, "雷电方石戒指", "Thunder Stoneplate Ring", "古龙顶端第二座篝火后，木架附近梯子上去。", "ring"),
+    _c(0x20004E5D, "雷电方石戒指+1", "Thunder Stoneplate Ring+1", "二周目：卡萨斯地下墓地，卡萨斯乳戒附近的罐子堆。", "ring", 1),
+    _c(0x20004E5E, "雷电方石戒指+2", "Thunder Stoneplate Ring+2", "三周目：猎龙铠甲雾门前，从栏杆缺口落到下层屋顶。", "ring", 2),
+    _c(0x20004E70, "暗方石戒指", "Dark Stoneplate Ring", "亚诺尔隆德，沙力万篝火后巨人与主教施法区域下方。", "ring"),
+    _c(0x20004E71, "暗方石戒指+1", "Dark Stoneplate Ring+1", "二周目：洛斯里克城飞龙人脓旁房间外阳台。", "ring", 1),
+    _c(0x20004E72, "暗方石戒指+2", "Dark Stoneplate Ring+2", "三周目：法兰要塞「城塞遗迹」篝火，熄灭火焰后的断墙后方。", "ring", 2),
+    _c(0x20004E7A, "斑驳方石戒指", "Speckled Stoneplate Ring", "烟熏湖，引诱弩炮射碎对面砖墙后进入。", "ring"),
+    _c(0x20004E7B, "斑驳方石戒指+1", "Speckled Stoneplate Ring+1", "二周目：灰烬墓地第一只结晶蜥蜴附近。", "ring", 1),
+    _c(0x20004E84, "抗血戒指", "Bloodbite Ring", "不死聚落下水道巨大老鼠掉落。", "ring"),
+    _c(0x20004E85, "抗血戒指+1", "Bloodbite Ring+1", "二周目：烟熏湖弩炮前方。", "ring", 1),
+    _c(0x20004E8E, "抗毒戒指", "Poisonbite Ring", "幽邃教堂捷径附近，结晶蜥蜴后方。", "ring"),
+    _c(0x20004E8F, "抗毒戒指+1", "Poisonbite Ring+1", "二周目：不死聚落巨人射箭区域，白桦树旁水井后方遗体。", "ring", 1),
+    _c(0x20004E98, "抗咒戒指", "Cursebite Ring", "罪业之都木桥下毒沼洞穴。", "ring"),
+    _c(0x20004EA2, "抗咒咬戒指", "Fleshbite Ring", "大书库上层书架后方，咒死爪敌人附近角落。", "ring"),
+    _c(0x20004EA3, "抗咒咬戒指+1", "Fleshbite Ring+1", "二周目：洛斯里克高墙，会变形的敌人附近屋顶。", "ring", 1),
+    _c(0x20004FEC, "骑士戒指", "Knight's Ring", "洛斯里克城太阳祭坛附近。", "ring"),
+    _c(0x20004FF6, "猎人戒指", "Hunter's Ring", "大书库三名金翼骑士所在塔顶。", "ring"),
+    _c(0x20004EB6, "学者戒指", "Scholar Ring", "大书库拉动隐藏拉杆后，椅子上的遗体。", "ring"),
+    _c(0x20004EC0, "祭仪长戒指", "Priestess Ring", "无主墓地侍女出售；击杀她也会掉落。", "ring"),
+    _c(0x20004FA6, "贪婪金蛇戒指", "Covetous Gold Serpent Ring", "伊鲁席尔地下监牢，杰克巴尔多被关押处附近，需古牢钥匙。", "ring"),
+    _c(0x20004FA7, "贪婪金蛇戒指+1", "Covetous Gold Serpent Ring+1", "二周目：尤尔希卡教堂外黑暗房间出口右侧破栏杆下方。", "ring", 1),
+    _c(0x20004FA8, "贪婪金蛇戒指+2", "Covetous Gold Serpent Ring+2", "三周目：无名王者Boss后场地右侧第三段阶梯顶端。", "ring", 2),
+    _c(0x20004FB0, "贪婪银蛇戒指", "Covetous Silver Serpent Ring", "传火祭祀场屋顶梁上隐藏墙后的宝箱。可从树跳上屋顶，或之后用塔之钥匙。", "ring"),
+    _c(0x20004FB1, "贪婪银蛇戒指+1", "Covetous Silver Serpent Ring+1", "二周目：伊鲁席尔地下监牢捷径电梯中途落下。", "ring", 1),
+    _c(0x20004FB2, "贪婪银蛇戒指+2", "Covetous Silver Serpent Ring+2", "三周目：不死聚落火焰恶魔区域，小屋屋顶。", "ring", 2),
+    _c(0x20004F56, "圣女戒指", "Saint's Ring", "向伊莉娜购买，300魂。", "ring"),
+    _c(0x20004F60, "幽邃戒指", "Deep Ring", "幽邃教堂外侧塔上的主教掉落。", "ring"),
+    _c(0x20004F6A, "暗月戒指", "Darkmoon Ring", "誓约「暗月之剑」等级 1 报酬，需上交 10 个约定之证。", "ring"),
+    _c(0x20004F06, "幼龙戒指", "Young Dragon Ring", "魔法师初始持有；向欧贝克购买一定数量法术后也会赠送。", "ring"),
+    _c(0x20004F07, "咆哮龙徽戒指", "Bellowing Dragoncrest Ring", "伊鲁席尔地下监牢，用狱吏钥匙打开的门后，下方岩石上。", "ring"),
+    _c(0x20004F10, "大沼戒指", "Great Swamp Ring", "咒术师初始持有；活祭品之路大螃蟹也会掉落。", "ring"),
+    _c(0x20004F11, "魔女戒指", "Witch's Ring", "卡萨斯地下墓地，离群恶魔之后通往「废弃墓地」篝火的走廊尽头遗体。", "ring"),
+    _c(0x20004F1A, "莫恩戒指", "Morne's Ring", "活祭品之路第一与第二座篝火之间的桥下。", "ring"),
+    _c(0x20004F1B, "太阳长子戒指", "Ring of the Sun's First Born", "冷冽谷沙力万房间外栏杆翻滚落下，祭坛上。", "ring"),
+    _c(0x20004F2E, "伫立龙印戒指", "Lingering Dragoncrest Ring", "法兰要塞，白桦树旁大螃蟹掉落。", "ring"),
+    _c(0x20004F2F, "伫立龙印戒指+1", "Lingering Dragoncrest Ring+1", "二周目：活祭品之路磔罚森林篝火下方螃蟹旁。", "ring", 1),
+    _c(0x20004F30, "伫立龙印戒指+2", "Lingering Dragoncrest Ring+2", "三周目：大书库金翼骑士圆顶，梯子对面壁龛遗体。", "ring", 2),
+    _c(0x20004F38, "古老戒指", "Sage Ring", "活祭品之路沼泽左侧房间，落下后右转。", "ring"),
+    _c(0x20004F39, "古老戒指+1", "Sage Ring+1", "二周目：大书库金翼骑士屋顶下方房梁。", "ring", 1),
+    _c(0x20004F3A, "古老戒指+2", "Sage Ring+2", "三周目：妖王庭院电梯中途落下，跳到另一段断阶。", "ring", 2),
+    _c(0x20004F4C, "幽暗宝冠戒指", "Dusk Crown Ring", "伊鲁席尔地下监牢最下层，六名狱吏巡逻区域旁牢房。", "ring"),
+    _c(0x20004EE8, "狮子戒指", "Leo Ring", "冷冽谷葛维艾薇雅画像房间二楼宝箱。", "ring"),
+    _c(0x20004EDE, "狼戒指", "Wolf Ring", "誓约「法兰守卫」等级 2 报酬，需上交 30 个狼血剑草。", "ring"),
+    _c(0x20004EDF, "狼戒指+1", "Wolf Ring+1", "二周目：法兰要塞「城塞遗迹」篝火建筑外遗体。", "ring", 1),
+    _c(0x20004EE0, "狼戒指+2", "Wolf Ring+2", "三周目：灰烬墓地击败古达后，金门左侧。", "ring", 2),
+    _c(0x20004F92, "鹰戒指", "Hawk Ring", "不死聚落高塔顶端巨人掉落。", "ring"),
+    _c(0x20004F9C, "黄蜂戒指", "Hornet Ring", "无主墓地，黑骑士守卫处后方。", "ring"),
+    _c(0x20005000, "骑士猎手戒指", "Knight Slayer's Ring", "击败卡萨斯地下墓地或烟熏湖的骑士猎手佐里格。", "ring"),
+    _c(0x2000506E, "邪眼戒指", "Ring of the Evil Eye", "推进安里支线后获得。不要告诉她霍拉斯的下落，或之后在教堂再对话。", "ring"),
+    _c(0x2000506F, "邪眼戒指+1", "Ring of the Evil Eye+1", "二周目：幽邃主教群Boss前祭坛后方。", "ring", 1),
+    _c(0x20005070, "邪眼戒指+2", "Ring of the Evil Eye+2", "三周目：洛斯里克高墙，有原素碎片的房间角落。", "ring", 2),
+    _c(0x20005082, "法兰戒指", "Farron Ring", "击败深渊监视者后与霍克伍德对话。", "ring"),
+    _c(0x2000515E, "龙鳞戒指", "Dragonscale Ring", "妖王庭院第二座捷径电梯中途落下。", "ring"),
+    _c(0x200050F0, "马脚戒指", "Horsehoof Ring", "向帕奇购买；击杀他也会掉落。", "ring"),
+    _c(0x20004EAC, "木纹戒指", "Wood Grain Ring", "交付东方人的骨灰后向侍女购买。", "ring"),
+    _c(0x20004EAD, "木纹戒指+1", "Wood Grain Ring+1", "二周目：妖王庭院第一座电梯后方底部。", "ring", 1),
+    _c(0x20004EAE, "木纹戒指+2", "Wood Grain Ring+2", "三周目：冷冽谷银骑士房间外侧右转壁龛。", "ring", 2),
+    _c(0x2000503C, "弗洛伊德戒指", "Flynn's Ring", "不死聚落火焰恶魔区域最高屋顶遗体。", "ring"),
+    _c(0x2000500A, "魔力咬戒指", "Magic Clutch Ring", "尤尔希卡教堂篝火返回方向，火焰魔女附近隐藏墙后。", "ring"),
+    _c(0x2000501E, "火焰咬戒指", "Fire Clutch Ring", "不死聚落断桥尽头，悬崖下篝火上方。", "ring"),
+    _c(0x20005014, "雷电咬戒指", "Lightning Clutch Ring", "古龙顶端，古老飞龙入口左侧遗体。", "ring"),
+    _c(0x20005028, "暗咬戒指", "Dark Clutch Ring", "伊鲁席尔地下监牢，巨人之后老鼠走廊尽头的宝箱怪。", "ring"),
+    _c(0x20004ECA, "红色泪石戒指", "Red Tearstone Ring", "洛斯里克城猎龙铠甲雾门左侧电梯旁阳台。", "ring"),
+    _c(0x20004ED4, "蓝色泪石戒指", "Blue Tearstone Ring", "救出葛雷瑞特后，他会赠送。", "ring"),
+    _c(0x200050B4, "洛伊德剑戒指", "Lloyd's Sword Ring", "幽邃教堂入口巨人附近岩架遗体。", "ring"),
+    _c(0x200050BE, "洛伊德盾戒指", "Lloyd's Shield Ring", "交付圣骑士的骨灰后向侍女购买。", "ring"),
+    _c(0x20004FE2, "卡萨斯乳戒", "Carthus Milkring", "卡萨斯地下墓地第一座篝火后，满是罐子的房间。", "ring"),
+    _c(0x200050FA, "卡萨斯血戒", "Carthus Bloodring", "卡萨斯地下墓地第二座篝火后，车轮骷髅区域。", "ring"),
+    _c(0x2000510E, "教宗右眼", "Pontiff's Right Eye", "冷冽谷大桥上的沙力万野兽掉落；若第一次没打死，会掉到桥下。", "ring"),
+    _c(0x20005136, "教宗左眼", "Pontiff's Left Eye", "用冷冽谷的玻尔多灵魂炼成。", "ring"),
+    _c(0x2000508C, "艾尔德利奇红宝石", "Aldrich's Ruby", "亚诺尔隆德深层诅咒者掉落。", "ring"),
+    _c(0x20005096, "艾尔德利奇蓝宝石", "Aldrich's Sapphire", "幽邃教堂深层诅咒者掉落。", "ring"),
+    _c(0x20004FC4, "银猫戒指", "Silvercat Ring", "完成希里丝支线：帮助她击败克林特后回祭祀场对话。注意：向罗莎莉亚献上舌头会使希里丝敌对。", "ring"),
+    _c(0x20004F42, "沉眠龙徽戒指", "Slumbering Dragoncrest Ring", "向欧贝克购买放出声响、法兰快剑、隐形身躯、致命水银、密探后，他会赠送并同时给「密探」动作。", "ring"),
+    _c(0x20005064, "遮蔽戒指", "Obscuring Ring", "誓约「罗莎莉亚的指头」等级 1 报酬。建议先拿到银猫戒指再加深誓约。", "ring"),
+    _c(0x20005050, "虚伪黑暗戒指", "Untrue Dark Ring", "向尤莉雅购买。需先让尤艾尔引出力量五次并等他死后，尤莉雅才会出现。", "ring"),
+    _c(0x20004FD8, "虚伪白色戒指", "Untrue White Ring", "向尤莉雅购买。", "ring"),
+    _c(0x20005104, "反转戒指", "Reversal Ring", "亚诺尔隆德暗月灵庙，隐藏墙后祭坛右侧。", "ring"),
+    _c(0x20004FCE, "骷髅戒指", "Skull Ring", "击杀鲁道斯，或在开启下一轮回前调查他的王座。", "ring"),
+    _c(0x20005078, "灾厄戒指", "Calamity Ring", "古龙顶端「龙人灵庙」篝火旁祭坛，使用动作「踏上古龙道路」。", "ring"),
+    _c(0x20004EF2, "牺牲戒指", "Ring of Sacrifice", "洛斯里克高墙跳上雨棚；也可在活祭品之路、妖王庭院拾取，或向尤莉雅/侍女购买。成就只需获得过一次。", "ring"),
+)
+
+GESTURES: Tuple[Collectible, ...] = (
+    _c(0x40002329, "指向前方", "Point Forward", "初始自带。", "gesture", gesture_slot=0),
+    _c(0x40002330, "向上指", "Point Up", "初始自带。", "gesture", gesture_slot=1),
+    _c(0x40002331, "向下指", "Point Down", "初始自带。", "gesture", gesture_slot=2),
+    _c(0x4000232E, "挥手", "Wave", "初始自带。", "gesture", gesture_slot=3),
+    _c(0x40002328, "招手", "Beckon", "在传火祭祀场与隆道尔的尤艾尔对话。需先在不死聚落接受他的服务。", "gesture", gesture_slot=4),
+    _c(0x40002341, "呼叫", "Call Over", "在祭祀场屋顶树巢向鸟巢丢下「返回骨片」进行交换即可获得（同时得铁腕甲）。", "gesture", gesture_slot=5),
+    _c(0x40002337, "欢迎", "Welcome", "在不死聚落救出大沼的柯弭库斯后，在祭祀场与他对话。", "gesture", gesture_slot=6),
+    _c(0x40002345, "称赞", "Applause", "推进无名指的李奥纳德支线（击败暗灵拿到完整红眼眸宝珠后），在祭祀场与他对话。", "gesture", gesture_slot=7),
+    _c(0x40002343, "沉静意志", "Quiet Resolve", "安里支线推进到冷冽谷「尤尔希卡教堂」篝火旁后与她对话。", "gesture", gesture_slot=8),
+    _c(0x4000232C, "开心跳跃", "Jump for Joy", "初始自带。", "gesture", gesture_slot=9),
+    _c(0x40002338, "喜悦", "Joy", "初始自带。", "gesture", gesture_slot=10),
+    _c(0x4000233A, "高举双手狂喜", "Rejoice", "杰克巴尔多支线：在幽邃教堂井中交还洋葱骑士套装后获得。", "gesture", gesture_slot=11),
+    _c(0x4000232A, "欢呼", "Hurrah!", "在祭祀场与铁匠安德烈对话（或归还巨人的余烬/交谈后获得）。", "gesture", gesture_slot=12),
+    _c(0x4000232F, "赞美太阳", "Praise the Sun", "在洛斯里克城太阳祭坛前祈祷获得。", "gesture", gesture_slot=13),
+    _c(0x40002339, "致上谢意！", "My Thanks!", "在卡萨斯地下墓地或烟熏湖击败骑士猎手佐里格（或被他击败）。", "gesture", gesture_slot=14),
+    _c(0x4000232B, "鞠躬", "Bow", "初始自带。", "gesture", gesture_slot=15),
+    _c(0x40002335, "郑重鞠躬", "Proper Bow", "向罗莎莉亚献上至少 1 个发青舌头，并在击败深渊监视者前于法兰要塞（城塞遗迹篝火附近塔旁）召唤黄色手指的海泽尔。注意：献舌头会使希里丝敌对，建议与希里丝线跨周目分开做。", "gesture", gesture_slot=16),
+    _c(0x4000233D, "贵族式鞠躬", "Dignified Bow", "尤艾尔引出力量五次并死亡后，隆道尔的尤莉雅出现在祭祀场，与她对话获得。", "gesture", gesture_slot=17),
+    _c(0x4000232D, "战前鞠躬", "Duel Bow", "保持与隆道尔阵营友好，在深渊监视者或教宗沙力万战前召唤「隆道尔的白影」获得。", "gesture", gesture_slot=18),
+    _c(0x40002347, "不死队礼仪", "Legion Etiquette", "在法兰要塞高塔与法兰老狼对话祈祷。", "gesture", gesture_slot=19),
+    _c(0x40002348, "暗月誓约礼", "Darkmoon Loyalty", "交付追梦者的骨灰给侍女后，希里丝再次出现在祭祀场，与她对话获得。", "gesture", gesture_slot=20),
+    _c(0x4000233C, "以剑立誓", "By My Sword", "在深渊监视者或教宗沙力万雾门前召唤「黑手歌德希尔特」获得。", "gesture", gesture_slot=21),
+    _c(0x40002336, "祈祷", "Prayer", "在不死聚落牢房救出卡利姆的伊莉娜时选择「触碰她」。", "gesture", gesture_slot=22),
+    _c(0x4000234B, "沉默的同伴", "Silent Ally", "向彼海姆的欧贝克购买放出声响、法兰快剑、隐形身躯、致命水银（任选其三并买密探）后对话获得。", "gesture", gesture_slot=23),
+    _c(0x4000233B, "休息", "Rest", "第一次在营火休息获得。", "gesture", gesture_slot=24),
+    _c(0x40002342, "失意", "Collapse", "在祭祀场与脱逃者霍克伍德对话。", "gesture", gesture_slot=25),
+    _c(0x40002344, "帕奇蹲", "Patches Squat", "不屈的帕奇在祭祀场二楼就座后，与他对话获得。DLC 中拉普支线也可补发。", "gesture", gesture_slot=26),
+    _c(0x40002334, "跪地求饶", "Prostration", "被帕奇锁在祭祀场高塔或幽邃教堂坑害后，他请求原谅时选择「不原谅」。", "gesture", gesture_slot=27),
+    _c(0x4000234A, "干杯", "Toast", "杰克巴尔多支线：在不死聚落击败火焰恶魔后对话，或在冷冽谷厨房对话获得。", "gesture", gesture_slot=28),
+    _c(0x40002349, "睡觉", "Sleep", "杰克巴尔多支线：干杯后继续对话直到他睡着（不死聚落或冷冽谷厨房）。", "gesture", gesture_slot=29),
+    _c(0x4000233F, "蜷缩", "Curl Up", "把罗蕾塔的骨头交给小偷葛雷瑞特，刷新地图后再与他对话。", "gesture", gesture_slot=30),
+    _c(0x40002340, "伸展四肢", "Stretch Out", "罪业之都篝火旁的遗体处直接拾取。", "gesture", gesture_slot=31),
+    _c(0x40002346, "踏上古龙道路", "Path of the Dragon", "击败妖王欧斯罗艾斯后，在后方通道尽头的遗体处拾取。", "gesture", gesture_slot=32),
+)
+
+UPGRADE_ITEMS: Tuple[Collectible, ...] = (
+    _c(0x4000085F, "不死人骨片", "Undead Bone Shard", "全游戏共 10 片。烧到营火可把营火强化到最高，解锁「最高级营火」。常见位置：不死聚落塔底、活祭品之路、法兰要塞、卡萨斯、冷冽谷、伊鲁席尔监牢、洛斯里克城、大书库。", "upgrade"),
+    _c(0x4000085D, "原素碎片", "Estus Shard", "全游戏共 11 片。交给铁匠可把原素瓶强化到+10，解锁「最高级原素瓶」。", "upgrade"),
+)
+
+COLLECTIBLES_BY_CATEGORY: Dict[str, Tuple[Collectible, ...]] = {
+    "sorcery": SORCERIES,
+    "pyromancy": PYROMANCIES,
+    "miracle": MIRACLES,
+    "ring": RINGS,
+    "gesture": GESTURES,
+    "upgrade": UPGRADE_ITEMS,
+}
+
+ACHIEVEMENTS: Tuple[AchievementDef, ...] = (
+    AchievementDef("ACH41", "点燃营火", "Enkindle", "点燃第一座营火。", "离开灰烬墓地后，在传火祭祀场点燃营火。"),
+    AchievementDef("ACH42", "得到火的力量", "Embrace the Flame", "第一次成为余火宿主。", "使用余火，或在击败部分Boss后自动进入余火状态。"),
+    AchievementDef("ACH27", "“灰烬审判者”古达", "Iudex Gundyr", "击败“灰烬审判者”古达。", "灰烬墓地终点Boss。注意第二阶段变为脓液形态，可绕后攻击。"),
+    AchievementDef("ACH28", "冷冽谷的玻尔多", "Vordt of the Boreal Valley", "击败冷冽谷的玻尔多。", "洛斯里克高墙尽头Boss。攻击后侧较安全，注意冰冻吐息。"),
+    AchievementDef("ACH29", "咒蚀大树", "Curse-rotted Greatwood", "击败咒蚀大树。", "不死聚落可选Boss。先打破身上卵囊，再攻击腹部。击败后才能把熔炉交给鲁道斯。"),
+    AchievementDef("ACH30", "结晶老者", "Crystal Sage", "击败结晶老者。", "活祭品之路Boss。分身后优先打本体，本体斗篷颜色更深。"),
+    AchievementDef("ACH31", "幽邃主教群", "Deacons of the Deep", "击败幽邃主教群。", "幽邃教堂Boss。攻击发出红光的主教，第二阶段集中打大主教。"),
+    AchievementDef("ACH04", "薪王──深渊的监视者", "Lords of Cinder: Abyss Watchers", "击败深渊监视者。", "法兰要塞Boss。第一阶段会有监视者互相残杀，可等待红眼监视者出场。"),
+    AchievementDef("ACH32", "霸王沃尼尔", "High Lord Wolnir", "击败霸王沃尼尔。", "卡萨斯地下墓地Boss。打碎他双手的金色手镯。"),
+    AchievementDef("ACH33", "教宗沙力万", "Pontiff Sulyvahn", "击败教宗沙力万。", "冷冽谷Boss。第二阶段会出现分身，优先处理分身或拉开距离。"),
+    AchievementDef("ACH06", "薪王──吞噬神明的艾尔德利奇", "Lord of Cinder: Aldrich, Devourer of Gods", "击败艾尔德利奇。", "亚诺尔隆德Boss。追踪箭雨时绕柱跑，本体出现后打头部。"),
+    AchievementDef("ACH05", "薪王──巨人尤姆", "Lord of Cinder: Yhorm the Giant", "击败巨人尤姆。", "罪业之都Boss。王座旁有风暴管束者，蓄力后可对尤姆造成巨额伤害。杰克巴尔多支线可协助。"),
+    AchievementDef("ACH34", "冷冽谷的舞娘", "Dancer of the Boreal Valley", "击败冷冽谷的舞娘。", "把三个薪王骨灰放上王座后，祭祀场会强制开战。也可提前击杀艾玛触发。"),
+    AchievementDef("ACH35", "猎龙铠甲", "Dragonslayer Armour", "击败猎龙铠甲。", "洛斯里克城Boss。注意场边飞龙喷火，可把铠甲引到喷火路径。"),
+    AchievementDef("ACH07", "薪王──洛斯里克王子", "Lord of Cinder: Lothric, Younger Prince", "击败洛斯里克王子。", "大书库尽头Boss。先打倒洛里安，再阻止洛斯里克复活他。"),
+    AchievementDef("ACH36", "老恶魔王", "Old Demon King", "击败老恶魔王。", "烟熏湖可选Boss。火抗装备和剧烈出汗很有用。"),
+    AchievementDef("ACH37", "妖王欧斯罗艾斯", "Oceiros, the Consumed King", "击败妖王欧斯罗艾斯。", "妖王庭院Boss。第二阶段会冲锋和喷吐，注意脚下冰雾。"),
+    AchievementDef("ACH38", "英雄古达", "Champion Gundyr", "击败英雄古达。", "无主墓地Boss。比序章古达更具攻击性，注意踢技和肩撞。"),
+    AchievementDef("ACH39", "古老飞龙", "Ancient Wyvern", "击败古老飞龙。", "古龙顶端。从左侧绕到高处，跳下对其头部做下落攻击可一击击败。"),
+    AchievementDef("ACH40", "无名王者", "The Nameless King", "击败无名王者。", "古龙顶端隐藏Boss。先打飞龙，再打无名王者。雷抗和耐心很重要。"),
+    AchievementDef("ACH25", "无主墓地", "Untended Graves", "抵达无主墓地。", "妖王庭院击败妖王后继续前进，进入黑暗版本的祭祀场区域。"),
+    AchievementDef("ACH26", "古龙顶端", "Archdragon Peak", "抵达古龙顶端。", "击败妖王欧斯罗艾斯后拾取「踏上古龙道路」动作，再前往伊鲁席尔地下监牢外侧平台，对龙人雕像旁的毯子使用该动作。"),
+    AchievementDef("ACH18", "誓约「青教」", "Covenant: Way of Blue", "发现青教誓约。", "洛斯里克高墙见到艾玛后，回祭祀场与她对话获得青教旗。"),
+    AchievementDef("ACH17", "誓约「太阳战士」", "Covenant: Warrior of Sunlight", "发现太阳战士誓约。", "洛斯里克城破坏龙脚后，在阳光祭坛祈祷。"),
+    AchievementDef("ACH22", "誓约「累积者」", "Covenant: Mound-makers", "发现累积者誓约。", "不死聚落被吊笼带走，或之后在同一区域与霍克伍德相关的笼子NPC对话加入。"),
+    AchievementDef("ACH19", "誓约「青之守护者」", "Covenant: Blue Sentinels", "发现青之守护者誓约。", "活祭品之路半要塞篝火与安里对话，或之后在教堂找她。"),
+    AchievementDef("ACH21", "誓约「罗莎莉亚的指头」", "Covenant: Rosaria's Fingers", "发现罗莎莉亚的指头誓约。", "幽邃教堂楼上见罗莎莉亚。注意：献上舌头会让希里丝敌对。"),
+    AchievementDef("ACH23", "誓约「法兰守卫」", "Covenant: Watchdogs of Farron", "发现法兰守卫誓约。", "法兰要塞与老狼对话。"),
+    AchievementDef("ACH24", "誓约「吞噬神明的守护人」", "Covenant: Aldrich Faithful", "发现吞噬神明的守护人誓约。", "冷冽谷击败两只沙力万野兽后，与大主教麦克唐纳对话。"),
+    AchievementDef("ACH20", "誓约「暗月之剑」", "Covenant: Blade of the Darkmoon", "发现暗月之剑誓约。", "完成希里丝支线或获得暗月剑相关道具后，在亚诺尔隆德隐藏的暗月灵庙加入。"),
+    AchievementDef("ACH08", "极致武器强化", "Supreme Weapon Reinforcement", "将任一武器强化到极限。", "普通武器强化到+10，或 Boss/特殊武器强化到+5。需要楔形石原盘或龙鳞/光辉楔形石。"),
+    AchievementDef("ACH09", "所有的质变强化", "Master of Infusion", "完成所有质变强化。", "向铁匠进行全部 15 种质变：厚重、锋利、熟练、晶体、愚人、火焰、混沌、雷电、深远、暗、毒、血、粗制、祝福、游魂。需先交付对应灰烬。"),
+    AchievementDef("ACH10", "所有的魔法", "Master of Sorceries", "取得全部 34 种魔法。", "救出欧贝克并交付全部卷轴；救出卡露拉；完成相关灵魂炼成与誓约。DLC法术不计入。", "sorcery"),
+    AchievementDef("ACH11", "所有的咒术", "Master of Pyromancies", "取得全部 27 种咒术。", "救出柯弭库斯与卡露拉，交付全部咒术书，并完成灵魂炼成与累积者等级2。DLC咒术不计入。", "pyromancy"),
+    AchievementDef("ACH12", "所有的奇迹", "Master of Miracles", "取得全部 35 种奇迹。", "救出伊莉娜，交付三本光明圣典；黑暗圣典交给卡露拉。再完成誓约与灵魂炼成。若已集齐但成就未跳，可把奇迹存入仓库再取回。", "miracle"),
+    AchievementDef("ACH13", "所有的戒指", "Master of Rings", "取得全部 107 枚戒指。", "需要三周目。+1 多在二周目，+2 与生命戒指+3 在三周目。DLC戒指不计入。不要卖掉戒指。", "ring"),
+    AchievementDef("ACH14", "所有的肢体动作", "Master of Expression", "学会全部 33 种肢体动作。", "多数来自 NPC 对话与支线。已支持从存档动作表直接读取当前角色缺口；「郑重鞠躬」与希里丝线互斥，建议跨周目补齐。", "gesture"),
+    AchievementDef("ACH15", "最高级营火", "Ultimate Bonfire", "将营火强化到最高。", "收集全部 10 个不死人骨片并在营火燃烧。骨片用掉后不会留在背包，请以 Steam 成就为准。", "upgrade"),
+    AchievementDef("ACH16", "最高级原素瓶", "Ultimate Estus", "将原素瓶强化到最高。", "收集全部 11 个原素碎片并交给铁匠，强化到+10。", "upgrade"),
+    AchievementDef("ACH01", "初始之火的继承者", "To Link the First Flame", "达成「初始之火的继承者」结局。", "击败薪王化身后，直接在初始火炉前跪地传火。"),
+    AchievementDef("ACH03", "火的篡位者", "The Usurpation of Fire", "达成「火的篡位者」结局。", "完成隆道尔支线：尤艾尔引出力量五次，尤莉雅出现，获得 8 个黑暗印记，并在最终战前与安里完成婚礼，最后触碰火炉。"),
+    AchievementDef("ACH02", "传火终结", "The End of Fire", "达成「传火终结」结局。", "把防火女的眼眸交给防火女，击败薪王化身后召唤她，选择终结火焰。眼眸在无主墓地隐藏区域。"),
+    AchievementDef("ACH00", "黑暗灵魂", "The Dark Soul", "获得全部成就。", "完成其余 42 项成就后自动解锁。三个结局必须跨周目完成。"),
+)
+
+
+def all_trackable_ids() -> List[int]:
+    ids: List[int] = []
+    for group in COLLECTIBLES_BY_CATEGORY.values():
+        ids.extend(item.item_id for item in group)
+    return ids
+
+
+def catalog_counts() -> Dict[str, int]:
+    return {key: len(value) for key, value in COLLECTIBLES_BY_CATEGORY.items()} | {
+        "achievement": len(ACHIEVEMENTS)
+    }

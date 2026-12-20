@@ -1,0 +1,310 @@
+"""Read-only local backup snapshot manager for Dark Souls III saves.
+
+This module strictly reads the player's save file to create independent local
+backup copies. It NEVER writes to, patches, or overwrites the game's live
+DS30000.sl2 file.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from datetime import datetime
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import uuid
+from typing import Dict, List, Optional
+
+from .paths import save_backup_dir
+
+
+@dataclass
+class SaveSnapshot:
+    snapshot_id: str
+    name: str
+    file_path: str
+    source_path: str
+    created_at: str
+    size_bytes: int
+    sha256: str
+    character_name: str = ""
+    character_level: int = 0
+    ng_label: str = ""
+    unlocked_count: int = 0
+    total_count: int = 43
+    is_auto: bool = False
+
+    def to_dict(self) -> Dict[str, object]:
+        data = asdict(self)
+        data["size_mb"] = round(self.size_bytes / (1024 * 1024), 1)
+        data["exists"] = Path(self.file_path).is_file()
+        return data
+
+
+@dataclass
+class BackupConfig:
+    backup_dir: str
+    auto_backup_on_startup: bool = False
+    lock_while_game_running: bool = True
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while True:
+            chunk = fh.read(1024 * 1024)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _safe_slug(text: str) -> str:
+    cleaned = re.sub(r'[\\/:*?"<>|\s]+', "_", text.strip())
+    cleaned = cleaned.strip("._")
+    return cleaned[:32] or "snapshot"
+
+
+class SaveBackupManager:
+    """Manages local read-only copies of DS30000.sl2 and snapshot metadata."""
+
+    def __init__(self, state_root: Optional[Path] = None) -> None:
+        self._state_root = Path(state_root) if state_root else save_backup_dir()
+        self._config_path = self._state_root / "config.json"
+        self._config = self._load_config()
+
+    @property
+    def backup_dir(self) -> Path:
+        return Path(self._config.backup_dir)
+
+    @property
+    def config(self) -> BackupConfig:
+        return self._config
+
+    def _manifest_path(self) -> Path:
+        return self.backup_dir / "snapshots.json"
+
+    def _load_config(self) -> BackupConfig:
+        default_dir = str(self._state_root)
+        if self._config_path.is_file():
+            try:
+                raw = json.loads(self._config_path.read_text(encoding="utf-8"))
+                return BackupConfig(
+                    backup_dir=str(raw.get("backup_dir") or default_dir),
+                    auto_backup_on_startup=bool(raw.get("auto_backup_on_startup", False)),
+                    lock_while_game_running=bool(raw.get("lock_while_game_running", True)),
+                )
+            except (OSError, ValueError, TypeError):
+                pass
+        return BackupConfig(backup_dir=default_dir)
+
+    def _save_config(self) -> None:
+        self._state_root.mkdir(parents=True, exist_ok=True)
+        self._config_path.write_text(
+            json.dumps(asdict(self._config), ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+    def set_backup_dir(self, new_dir: Path) -> Path:
+        resolved = Path(new_dir).expanduser().resolve()
+        resolved.mkdir(parents=True, exist_ok=True)
+        self._config.backup_dir = str(resolved)
+        self._save_config()
+        return resolved
+
+    def update_prefs(
+        self,
+        *,
+        auto_backup_on_startup: Optional[bool] = None,
+        lock_while_game_running: Optional[bool] = None,
+    ) -> BackupConfig:
+        if auto_backup_on_startup is not None:
+            self._config.auto_backup_on_startup = bool(auto_backup_on_startup)
+        if lock_while_game_running is not None:
+            self._config.lock_while_game_running = bool(lock_while_game_running)
+        self._save_config()
+        return self._config
+
+    def _load_snapshots(self) -> List[SaveSnapshot]:
+        manifest = self._manifest_path()
+        if not manifest.is_file():
+            return []
+        try:
+            raw = json.loads(manifest.read_text(encoding="utf-8"))
+            if not isinstance(raw, list):
+                return []
+            items: List[SaveSnapshot] = []
+            for entry in raw:
+                if not isinstance(entry, dict):
+                    continue
+                fp = str(entry.get("file_path") or "")
+                if not fp or not Path(fp).is_file():
+                    continue
+                items.append(
+                    SaveSnapshot(
+                        snapshot_id=str(entry.get("snapshot_id") or uuid.uuid4().hex[:10]),
+                        name=str(entry.get("name") or "未命名备份"),
+                        file_path=fp,
+                        source_path=str(entry.get("source_path") or ""),
+                        created_at=str(entry.get("created_at") or ""),
+                        size_bytes=int(entry.get("size_bytes") or Path(fp).stat().st_size),
+                        sha256=str(entry.get("sha256") or ""),
+                        character_name=str(entry.get("character_name") or ""),
+                        character_level=int(entry.get("character_level") or 0),
+                        ng_label=str(entry.get("ng_label") or ""),
+                        unlocked_count=int(entry.get("unlocked_count") or 0),
+                        total_count=int(entry.get("total_count") or 43),
+                        is_auto=bool(entry.get("is_auto", False)),
+                    )
+                )
+            return items
+        except (OSError, ValueError, TypeError):
+            return []
+
+    def _save_snapshots(self, items: List[SaveSnapshot]) -> None:
+        self.backup_dir.mkdir(parents=True, exist_ok=True)
+        self._manifest_path().write_text(
+            json.dumps([asdict(item) for item in items], ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+    def list_snapshots(self) -> List[SaveSnapshot]:
+        return self._load_snapshots()
+
+    def get_snapshot(self, snapshot_id: str) -> Optional[SaveSnapshot]:
+        for item in self._load_snapshots():
+            if item.snapshot_id == snapshot_id:
+                return item
+        return None
+
+    def create_snapshot(
+        self,
+        source_save: Path,
+        name: str = "",
+        *,
+        is_auto: bool = False,
+        character_name: str = "",
+        character_level: int = 0,
+        ng_label: str = "",
+        unlocked_count: int = 0,
+        total_count: int = 43,
+    ) -> SaveSnapshot:
+        src = Path(source_save)
+        if not src.is_file():
+            raise FileNotFoundError(f"未找到有效存档文件：{src}")
+
+        self.backup_dir.mkdir(parents=True, exist_ok=True)
+        now = datetime.now()
+        stamp_file = now.strftime("%Y%m%d_%H%M%S")
+        stamp_display = now.strftime("%Y-%m-%d %H:%M")
+
+        clean_name = name.strip()
+        if not clean_name:
+            if is_auto:
+                clean_name = f"自动保护快照 · {stamp_display}"
+            else:
+                prefix = f"{ng_label} · " if ng_label else ""
+                clean_name = f"{prefix}手动备份 {now.strftime('%m-%d %H:%M')}"
+
+        snap_id = f"bk_{uuid.uuid4().hex[:10]}"
+        dest_folder = self.backup_dir / f"{stamp_file}_{_safe_slug(clean_name)}_{snap_id[-4:]}"
+        dest_folder.mkdir(parents=True, exist_ok=True)
+        dest_file = dest_folder / src.name
+
+        # Strictly read-only copy from source save into local backup folder
+        shutil.copy2(src, dest_file)
+        sha = _sha256_file(dest_file)
+        size_bytes = dest_file.stat().st_size
+
+        snap = SaveSnapshot(
+            snapshot_id=snap_id,
+            name=clean_name,
+            file_path=str(dest_file),
+            source_path=str(src),
+            created_at=stamp_display,
+            size_bytes=size_bytes,
+            sha256=sha,
+            character_name=character_name,
+            character_level=character_level,
+            ng_label=ng_label,
+            unlocked_count=unlocked_count,
+            total_count=total_count,
+            is_auto=is_auto,
+        )
+
+        items = self._load_snapshots()
+        items.insert(0, snap)
+        self._save_snapshots(items)
+        return snap
+
+    def ensure_startup_snapshot(
+        self,
+        source_save: Optional[Path],
+        *,
+        character_name: str = "",
+        character_level: int = 0,
+        ng_label: str = "",
+        unlocked_count: int = 0,
+        total_count: int = 43,
+    ) -> Optional[SaveSnapshot]:
+        if not self._config.auto_backup_on_startup or not source_save or not Path(source_save).is_file():
+            return None
+        current_sha = _sha256_file(Path(source_save))
+        existing = self._load_snapshots()
+        if existing and existing[0].sha256 == current_sha:
+            return None
+        return self.create_snapshot(
+            Path(source_save),
+            name=f"自动备份 · 工具启动保护",
+            is_auto=True,
+            character_name=character_name,
+            character_level=character_level,
+            ng_label=ng_label,
+            unlocked_count=unlocked_count,
+            total_count=total_count,
+        )
+
+    def rename_snapshot(self, snapshot_id: str, new_name: str) -> Optional[SaveSnapshot]:
+        clean = new_name.strip()
+        if not clean:
+            return None
+        items = self._load_snapshots()
+        target: Optional[SaveSnapshot] = None
+        for item in items:
+            if item.snapshot_id == snapshot_id:
+                item.name = clean
+                target = item
+                break
+        if target is not None:
+            self._save_snapshots(items)
+        return target
+
+    def delete_snapshot(self, snapshot_id: str) -> bool:
+        items = self._load_snapshots()
+        kept: List[SaveSnapshot] = []
+        removed: Optional[SaveSnapshot] = None
+        for item in items:
+            if item.snapshot_id == snapshot_id and removed is None:
+                removed = item
+            else:
+                kept.append(item)
+        if removed is None:
+            return False
+
+        # Delete only files inside our backup directory, never touching live game saves
+        try:
+            fp = Path(removed.file_path).resolve()
+            bk_root = self.backup_dir.resolve()
+            if bk_root in fp.parents:
+                if fp.is_file():
+                    fp.unlink()
+                parent = fp.parent
+                if parent != bk_root and parent.is_dir() and not any(parent.iterdir()):
+                    parent.rmdir()
+        except OSError:
+            pass
+
+        self._save_snapshots(kept)
+        return True

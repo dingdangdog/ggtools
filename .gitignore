@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+pip-wheel-metadata/
+
+# Virtual environments
+.venv/
+.venv-build/
+venv/
+env/
+ENV/
+
+# PyInstaller / packaging
+build/
+dist/
+*.exe
+*.dll
+*.pkg
+*.pyz
+
+# Local caches and generated artifacts
+.cache/
+_tmp_research/
+output/
+backup/
+save_backups/
+**/output/
+**/backup/
+**/save_backups/
+
+# Duplicate design export; keep the extracted Stitch prototype
+projects/ds3-achievement-toolbox/stitch_dark_souls_3_achievement_tracker.zip
+
+# Game copyrighted binaries and player saves must never be committed
+**/Data0.bdt
+**/Data0.bdt.original
+**/*.bdt
+**/*.bdt.original
+**/*.bhd
+**/*.sl2
+**/*.sl2.bak
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# OS
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+.DS_Store

@@ -1,0 +1,12 @@
+---
+description: 所有项目打包 exe 必须使用工作区共用 logo
+alwaysApply: true
+---
+
+# 共用应用图标
+
+- 工作区共用 Windows 图标是 `logo/app.ico`，由 `logo/logo_2048x2048.png` 生成。
+- `logo/` 里其余图片是备用素材，默认打包不要改用其他文件，除非用户明确指定。
+- 现有子项目和以后新建的项目，只要产出 Windows exe，都必须把该图标写入 PyInstaller：`EXE(..., icon=<logo/app.ico>)`。
+- 桌面窗口启动后也要设置同一图标，避免任务栏仍显示默认 Tk 图标。
+- 打包脚本在缺少 `logo/app.ico` 时应直接失败，不要回退到 PyInstaller 默认图标。

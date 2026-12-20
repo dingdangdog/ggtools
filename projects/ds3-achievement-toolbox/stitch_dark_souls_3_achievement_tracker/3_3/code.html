@@ -1,0 +1,823 @@
+<!DOCTYPE html><html lang="zh-CN" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>魂3 全成就指引工具 — 主界面</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4A349',
+        'light-primary': '#7D5700',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D4A349',
+        'light-on-primary-container': '#553A00',
+        'light-secondary': '#765934',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FED6A7',
+        'light-on-secondary-container': '#795B36',
+        'light-tertiary': '#336097',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#83ADE9',
+        'light-on-tertiary-container': '#064075',
+        'light-error': '#9D3F52',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFD9DD',
+        'light-on-error-container': '#7E273B',
+        'light-background': '#FFF8F4',
+        'light-on-background': '#1D1B19',
+        'light-surface': '#FFF8F4',
+        'light-surface-dim': '#DFD9D5',
+        'light-surface-bright': '#FFF8F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F2EF',
+        'light-surface-container': '#F3EDE9',
+        'light-surface-container-high': '#EDE7E3',
+        'light-surface-container-highest': '#E7E1DE',
+        'light-on-surface': '#1D1B19',
+        'light-surface-variant': '#EFE0CD',
+        'light-on-surface-variant': '#4F4537',
+        'light-outline': '#817565',
+        'light-outline-variant': '#D3C4B1',
+        'light-inverse-surface': '#32302E',
+        'light-inverse-on-surface': '#F6F0EC',
+        'light-inverse-primary': '#F2BE61',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'light-success': '#006D41',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#93F7BB',
+        'light-on-success-container': '#002110',
+        'dark-primary': '#F2BE61',
+        'dark-on-primary': '#422C00',
+        'dark-primary-container': '#D4A349',
+        'dark-on-primary-container': '#553A00',
+        'dark-secondary': '#E6C093',
+        'dark-on-secondary': '#432C0A',
+        'dark-secondary-container': '#5E4421',
+        'dark-on-secondary-container': '#D7B286',
+        'dark-tertiary': '#A4C9FF',
+        'dark-on-tertiary': '#00315D',
+        'dark-tertiary-container': '#83ADE9',
+        'dark-on-tertiary-container': '#064075',
+        'dark-error': '#FFB2BC',
+        'dark-on-error': '#600F26',
+        'dark-error-container': '#7E273B',
+        'dark-on-error-container': '#FFD9DD',
+        'dark-background': '#151311',
+        'dark-on-background': '#E7E1DE',
+        'dark-surface': '#151311',
+        'dark-surface-dim': '#151311',
+        'dark-surface-bright': '#3B3936',
+        'dark-surface-container-lowest': '#100E0C',
+        'dark-surface-container-low': '#1D1B19',
+        'dark-surface-container': '#211F1D',
+        'dark-surface-container-high': '#2C2A27',
+        'dark-surface-container-highest': '#373432',
+        'dark-on-surface': '#E7E1DE',
+        'dark-surface-variant': '#4F4537',
+        'dark-on-surface-variant': '#D3C4B1',
+        'dark-outline': '#9B8F7E',
+        'dark-outline-variant': '#4F4537',
+        'dark-inverse-surface': '#E7E1DE',
+        'dark-inverse-on-surface': '#32302E',
+        'dark-inverse-primary': '#7D5700',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+        'dark-success': '#77DAA0',
+        'dark-on-success': '#003920',
+        'dark-success-container': '#005230',
+        'dark-on-success-container': '#93F7BB',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-metric': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-dark-primary/30 selection:text-dark-on-surface">
+
+  <div class="min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Desktop Window Title Bar -->
+    <header class="h-10 shrink-0 bg-dark-surface-container-lowest border-b border-dark-outline-variant/60 px-gutter-md flex items-center justify-between gap-gutter-md select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-6 h-6 rounded-sm bg-dark-primary-container/20 border border-dark-primary/40 flex items-center justify-center">
+          <span class="material-symbols-outlined text-dark-primary text-body-md" aria-hidden="true">local_fire_department</span>
+        </div>
+        <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">魂3 全成就指引工具</span>
+        <span class="font-mono text-mono-sm text-dark-outline" data-design-text-token="mono-sm">v1.0.0</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <!-- Save Detection Status -->
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant/50">
+          <span class="w-2 h-2 rounded-full bg-dark-success" aria-hidden="true"></span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">已检测存档: DS30000.sl2</span>
+          <button id="btn-rescan-save" type="button" aria-label="重新检测游戏存档" class="inline-flex items-center justify-center text-dark-on-surface-variant hover:text-dark-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">refresh</span>
+          </button>
+        </div>
+
+        <!-- Window Controls -->
+        <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+          <button type="button" aria-label="最小化" class="w-7 h-7 rounded-sm hover:bg-dark-surface-container flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">remove</span>
+          </button>
+          <button type="button" aria-label="最大化" class="w-7 h-7 rounded-sm hover:bg-dark-surface-container flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">crop_square</span>
+          </button>
+          <button type="button" aria-label="关闭" class="w-7 h-7 rounded-sm hover:bg-dark-error-container hover:text-dark-on-error-container flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Body: Left Sidebar + Main Workspace -->
+    <div class="flex-1 flex">
+      <!-- Persistent Left Navigation Rail -->
+      <aside class="w-52 shrink-0 min-h-[1024px] bg-dark-surface-container-low border-r border-dark-outline-variant/60 flex flex-col justify-between py-gutter-md px-gutter-sm" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="主导航" class="flex flex-col gap-gutter-xs">
+          <button type="button" aria-current="page" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-dark-primary-container/20 border border-dark-primary/40 text-dark-primary text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">首页</span>
+          </button>
+          <button id="nav-toolbox" type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">build</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">工具箱</span>
+          </button>
+          <button id="nav-guides" type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu_book</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">成就指南</span>
+          </button>
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">设置</span>
+          </button>
+        </nav>
+
+        <div class="pt-gutter-md border-t border-dark-outline-variant/40">
+          <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">sports_esports</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">关于</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 flex flex-col bg-dark-surface">
+        <!-- Hero Banner + Achievement Completion Summary -->
+        <section class="relative px-gutter-lg pt-gutter-lg pb-gutter-md overflow-hidden">
+          <img src="images/image_1.png" alt="黑暗之魂3 薪王化身背景" class="absolute inset-0 w-full h-full object-cover object-right opacity-85 pointer-events-none">
+          <div class="absolute inset-0 bg-gradient-to-r from-dark-surface from-30% via-dark-surface/95 via-60% to-transparent pointer-events-none"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-dark-surface via-transparent to-dark-surface/40 pointer-events-none"></div>
+
+          <div class="relative z-10 flex flex-col gap-gutter-md max-w-2xl">
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 class="font-display text-display-lg text-dark-on-surface tracking-wider uppercase" data-design-text-token="display-lg">
+                DARK SOULS III
+              </h1>
+              <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">
+                全成就 · 一站式指南与辅助工具
+              </p>
+            </div>
+
+            <!-- Achievement Progress Summary Card -->
+            <div class="rounded-md bg-dark-surface-container-low/95 border border-dark-outline-variant/70 p-gutter-md flex items-center gap-gutter-lg">
+              <div class="flex items-center gap-gutter-md flex-1">
+                <div class="w-12 h-12 rounded bg-dark-primary-container/15 border border-dark-primary/30 flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-dark-primary text-headline-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">emoji_events</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs flex-1">
+                  <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">成就完成度</span>
+                  <div class="flex items-baseline gap-gutter-sm">
+                    <span class="font-mono text-mono-metric text-dark-primary tabular-nums" data-design-text-token="mono-metric">62.8%</span>
+                    <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">(27 / 43)</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                    <div class="h-full rounded-full bg-dark-primary" style="width: 62.8%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="w-px h-12 bg-dark-outline-variant/50 shrink-0"></div>
+
+              <div class="flex items-center gap-gutter-lg shrink-0">
+                <div class="flex flex-col items-center gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-xs text-dark-success">
+                    <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">已完成</span>
+                  </div>
+                  <span class="font-mono text-title-md text-dark-on-surface tabular-nums" data-design-text-token="title-md">27 项</span>
+                </div>
+
+                <div class="flex flex-col items-center gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">hourglass_empty</span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">未完成</span>
+                  </div>
+                  <span class="font-mono text-title-md text-dark-on-surface tabular-nums" data-design-text-token="title-md">16 项</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lower 12-Column Workspace -->
+        <section class="px-gutter-lg pb-gutter-lg grid grid-cols-12 gap-gutter-lg flex-1 items-start">
+          <!-- Left 7 Columns: Achievement List & Tabs -->
+          <div class="col-span-12 lg:col-span-7 flex flex-col gap-gutter-md">
+            <!-- COMPONENT: tabs-with-icon -->
+            <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+              <div role="tablist" aria-label="成就状态筛选" class="flex items-center gap-gutter-xs border-b border-dark-outline-variant/60 w-full">
+                <button role="tab" id="tab-completed" aria-selected="true" aria-controls="panel-completed" tabindex="0" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-t bg-dark-primary-container/20 border-b-2 border-dark-primary text-dark-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>
+                  <span class="font-label text-label-lg" data-design-text-token="label-lg">已完成成就 (27)</span>
+                </button>
+                <button role="tab" id="tab-incomplete" aria-selected="false" aria-controls="panel-incomplete" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-t text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">hourglass_empty</span>
+                  <span class="font-label text-label-lg" data-design-text-token="label-lg">未完成成就 (16)</span>
+                </button>
+              </div>
+
+              <!-- Completed Achievements Panel -->
+              <div role="tabpanel" id="panel-completed" aria-labelledby="tab-completed" tabindex="0" class="pt-gutter-md">
+                <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-sm flex flex-col gap-gutter-xs">
+                  <div role="button" tabindex="0" data-achievement-id="ach-link-fire" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">local_fire_department</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">传火终焉</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">继承薪王之火。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-success-container/35 border border-dark-success/30 text-dark-success font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span>
+                      <span data-design-text-token="label-sm">已完成</span>
+                    </span>
+                  </div>
+
+                  <div role="button" tabindex="0" data-achievement-id="ach-enkindle" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">whatshot</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">无火的余灰</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">首次点燃营火。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-success-container/35 border border-dark-success/30 text-dark-success font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span>
+                      <span data-design-text-token="label-sm">已完成</span>
+                    </span>
+                  </div>
+
+                  <div role="button" tabindex="0" data-achievement-id="ach-gundyr" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">shield</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">灰之审判者</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">击败灰之审判者古达。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-success-container/35 border border-dark-success/30 text-dark-success font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span>
+                      <span data-design-text-token="label-sm">已完成</span>
+                    </span>
+                  </div>
+
+                  <div role="button" tabindex="0" data-achievement-id="ach-lorian" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">crown</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">洛里安的王</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">击败洛斯里克王子与洛里安。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-success-container/35 border border-dark-success/30 text-dark-success font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span>
+                      <span data-design-text-token="label-sm">已完成</span>
+                    </span>
+                  </div>
+
+                  <div role="button" tabindex="0" data-achievement-id="ach-lords" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">swords</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">薪王们</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">击败全部四位薪王并归位。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-success-container/35 border border-dark-success/30 text-dark-success font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span>
+                      <span data-design-text-token="label-sm">已完成</span>
+                    </span>
+                  </div>
+
+                  <!-- Pagination Footer -->
+                  <div class="flex items-center justify-between px-gutter-sm pt-gutter-sm">
+                    <div class="flex items-center gap-gutter-sm">
+                      <button type="button" aria-label="上一页" class="inline-flex items-center justify-center w-8 h-8 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+                      </button>
+                      <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">1 / 6</span>
+                      <button type="button" aria-label="下一页" class="inline-flex items-center justify-center w-8 h-8 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+                      </button>
+                    </div>
+                    <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">切换「未完成成就」查看攻略指南</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Incomplete Achievements Panel -->
+              <div role="tabpanel" id="panel-incomplete" aria-labelledby="tab-incomplete" tabindex="0" hidden class="pt-gutter-md">
+                <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-sm flex flex-col gap-gutter-xs">
+                  <div role="button" tabindex="0" data-achievement-id="ach-miracles" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container-high border border-dark-primary/50 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-primary/40 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">auto_awesome</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">所有奇迹的拥有者</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">收集全部 35 种奇迹（含暗月之剑）。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">hourglass_empty</span>
+                      <span data-design-text-token="label-sm">未完成</span>
+                    </span>
+                  </div>
+
+                  <div role="button" tabindex="0" data-achievement-id="ach-rings" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">toll</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">所有戒指的拥有者</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">收集全 107 枚戒指（需三周目）。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">hourglass_empty</span>
+                      <span data-design-text-token="label-sm">未完成</span>
+                    </span>
+                  </div>
+
+                  <div role="button" tabindex="0" data-achievement-id="ach-pyromancies" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">fireplace</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">所有咒术的拥有者</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">收集全部 27 种咒术（含温床残渣）。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">hourglass_empty</span>
+                      <span data-design-text-token="label-sm">未完成</span>
+                    </span>
+                  </div>
+
+                  <div role="button" tabindex="0" data-achievement-id="ach-sorceries" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">flare</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">所有魔法的拥有者</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">收集全部 34 种魔法（含法兰誓约）。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">hourglass_empty</span>
+                      <span data-design-text-token="label-sm">未完成</span>
+                    </span>
+                  </div>
+
+                  <div role="button" tabindex="0" data-achievement-id="ach-gestures" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="achievement-row rounded bg-dark-surface-container border border-dark-outline-variant/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-dark-surface-container-high hover:border-dark-primary/40 transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <div class="flex items-center gap-gutter-md">
+                      <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">accessibility_new</span>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">所有肢体动作的拥有者</h3>
+                        <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">习得全部 33 个肢体动作。</p>
+                      </div>
+                    </div>
+                    <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant font-label text-label-sm shrink-0">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">hourglass_empty</span>
+                      <span data-design-text-token="label-sm">未完成</span>
+                    </span>
+                  </div>
+
+                  <!-- Pagination Footer -->
+                  <div class="flex items-center justify-between px-gutter-sm pt-gutter-sm">
+                    <div class="flex items-center gap-gutter-sm">
+                      <button type="button" aria-label="上一页" class="inline-flex items-center justify-center w-8 h-8 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+                      </button>
+                      <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">1 / 4</span>
+                      <button type="button" aria-label="下一页" class="inline-flex items-center justify-center w-8 h-8 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+                      </button>
+                    </div>
+                    <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">点击条目刷新右侧指南</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 5 Columns: Guide Detail + Utility Tools -->
+          <div class="col-span-12 lg:col-span-5 flex flex-col gap-gutter-md">
+            <!-- Top Card: Incomplete Achievement Guide -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">flag</span>
+                  <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">未完成成就指南</h2>
+                </div>
+                <button type="button" class="font-label text-label-sm text-dark-on-surface-variant hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="label-sm">
+                  查看更多 &gt;
+                </button>
+              </header>
+
+              <!-- Selected Achievement Header -->
+              <div class="rounded bg-dark-surface-container border border-dark-outline-variant/40 p-gutter-md flex items-center gap-gutter-md">
+                <div class="w-11 h-11 rounded bg-dark-surface-container-lowest border border-dark-primary/40 flex items-center justify-center shrink-0">
+                  <span id="guide-icon" class="material-symbols-outlined text-dark-primary text-headline-md" aria-hidden="true">auto_awesome</span>
+                </div>
+                <div class="flex flex-col">
+                  <h3 id="guide-title" class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">所有奇迹的拥有者</h3>
+                  <p id="guide-subtitle" class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">收集全部 35 种奇迹（含暗月之剑誓约奖励）。</p>
+                </div>
+              </div>
+
+              <!-- Guide Body -->
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="flex items-center gap-gutter-xs text-dark-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">lightbulb</span>
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">指南说明</span>
+                </div>
+                <p id="guide-summary" class="font-body text-body-md text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">
+                  核心难点在于「暗月之剑」誓约达到 2 阶所需的 30 个「约定之证」，建议离线刷取或搭配掉落率工具：
+                </p>
+                <ul id="guide-bullets" class="flex flex-col gap-gutter-xs pl-gutter-md list-disc text-dark-on-surface-variant font-body text-body-sm">
+                  <li><span data-design-text-token="body-sm">亚诺尔隆德营火前阶梯：反复击杀 2 名红眼银骑士</span></li>
+                  <li><span data-design-text-token="body-sm">寻宝配装：贪欲者烙印 + 结晶老者刺剑 + 金蛇戒指+3</span></li>
+                  <li><span data-design-text-token="body-sm">太阳誓约与暗月誓约道具均可在下方工具中一键提高爆率</span></li>
+                </ul>
+              </div>
+            </article>
+
+            <!-- Bottom Card: Utility Tools -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant/60 p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">build</span>
+                  <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">实用工具</h2>
+                </div>
+                <button type="button" class="font-label text-label-sm text-dark-on-surface-variant hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="label-sm">
+                  更多工具 &gt;
+                </button>
+              </header>
+
+              <div class="flex flex-col gap-gutter-sm">
+                <!-- Tool 1: Drop Rate Modifier -->
+                <div data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded bg-dark-surface-container border border-dark-outline-variant/40 p-gutter-sm flex items-center justify-between gap-gutter-md">
+                  <div class="flex items-center gap-gutter-md">
+                    <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-primary/40 flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">science</span>
+                    </div>
+                    <div class="flex flex-col">
+                      <div class="flex items-center gap-gutter-sm">
+                        <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">道具掉落率修改</h3>
+                        <span id="active-preset-badge" hidden class="inline-flex items-center px-gutter-xs py-0.5 rounded-full bg-dark-primary-container/25 border border-dark-primary/40 text-dark-primary font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10x</span>
+                      </div>
+                      <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">按誓约或成就道具一键预设高爆率</p>
+                    </div>
+                  </div>
+                  <button id="btn-open-drop-tool" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="shrink-0 inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high border border-dark-primary/40 text-dark-primary font-label text-label-sm hover:bg-dark-primary/15 transition-colors duration-state-change ease-state-change">
+                    <span data-design-text-token="label-sm">打开</span>
+                  </button>
+                </div>
+
+                <!-- Tool 2: Save File Manager -->
+                <div data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded bg-dark-surface-container border border-dark-outline-variant/40 p-gutter-sm flex items-center justify-between gap-gutter-md">
+                  <div class="flex items-center gap-gutter-md">
+                    <div class="w-10 h-10 rounded bg-dark-surface-container-lowest border border-dark-outline-variant/60 flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-dark-tertiary text-title-lg" aria-hidden="true">save</span>
+                    </div>
+                    <div class="flex flex-col">
+                      <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">存档管理工具</h3>
+                      <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">自动备份、恢复或切换多周目存档</p>
+                    </div>
+                  </div>
+                  <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="shrink-0 inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high border border-dark-primary/40 text-dark-primary font-label text-label-sm hover:bg-dark-primary/15 transition-colors duration-state-change ease-state-change">
+                    <span data-design-text-token="label-sm">打开</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Drop Rate Modifier Modal (Covenant / Achievement Item Presets) -->
+  <div id="drop-tool-modal" role="dialog" aria-modal="true" aria-labelledby="drop-modal-title" hidden class="fixed inset-0 z-50 bg-dark-scrim/75 flex items-center justify-center p-gutter-lg">
+    <div class="w-full max-w-lg rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+      <header class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">science</span>
+          <h2 id="drop-modal-title" class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">道具掉落率修改 · 誓约预设</h2>
+        </div>
+        <button id="btn-close-drop-tool" type="button" aria-label="关闭窗口" class="w-8 h-8 rounded bg-dark-surface-container hover:bg-dark-surface-container-high flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">
+        选择对应成就或誓约刷取预设，工具将在游戏进程运行期间临时提升目标道具的寻宝掉落率（建议离线模式下使用）。
+      </p>
+
+      <div class="flex flex-col gap-gutter-sm">
+        <label class="rounded bg-dark-surface-container border border-dark-primary/60 p-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer">
+          <div class="flex items-center gap-gutter-sm">
+            <input type="radio" name="drop-preset" value="暗月 · 10x" checked class="text-dark-primary bg-dark-surface-container-lowest border-dark-outline focus:ring-dark-primary">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">暗月之剑 · 约定之证</span>
+              <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">亚诺尔隆德银骑士掉落 · 奇迹成就必需 30 个</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-sm text-dark-primary tabular-nums" data-design-text-token="mono-sm">10x 爆率</span>
+        </label>
+
+        <label class="rounded bg-dark-surface-container border border-dark-outline-variant/50 p-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer hover:border-dark-primary/40">
+          <div class="flex items-center gap-gutter-sm">
+            <input type="radio" name="drop-preset" value="累积者 · 10x" class="text-dark-primary bg-dark-surface-container-lowest border-dark-outline focus:ring-dark-primary">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">累积者 · 枷锁脊椎骨</span>
+              <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">卡萨斯地下墓地骷髅剑士 · 咒术成就必需 30 个</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-sm text-dark-primary tabular-nums" data-design-text-token="mono-sm">10x 爆率</span>
+        </label>
+
+        <label class="rounded bg-dark-surface-container border border-dark-outline-variant/50 p-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer hover:border-dark-primary/40">
+          <div class="flex items-center gap-gutter-sm">
+            <input type="radio" name="drop-preset" value="法兰 · 10x" class="text-dark-primary bg-dark-surface-container-lowest border-dark-outline focus:ring-dark-primary">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">法兰守卫 · 狼血剑草</span>
+              <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">城塞迹咕噜敌人掉落 · 魔法/戒指成就必需</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-sm text-dark-primary tabular-nums" data-design-text-token="mono-sm">10x 爆率</span>
+        </label>
+
+        <label class="rounded bg-dark-surface-container border border-dark-outline-variant/50 p-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer hover:border-dark-primary/40">
+          <div class="flex items-center gap-gutter-sm">
+            <input type="radio" name="drop-preset" value="太阳 · 10x" class="text-dark-primary bg-dark-surface-container-lowest border-dark-outline focus:ring-dark-primary">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">太阳战士 · 太阳徽章</span>
+              <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">洛斯里克城骑士掉落 · 奇迹成就必需 30 个</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-sm text-dark-primary tabular-nums" data-design-text-token="mono-sm">10x 爆率</span>
+        </label>
+      </div>
+
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-dark-outline-variant/40">
+        <button id="btn-cancel-drop-tool" type="button" class="px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label text-label-lg hover:bg-dark-surface-container-highest transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">取消</span>
+        </button>
+        <button id="btn-apply-drop-tool" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="px-gutter-md py-gutter-sm rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">应用预设</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const guides = {
+        'ach-miracles': {
+          icon: 'auto_awesome',
+          title: '所有奇迹的拥有者',
+          subtitle: '收集全部 35 种奇迹（含暗月之剑誓约奖励）。',
+          summary: '核心难点在于「暗月之剑」誓约达到 2 阶所需的 30 个「约定之证」，建议离线刷取或搭配掉落率工具：',
+          bullets: [
+            '亚诺尔隆德营火前阶梯：反复击杀 2 名红眼银骑士',
+            '寻宝配装：贪欲者烙印 + 结晶老者刺剑 + 金蛇戒指+3',
+            '太阳誓约与暗月誓约道具均可在下方工具中一键提高爆率'
+          ]
+        },
+        'ach-rings': {
+          icon: 'toll',
+          title: '所有戒指的拥有者',
+          subtitle: '收集全 107 枚戒指（含本体、+1、+2 及 +3 生命戒指）。',
+          summary: '需推进至三周目（NG++）才能拾取全部 +2 戒指，且部分戒指绑定誓约等级：',
+          bullets: [
+            '法兰老狼誓约 2 阶奖励「狼戒指」不可遗漏',
+            '推进三周目前先对照列表补齐一周目与二周目遗漏戒指',
+            'DLC 戒指不计入全成就判定，可跳过'
+          ]
+        },
+        'ach-pyromancies': {
+          icon: 'fireplace',
+          title: '所有咒术的拥有者',
+          subtitle: '收集全部 27 种咒术（含累积者誓约奖励「温床残渣」）。',
+          summary: '需向「累积者」誓约献上 30 个「枷锁脊椎骨」以获得最终咒术：',
+          bullets: [
+            '卡萨斯地下墓地营火旁：击杀 2 名红眼骷髅大剑士',
+            '尽早救出不死聚落的大沼库尔拉并交付全部咒术书',
+            'Boss 魂炼成咒术务必在同一存档内保留'
+          ]
+        },
+        'ach-sorceries': {
+          icon: 'flare',
+          title: '所有魔法的拥有者',
+          subtitle: '收集全部 34 种魔法（含法兰守卫与吞噬神明誓约）。',
+          summary: '需注意彼海姆的欧贝克支线不可断档，否则他会永久离开火祭场：',
+          bullets: [
+            '智力达到 10 后在磔罚森林邀请欧贝克回火祭场',
+            '击败深渊监视者前至少交付 1 本魔法书给欧贝克',
+            '法兰守卫 1 阶需 10 个「狼血剑草」兑换强力灵魂巨箭'
+          ]
+        },
+        'ach-gestures': {
+          icon: 'accessibility_new',
+          title: '所有肢体动作的拥有者',
+          subtitle: '在单周目或多周目中习得全部 33 个肢体动作。',
+          summary: '多个动作依赖特定 NPC 召唤或支线冲突，建议按周目规划：',
+          bullets: [
+            '「礼貌鞠躬」需在罗莎莉亚处献上 1 个发青舌头后召唤黄指海泽尔（会与希里斯敌对）',
+            '「漆黑眼眸宝珠」与「暗月礼仪」需完成希里斯与约尔支线',
+            '古龙顶端「古龙之道」动作可在击杀妖王后获得'
+          ]
+        }
+      };
+
+      const tabCompleted = document.getElementById('tab-completed');
+      const tabIncomplete = document.getElementById('tab-incomplete');
+      const panelCompleted = document.getElementById('panel-completed');
+      const panelIncomplete = document.getElementById('panel-incomplete');
+
+      function selectTab(isCompleted) {
+        tabCompleted.setAttribute('aria-selected', String(isCompleted));
+        tabIncomplete.setAttribute('aria-selected', String(!isCompleted));
+        tabCompleted.tabIndex = isCompleted ? 0 : -1;
+        tabIncomplete.tabIndex = isCompleted ? -1 : 0;
+
+        if (isCompleted) {
+          tabCompleted.className = 'inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-t bg-dark-primary-container/20 border-b-2 border-dark-primary text-dark-primary font-label text-label-lg transition-colors duration-state-change ease-state-change';
+          tabIncomplete.className = 'inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-t text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change';
+          panelCompleted.hidden = false;
+          panelIncomplete.hidden = true;
+        } else {
+          tabIncomplete.className = 'inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-t bg-dark-primary-container/20 border-b-2 border-dark-primary text-dark-primary font-label text-label-lg transition-colors duration-state-change ease-state-change';
+          tabCompleted.className = 'inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-t text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change';
+          panelCompleted.hidden = true;
+          panelIncomplete.hidden = false;
+        }
+      }
+
+      tabCompleted.addEventListener('click', () => selectTab(true));
+      tabIncomplete.addEventListener('click', () => selectTab(false));
+
+      const guideIcon = document.getElementById('guide-icon');
+      const guideTitle = document.getElementById('guide-title');
+      const guideSubtitle = document.getElementById('guide-subtitle');
+      const guideSummary = document.getElementById('guide-summary');
+      const guideBullets = document.getElementById('guide-bullets');
+
+      document.querySelectorAll('.achievement-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          const id = row.getAttribute('data-achievement-id');
+          if (guides[id]) {
+            const g = guides[id];
+            guideIcon.textContent = g.icon;
+            guideTitle.textContent = g.title;
+            guideSubtitle.textContent = g.subtitle;
+            guideSummary.textContent = g.summary;
+            guideBullets.innerHTML = g.bullets
+              .map((b) => `<li><span data-design-text-token="body-sm">${b}</span></li>`)
+              .join('');
+          }
+        });
+      });
+
+      const modal = document.getElementById('drop-tool-modal');
+      const btnOpen = document.getElementById('btn-open-drop-tool');
+      const btnClose = document.getElementById('btn-close-drop-tool');
+      const btnCancel = document.getElementById('btn-cancel-drop-tool');
+      const btnApply = document.getElementById('btn-apply-drop-tool');
+      const navToolbox = document.getElementById('nav-toolbox');
+      const activeBadge = document.getElementById('active-preset-badge');
+
+      function openModal() { modal.hidden = false; }
+      function closeModal() { modal.hidden = true; }
+
+      btnOpen.addEventListener('click', openModal);
+      navToolbox.addEventListener('click', openModal);
+      btnClose.addEventListener('click', closeModal);
+      btnCancel.addEventListener('click', closeModal);
+      btnApply.addEventListener('click', () => {
+        const selected = document.querySelector('input[name="drop-preset"]:checked');
+        if (selected) {
+          activeBadge.textContent = selected.value;
+          activeBadge.hidden = false;
+        }
+        closeModal();
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,14 @@
+---
+description: 游戏模组工作区总规则
+alwaysApply: true
+---
+
+# 工作区规则
+
+- 这是多项目工作区。新功能放到 `projects/<project-name>/`，不要把项目文件重新堆到仓库根目录。
+- 改代码前阅读根目录 `AGENTS.md` 和对应项目的 `AGENTS.md`。
+- 成就指引只读存档与 Steam 缓存，禁止写存档、注入改物品、伪造成就。
+- 掉落 Mod 会改 `Data0.bdt` 副本，必须保持离线提示，且不得分发游戏本体文件。
+- 每次代码修改后，在 `changelog/` 新增 `YYYYMMDD_HHMMSS_简述.md`。
+- 面向用户的说明用简体中文。
+- 所有现有及以后新建项目打包 Windows exe 时，必须使用工作区共用图标 `logo/app.ico`（由 `logo/logo_2048x2048.png` 生成）。PyInstaller 需设置 `icon`，窗口启动后也使用同一图标。
