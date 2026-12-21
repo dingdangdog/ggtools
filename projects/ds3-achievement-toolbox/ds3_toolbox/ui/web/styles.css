@@ -3282,6 +3282,42 @@ kbd {
   justify-content: flex-end;
 }
 
+.confirm-backdrop {
+  z-index: 210;
+}
+
+.confirm-card.tone-warn {
+  border-color: rgba(229, 131, 92, 0.52);
+}
+
+.confirm-card.tone-danger {
+  border-color: rgba(228, 108, 96, 0.52);
+}
+
+.confirm-modal-body {
+  white-space: pre-wrap;
+  margin: 12px 0 4px 0;
+}
+
+.danger-solid-btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(228, 108, 96, 0.62);
+  background: linear-gradient(180deg, rgba(168, 62, 52, 0.72) 0%, rgba(112, 36, 30, 0.82) 100%);
+  color: #ffe8e4;
+  font-size: 12.6px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.16s ease;
+}
+
+.danger-solid-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(196, 74, 62, 0.82) 0%, rgba(136, 44, 36, 0.9) 100%);
+  box-shadow: 0 0 14px rgba(228, 108, 96, 0.28);
+}
+
 /* ── Toast Notifications ── */
 .toast-container {
   position: fixed;

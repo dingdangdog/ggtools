@@ -317,6 +317,10 @@ class WebBridgeTests(unittest.TestCase):
         self.assertIn("btn-launch-game", js_default)
         self.assertIn('id="drop-modal-select-all"', html_overlay)
         self.assertIn('id="drop-modal-select-none"', html_overlay)
+        self.assertIn('id="confirm-modal"', html_overlay)
+        self.assertNotIn("window.confirm", js_default)
+        self.assertIn("showConfirm(", js_default)
+        self.assertIn("confirm.game_running_title", js_default)
 
         # Verify every static $("id") reference in app.js exists in index.html or is dynamically created
         import re

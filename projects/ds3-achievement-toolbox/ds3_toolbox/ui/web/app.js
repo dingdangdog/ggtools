@@ -92,6 +92,48 @@
     }
   }
 
+  let confirmResolver = null;
+
+  function isConfirmModalOpen() {
+    const modal = $("confirm-modal");
+    return Boolean(modal && !modal.classList.contains("hidden"));
+  }
+
+  function closeConfirmModal(result) {
+    const modal = $("confirm-modal");
+    if (modal) modal.classList.add("hidden");
+    if (confirmResolver) {
+      const resolve = confirmResolver;
+      confirmResolver = null;
+      resolve(Boolean(result));
+    }
+  }
+
+  function showConfirm(options = {}) {
+    if (confirmResolver) closeConfirmModal(false);
+    const modal = $("confirm-modal");
+    const card = $("confirm-modal-card");
+    const okBtn = $("btn-ok-confirm-modal");
+    const cancelBtn = $("btn-cancel-confirm-modal");
+    if (!modal || !card || !okBtn || !cancelBtn) {
+      return Promise.resolve(false);
+    }
+    $("confirm-modal-title").textContent = options.title || t("modal.confirm");
+    $("confirm-modal-body").textContent = options.message || "";
+    cancelBtn.textContent = options.cancelLabel || t("modal.cancel");
+    okBtn.textContent = options.confirmLabel || t("modal.confirm");
+    okBtn.className = options.tone === "danger" ? "danger-solid-btn" : "gold-solid-btn";
+    card.classList.remove("tone-warn", "tone-danger");
+    if (options.tone === "warn" || options.tone === "danger") {
+      card.classList.add(`tone-${options.tone}`);
+    }
+    modal.classList.remove("hidden");
+    window.setTimeout(() => okBtn.focus(), 20);
+    return new Promise((resolve) => {
+      confirmResolver = resolve;
+    });
+  }
+
   function showToast(message, kind = "info") {
     const container = $("toast-container");
     if (!container || !message) return;
@@ -1266,7 +1308,7 @@
           if (e.target.closest("[data-snap-apply]")) {
             state.selectedSnapshotId = snapId;
             renderSaveManager();
-            applySelectedBackup(snapId);
+            await applySelectedBackup(snapId);
             return;
           }
           if (e.target.closest("[data-snap-rename]")) {
@@ -1351,9 +1393,12 @@
     const lockEnabled = d && d.save_backup ? d.save_backup.lock_while_game_running : true;
     const running = d && d.overlay ? d.overlay.game_running : false;
     if (lockEnabled && running) {
-      return window.confirm(
-        t("confirm.game_running", { action: actionLabel })
-      );
+      return showConfirm({
+        title: t("confirm.game_running_title"),
+        message: t("confirm.game_running", { action: actionLabel }),
+        confirmLabel: t("modal.continue"),
+        tone: "warn",
+      });
     }
     return true;
   }
@@ -1368,7 +1413,12 @@
       showToast(t("api.apply_game_running"), "error");
       return;
     }
-    const ok = window.confirm(t("confirm.apply_snap", { name: snap.name }));
+    const ok = await showConfirm({
+      title: t("confirm.apply_snap_title"),
+      message: t("confirm.apply_snap", { name: snap.name }),
+      confirmLabel: t("modal.apply_confirm"),
+      tone: "danger",
+    });
     if (!ok) return;
     const res = await callApi("apply_save_backup", snapId);
     if (res) {
@@ -1652,9 +1702,9 @@
       }
     });
 
-    $("btn-apply-selected-bk").addEventListener("click", () => {
+    $("btn-apply-selected-bk").addEventListener("click", async () => {
       if (!state.selectedSnapshotId) return;
-      applySelectedBackup(state.selectedSnapshotId);
+      await applySelectedBackup(state.selectedSnapshotId);
     });
 
     $("btn-reveal-selected-bk").addEventListener("click", async () => {
@@ -1665,7 +1715,12 @@
 
     $("btn-delete-selected-bk").addEventListener("click", async () => {
       if (!state.selectedSnapshotId) return;
-      const ok = window.confirm(t("confirm.delete_snap"));
+      const ok = await showConfirm({
+        title: t("confirm.delete_snap_title"),
+        message: t("confirm.delete_snap"),
+        confirmLabel: t("modal.delete_confirm"),
+        tone: "danger",
+      });
       if (!ok) return;
       const res = await callApi("delete_save_backup", state.selectedSnapshotId);
       if (res) {
@@ -1715,6 +1770,13 @@
         e.preventDefault();
         confirmRename();
       }
+    });
+
+    $("btn-close-confirm-modal").addEventListener("click", () => closeConfirmModal(false));
+    $("btn-cancel-confirm-modal").addEventListener("click", () => closeConfirmModal(false));
+    $("btn-ok-confirm-modal").addEventListener("click", () => closeConfirmModal(true));
+    $("confirm-modal").addEventListener("click", (e) => {
+      if (e.target === $("confirm-modal")) closeConfirmModal(false);
     });
 
     $("set-lang-select").addEventListener("change", async () => {
@@ -1821,9 +1883,20 @@
     // Global keyboard shortcuts
     window.addEventListener("keydown", async (e) => {
       if (e.key === "Escape") {
+        if (isConfirmModalOpen()) {
+          closeConfirmModal(false);
+          return;
+        }
         closeDropQuickModal();
         closeRenameModal();
         return;
+      }
+      if (e.key === "Enter" && isConfirmModalOpen()) {
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag !== "BUTTON" && tag !== "INPUT" && tag !== "TEXTAREA") {
+          e.preventDefault();
+          closeConfirmModal(true);
+        }
       }
       if (e.key === "F5") {
         e.preventDefault();

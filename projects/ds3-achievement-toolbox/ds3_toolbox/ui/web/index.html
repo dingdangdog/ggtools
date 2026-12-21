@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title data-i18n="app.title">全成就指引工具-黑暗之魂3</title>
-  <link rel="stylesheet" href="styles.css?v=nav1" />
+  <link rel="stylesheet" href="styles.css?v=dlg1" />
 </head>
 <body>
   <div class="app-frame">
@@ -865,10 +865,25 @@
     </div>
   </div>
 
+  <!-- Custom Confirm Modal -->
+  <div class="modal-backdrop confirm-backdrop hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-body">
+    <div class="modal-card modal-card-sm glass-panel confirm-card" id="confirm-modal-card">
+      <div class="modal-header">
+        <div class="card-title" id="confirm-modal-title"></div>
+        <button class="modal-close-btn" id="btn-close-confirm-modal" type="button" aria-label="关闭" data-i18n-aria="title.close">✕</button>
+      </div>
+      <p class="modal-desc confirm-modal-body" id="confirm-modal-body"></p>
+      <div class="modal-footer end">
+        <button class="ghost-btn" id="btn-cancel-confirm-modal" type="button" data-i18n="modal.cancel">取消</button>
+        <button class="gold-solid-btn" id="btn-ok-confirm-modal" type="button" data-i18n="modal.confirm">确认</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container"></div>
 
   <script src="i18n.js?v=launch1"></script>
-  <script src="app.js?v=ovl2"></script>
+  <script src="app.js?v=dlg1"></script>
 </body>
 </html>
