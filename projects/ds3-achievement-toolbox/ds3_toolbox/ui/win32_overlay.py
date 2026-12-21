@@ -377,6 +377,25 @@ def get_window_process_uptime_seconds(hwnd: int) -> Optional[float]:
         return None
 
 
+TH32CS_SNAPPROCESS = 0x00000002
+DS3_PROCESS_NAME = "darksoulsiii.exe"
+
+
+class _PROCESSENTRY32W(ctypes.Structure):
+    _fields_ = [
+        ("dwSize", wintypes.DWORD),
+        ("cntUsage", wintypes.DWORD),
+        ("th32ProcessID", wintypes.DWORD),
+        ("th32DefaultHeapID", ctypes.c_size_t),
+        ("th32ModuleID", wintypes.DWORD),
+        ("cntThreads", wintypes.DWORD),
+        ("th32ParentProcessID", wintypes.DWORD),
+        ("pcPriClassBase", ctypes.c_long),
+        ("dwFlags", wintypes.DWORD),
+        ("szExeFile", wintypes.WCHAR * 260),
+    ]
+
+
 def find_ds3_window() -> Optional[int]:
     """Locate the running Dark Souls III window handle without touching game memory."""
     if not IS_WINDOWS:
@@ -386,6 +405,36 @@ def find_ds3_window() -> Optional[int]:
         return hwnd if hwnd else None
     except Exception:
         return None
+
+
+def is_ds3_process_running() -> bool:
+    """Return True if DarkSoulsIII.exe is still in the process list."""
+    if not IS_WINDOWS:
+        return False
+    kernel32 = ctypes.windll.kernel32
+    snapshot = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    if snapshot in (0, -1, 0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF):
+        return False
+    try:
+        entry = _PROCESSENTRY32W()
+        entry.dwSize = ctypes.sizeof(_PROCESSENTRY32W)
+        if not kernel32.Process32FirstW(snapshot, ctypes.byref(entry)):
+            return False
+        while True:
+            name = str(entry.szExeFile or "").strip().lower()
+            if name == DS3_PROCESS_NAME:
+                return True
+            if not kernel32.Process32NextW(snapshot, ctypes.byref(entry)):
+                return False
+    except Exception:
+        return False
+    finally:
+        kernel32.CloseHandle(snapshot)
+
+
+def is_ds3_running() -> bool:
+    """True while the game process or its main window is still present."""
+    return is_ds3_process_running() or find_ds3_window() is not None
 
 
 def is_d3d_exclusive_fullscreen() -> bool:
@@ -622,37 +671,67 @@ def _screen_mode_label(mode: object) -> str:
     return t("overlay.mode_unknown")
 
 
+def _config_screen_mode(cfg: Optional[Dict[str, object]]) -> str:
+    if not cfg:
+        return "UNKNOWN"
+    return str(cfg.get("screen_mode") or "UNKNOWN").strip().upper() or "UNKNOWN"
+
+
+def _config_resolution(cfg: Optional[Dict[str, object]], mode: str) -> Tuple[int, int]:
+    if not cfg:
+        return 0, 0
+    if mode == "FULLSCREEN":
+        return int(cfg.get("full_w") or 0), int(cfg.get("full_h") or 0)
+    return int(cfg.get("win_w") or 0), int(cfg.get("win_h") or 0)
+
+
+def _config_mode_short(cfg: Optional[Dict[str, object]]) -> str:
+    mode = _config_screen_mode(cfg)
+    label = _screen_mode_label(mode)
+    width, height = _config_resolution(cfg, mode)
+    if width and height:
+        return t("overlay.mode_with_res", mode=label, w=width, h=height)
+    return label
+
+
 def describe_ds3_overlay_setup() -> Dict[str, object]:
-    """Return plain-language overlay setup status and the next action for the UI."""
+    """Return overlay setup status. Display mode is readable from GraphicsConfig.xml even if the game is closed."""
     status, _ = get_ds3_window_status()
     mon, _ = get_monitor_bounds()
     mw, mh = mon[2] - mon[0], mon[3] - mon[1]
     cfg = read_graphics_config()
+    config_mode = _config_screen_mode(cfg)
+    already_windowed_cfg = config_mode == "WINDOW"
+    already_fullscreen_cfg = config_mode == "FULLSCREEN"
 
     if cfg:
-        mode_label = _screen_mode_label(cfg.get("screen_mode"))
+        mode_label = _screen_mode_label(config_mode)
         win_w = int(cfg.get("win_w") or 0)
         win_h = int(cfg.get("win_h") or 0)
         if win_w and win_h:
             config_line = t("overlay.config_line", mode=mode_label, w=win_w, h=win_h)
         else:
             config_line = t("overlay.config_mode", mode=mode_label)
-        already_windowed_cfg = str(cfg.get("screen_mode") or "").upper() == "WINDOW"
     else:
         config_line = t("overlay.config_missing", w=mw, h=mh)
-        already_windowed_cfg = False
 
     if status == "not_running":
         if already_windowed_cfg:
-            short_label = t("overlay.not_running_windowed_short")
+            short_label = _config_mode_short(cfg)
             status_text = t("overlay.not_running_windowed_text")
-            next_hint = t("overlay.not_running_windowed_hint")
+            next_hint = ""
             status_level = "ok"
             show_windowed_btn = False
+        elif already_fullscreen_cfg:
+            short_label = _config_mode_short(cfg)
+            status_text = t("overlay.not_running_fullscreen_text")
+            next_hint = t("overlay.fullscreen_hint")
+            status_level = "danger"
+            show_windowed_btn = True
         else:
-            short_label = t("overlay.not_running_short")
+            short_label = t("overlay.config_unknown_short")
             status_text = t("overlay.not_running_text")
-            next_hint = t("overlay.not_running_hint")
+            next_hint = ""
             status_level = ""
             show_windowed_btn = True
         show_fill_btn = False
@@ -668,15 +747,15 @@ def describe_ds3_overlay_setup() -> Dict[str, object]:
     elif status == "windowed":
         short_label = t("overlay.windowed_short")
         status_text = t("overlay.windowed_text")
-        next_hint = t("overlay.windowed_hint")
-        status_level = "warn"
+        next_hint = ""
+        status_level = "ok"
         show_windowed_btn = False
         show_fill_btn = True
         show_restore_btn = False
     elif status == "borderless":
         short_label = t("overlay.borderless_short")
         status_text = t("overlay.borderless_text")
-        next_hint = t("overlay.borderless_hint")
+        next_hint = ""
         status_level = "ok"
         show_windowed_btn = False
         show_fill_btn = False
@@ -684,7 +763,7 @@ def describe_ds3_overlay_setup() -> Dict[str, object]:
     else:
         short_label = t("overlay.unknown_short")
         status_text = t("overlay.unknown_text")
-        next_hint = t("overlay.unknown_hint")
+        next_hint = ""
         status_level = ""
         show_windowed_btn = True
         show_fill_btn = False
@@ -696,8 +775,9 @@ def describe_ds3_overlay_setup() -> Dict[str, object]:
         "status_text": status_text,
         "status_level": status_level,
         "config_line": config_line,
+        "config_screen_mode": config_mode,
         "next_hint": next_hint,
-        "game_running": status != "not_running",
+        "game_running": is_ds3_running(),
         "show_windowed_btn": show_windowed_btn,
         "show_fill_btn": show_fill_btn,
         "show_restore_btn": show_restore_btn,

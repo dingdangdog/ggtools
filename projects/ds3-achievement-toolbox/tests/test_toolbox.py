@@ -240,10 +240,15 @@ class WebBridgeTests(unittest.TestCase):
         self.assertIn("next_hint", overlay)
         self.assertIn("show_windowed_btn", overlay)
         html_overlay = (web_dir / "index.html").read_text(encoding="utf-8")
-        self.assertIn("把游戏设为窗口模式", html_overlay)
+        self.assertIn("窗口模式才能显示浮窗", html_overlay)
         self.assertIn("铺满屏幕", html_overlay)
+        self.assertIn("铺满屏幕（可选）", html_overlay)
         self.assertIn("游戏内浮窗效果预览", html_overlay)
         self.assertIn("浮窗快捷操作", html_overlay)
+        self.assertIn("打开浮窗", html_overlay)
+        self.assertNotIn("重新检测画面", html_overlay)
+        self.assertNotIn("打开 / 收起浮窗", html_overlay)
+        self.assertNotIn("直接打开游戏即可", html_overlay)
         self.assertIn("assets/hero_banner.webp", html_overlay)
         self.assertNotIn("overlay_preview.png", html_overlay)
         self.assertNotIn("写入本机分辨率窗口配置", html_overlay)
@@ -349,6 +354,47 @@ class GameIconTests(unittest.TestCase):
             self.assertTrue(path.is_file())
             self.assertGreater(path.stat().st_size, 32)
 
+    def test_bundled_item_icons_are_downscaled_for_ui(self) -> None:
+        from ds3_toolbox.gear.icons import bundled_gear_icon_dir
+        from ds3_toolbox.icon_optimize import (
+            ITEM_ICON_MAX_SIZE,
+            bundled_item_icons_fit,
+            png_dimensions,
+        )
+        from ds3_toolbox.keyitems.icons import bundled_key_icon_dir
+
+        self.assertTrue(bundled_item_icons_fit())
+        web_dir = web_ui_dir()
+        folders = (
+            bundled_gear_icon_dir(),
+            bundled_key_icon_dir(),
+            web_dir / "assets" / "covenant",
+        )
+        checked = 0
+        for folder in folders:
+            for path in folder.glob("*.png"):
+                width, height = png_dimensions(path.read_bytes())
+                self.assertLessEqual(width, ITEM_ICON_MAX_SIZE, path.name)
+                self.assertLessEqual(height, ITEM_ICON_MAX_SIZE, path.name)
+                checked += 1
+        self.assertGreater(checked, 800)
+
+    def test_item_icon_png_downscale_keeps_target_size(self) -> None:
+        from ds3_toolbox.drop.game_icons import _rgba_to_png
+        from ds3_toolbox.icon_optimize import (
+            ITEM_ICON_MAX_SIZE,
+            normalize_item_icon_png,
+            png_dimensions,
+        )
+
+        rgba = bytes([180, 140, 60, 255] * (512 * 512))
+        original = _rgba_to_png(512, 512, rgba)
+        optimized = normalize_item_icon_png(original)
+        width, height = png_dimensions(optimized)
+        self.assertEqual((width, height), (ITEM_ICON_MAX_SIZE, ITEM_ICON_MAX_SIZE))
+        self.assertLess(len(optimized), len(original))
+        self.assertEqual(normalize_item_icon_png(optimized), optimized)
+
 
 class SaveBackupManagerTests(unittest.TestCase):
     def test_default_save_backup_dir_uses_user_documents(self) -> None:
@@ -389,6 +435,113 @@ class SaveBackupManagerTests(unittest.TestCase):
             self.assertTrue(str(Path(saved[0]["file_path"])).startswith(str(dest)))
             self.assertEqual(Path(migrated.backup_dir).resolve(), dest.resolve())
             self.assertTrue((legacy / snap.snapshot_id / "DS30000.sl2").is_file())
+
+    def test_set_backup_dir_migrates_existing_snapshots(self) -> None:
+        from pathlib import Path
+        import json
+        import tempfile
+        from ds3_toolbox.save_backup import SaveBackupManager
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state_root = root / "Documents" / "DS3AchievementGuide"
+            new_dir = root / "OtherDrive" / "DS3Backups"
+            fake_save = root / "DS30000.sl2"
+            original_bytes = b"BND4" + b"\x11\x22\x33\x44" * 16
+            fake_save.write_bytes(original_bytes)
+
+            mgr = SaveBackupManager(state_root=state_root)
+            snap = mgr.create_snapshot(fake_save, name="切换前备份")
+            old_file = Path(snap.file_path)
+            self.assertTrue(old_file.is_file())
+
+            switched = mgr.set_backup_dir(new_dir)
+            self.assertEqual(Path(switched).resolve(), new_dir.resolve())
+            self.assertEqual(Path(mgr.backup_dir).resolve(), new_dir.resolve())
+
+            snaps = mgr.list_snapshots()
+            self.assertEqual(len(snaps), 1)
+            self.assertEqual(snaps[0].snapshot_id, snap.snapshot_id)
+            self.assertEqual(snaps[0].name, "切换前备份")
+            migrated_file = Path(snaps[0].file_path)
+            self.assertTrue(migrated_file.is_file())
+            self.assertEqual(migrated_file.read_bytes(), original_bytes)
+            self.assertTrue(str(migrated_file).startswith(str(new_dir.resolve())))
+            self.assertFalse(old_file.exists())
+            self.assertFalse((state_root / "snapshots.json").exists())
+            self.assertTrue((state_root / "config.json").is_file())
+            saved = json.loads((new_dir / "snapshots.json").read_text(encoding="utf-8"))
+            self.assertTrue(str(Path(saved[0]["file_path"])).startswith(str(new_dir.resolve())))
+
+            again = mgr.create_snapshot(fake_save, name="切换后备份")
+            self.assertTrue(str(Path(again.file_path)).startswith(str(new_dir.resolve())))
+            self.assertEqual(len(mgr.list_snapshots()), 2)
+
+    def test_set_backup_dir_merges_into_folder_that_already_has_snapshots(self) -> None:
+        from pathlib import Path
+        import tempfile
+        from ds3_toolbox.save_backup import SaveBackupManager
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_save = root / "DS30000.sl2"
+            fake_save.write_bytes(b"BND4" + b"\x55\x66\x77\x88" * 16)
+
+            current = SaveBackupManager(state_root=root / "current")
+            first = current.create_snapshot(fake_save, name="当前目录备份")
+
+            dest_root = root / "dest"
+            existing = SaveBackupManager(state_root=dest_root)
+            kept = existing.create_snapshot(fake_save, name="目标目录原有备份")
+
+            current.set_backup_dir(dest_root)
+            names = {item.name for item in current.list_snapshots()}
+            ids = {item.snapshot_id for item in current.list_snapshots()}
+            self.assertEqual(names, {"当前目录备份", "目标目录原有备份"})
+            self.assertEqual(ids, {first.snapshot_id, kept.snapshot_id})
+            for item in current.list_snapshots():
+                self.assertTrue(Path(item.file_path).is_file())
+                self.assertTrue(str(Path(item.file_path)).startswith(str(dest_root.resolve())))
+
+    def test_recover_stranded_backups_after_previous_folder_switch(self) -> None:
+        from pathlib import Path
+        import json
+        import tempfile
+        from ds3_toolbox.save_backup import SaveBackupManager
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state_root = root / "Documents" / "DS3AchievementGuide"
+            stranded_dir = root / "CustomBackups"
+            fake_save = root / "DS30000.sl2"
+            original_bytes = b"BND4" + b"\x99\xaa\xbb\xcc" * 16
+            fake_save.write_bytes(original_bytes)
+
+            mgr = SaveBackupManager(state_root=state_root)
+            snap = mgr.create_snapshot(fake_save, name="未迁移备份")
+            stranded_dir.mkdir(parents=True, exist_ok=True)
+            (state_root / "config.json").write_text(
+                json.dumps(
+                    {
+                        "backup_dir": str(stranded_dir),
+                        "auto_backup_on_startup": False,
+                        "lock_while_game_running": True,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+
+            recovered = SaveBackupManager(state_root=state_root)
+            snaps = recovered.list_snapshots()
+            self.assertEqual(len(snaps), 1)
+            self.assertEqual(snaps[0].snapshot_id, snap.snapshot_id)
+            self.assertEqual(snaps[0].name, "未迁移备份")
+            self.assertTrue(Path(snaps[0].file_path).is_file())
+            self.assertEqual(Path(snaps[0].file_path).read_bytes(), original_bytes)
+            self.assertTrue(str(Path(snaps[0].file_path)).startswith(str(stranded_dir.resolve())))
+            self.assertFalse((state_root / snap.snapshot_id).exists())
 
     def test_read_only_snapshot_lifecycle(self) -> None:
         from pathlib import Path
@@ -913,6 +1066,9 @@ class KeyItemCollectionTests(unittest.TestCase):
         self.assertIn(2015, by_id[2013].extra_ids)
         self.assertNotIn(2011, by_id)
         self.assertNotIn(2121, by_id)
+        self.assertIn(54000320, by_id[2149].flags)
+        self.assertIn(70000107, by_id[2149].flags)
+        self.assertIn("无火祭祀场", by_id[2149].how_zh)
         for item in items:
             how_zh, how_en, how_ja = guide_for(item.item_id)
             self.assertTrue(item.name_zh and item.name_en and item.name_ja)
@@ -929,6 +1085,9 @@ class KeyItemCollectionTests(unittest.TestCase):
         self.assertIsNotNone(flag_offset(74001020))
         self.assertIsNotNone(flag_offset(74001094))
         self.assertIsNotNone(flag_offset(6831))
+        self.assertIsNotNone(flag_offset(70000100))
+        self.assertIsNotNone(flag_offset(70000107))
+        self.assertIsNotNone(flag_offset(70000121))
 
     def test_bridge_exposes_key_item_page(self) -> None:
         from ds3_toolbox.i18n import reset_for_tests
@@ -972,8 +1131,84 @@ class KeyItemCollectionTests(unittest.TestCase):
             self.assertTrue(by_id[2103].owned)
             self.assertTrue(by_id[2009].owned)
             self.assertTrue(by_id[2013].owned)
+            self.assertTrue(by_id[2107].owned)
+            self.assertTrue(by_id[2116].owned)
             self.assertFalse(by_id[2149].owned)
             self.assertEqual(owned.get(2141, 0), 0)
+            from ds3_toolbox.guide.flags import find_flag_blob, read_event_flag
+
+            blob = find_flag_blob(slot.raw)
+            self.assertTrue(read_event_flag(slot.raw, 70000100, blob))
+            self.assertTrue(read_event_flag(slot.raw, 70000116, blob))
+            self.assertFalse(read_event_flag(slot.raw, 70000107, blob))
+            self.assertFalse(read_event_flag(slot.raw, 54000320, blob))
+
+
+class DropRuntimeStatusTests(unittest.TestCase):
+    def test_runtime_status_reports_live_game_and_file_kind(self) -> None:
+        from ds3_toolbox.ui.web_bridge import ToolboxController
+        from ds3_toolbox.ui.win32_overlay import is_ds3_running
+
+        controller = ToolboxController(initial_tab="drop")
+        payload = controller.get_state()
+        self.assertIn("backup", payload["drop"])
+        self.assertIn(payload["drop"]["backup"]["kind"], {"vanilla", "modified", "modified_no_backup", "unknown", "missing"})
+        live = controller.refresh_runtime_status(controller.data0_path)
+        self.assertTrue(live["ok"])
+        self.assertEqual(live["overlay"]["game_running"], is_ds3_running())
+        self.assertEqual(live["drop"]["backup"]["kind"], payload["drop"]["backup"]["kind"])
+
+    def test_game_running_follows_process_not_stale_window_cache(self) -> None:
+        from unittest.mock import patch
+
+        from ds3_toolbox.ui.win32_overlay import describe_ds3_overlay_setup
+
+        with patch("ds3_toolbox.ui.win32_overlay.find_ds3_window", return_value=None):
+            with patch("ds3_toolbox.ui.win32_overlay.is_ds3_process_running", return_value=False):
+                self.assertFalse(describe_ds3_overlay_setup()["game_running"])
+            with patch("ds3_toolbox.ui.win32_overlay.is_ds3_process_running", return_value=True):
+                self.assertTrue(describe_ds3_overlay_setup()["game_running"])
+
+    def test_overlay_reads_windowed_or_fullscreen_from_config_when_game_closed(self) -> None:
+        from unittest.mock import patch
+
+        from ds3_toolbox.i18n import reset_for_tests
+        from ds3_toolbox.ui.win32_overlay import describe_ds3_overlay_setup
+
+        reset_for_tests(locale_code="zh-CN")
+        windowed_cfg = {
+            "screen_mode": "WINDOW",
+            "win_w": 1920,
+            "win_h": 1080,
+            "full_w": 1920,
+            "full_h": 1080,
+        }
+        fullscreen_cfg = {
+            "screen_mode": "FULLSCREEN",
+            "win_w": 1280,
+            "win_h": 720,
+            "full_w": 1920,
+            "full_h": 1080,
+        }
+        with patch("ds3_toolbox.ui.win32_overlay.find_ds3_window", return_value=None):
+            with patch("ds3_toolbox.ui.win32_overlay.is_ds3_process_running", return_value=False):
+                with patch("ds3_toolbox.ui.win32_overlay.read_graphics_config", return_value=windowed_cfg):
+                    info = describe_ds3_overlay_setup()
+                    self.assertEqual(info["status"], "not_running")
+                    self.assertEqual(info["config_screen_mode"], "WINDOW")
+                    self.assertTrue(info["already_windowed_cfg"])
+                    self.assertIn("窗口模式", str(info["status_short"]))
+                    self.assertIn("1920×1080", str(info["status_short"]))
+                    self.assertEqual(info["next_hint"], "")
+                    self.assertFalse(info["show_windowed_btn"])
+                with patch("ds3_toolbox.ui.win32_overlay.read_graphics_config", return_value=fullscreen_cfg):
+                    info = describe_ds3_overlay_setup()
+                    self.assertEqual(info["config_screen_mode"], "FULLSCREEN")
+                    self.assertFalse(info["already_windowed_cfg"])
+                    self.assertIn("全屏", str(info["status_short"]))
+                    self.assertIn("1920×1080", str(info["status_short"]))
+                    self.assertTrue(info["show_windowed_btn"])
+                    self.assertNotIn("直接打开游戏", str(info["next_hint"]))
 
 
 if __name__ == "__main__":

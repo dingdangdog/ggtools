@@ -13,7 +13,7 @@
       <div class="titlebar-brand">
         <img class="brand-logo" src="assets/app_logo.png" alt="Logo" />
         <span class="brand-title" data-i18n="app.title">全成就指引工具-黑暗之魂3</span>
-        <span class="brand-version" id="app-version">v0.0.1</span>
+        <span class="brand-version" id="app-version">v0.0.2</span>
       </div>
 
       <div class="titlebar-right no-drag">
@@ -287,7 +287,12 @@
                   <h2 class="page-title" data-i18n="ov.drop_title">道具掉落率修改</h2>
                   <span class="mini-tag tag-danger" data-i18n="tbx.offline_only">仅限离线</span>
                 </div>
-                <p class="page-subtitle" data-i18n="drop.subtitle">勾选道具并设置掉落数量，点「开启必掉」即可。请保持离线。</p>
+                <p class="page-subtitle" data-i18n="drop.subtitle">勾选道具并设置掉落数量，点「开启必掉」即可。请先完全退出游戏，并保持离线。</p>
+                <div class="drop-live-status" id="drop-live-status">
+                  <span class="muted-text" data-i18n="drop.current_status">当前游戏文件</span>
+                  <span class="mini-tag tag-muted" id="drop-file-status" data-i18n="drop.status_vanilla">当前是原版配置</span>
+                  <span class="mini-tag tag-muted" id="drop-game-status" data-i18n="drop.game_closed">游戏未运行</span>
+                </div>
               </div>
               <div class="page-head-right">
                 <div class="btn-row" id="drop-header-actions">
@@ -319,7 +324,7 @@
               </div>
 
               <div class="studio-right">
-                <p class="safety-note drop-safety-note" data-i18n="drop.safety_note">请保持 Steam 离线。开启时会自动备份原版；用完后点「恢复原版」再联机。</p>
+                <p class="safety-note drop-safety-note" data-i18n="drop.safety_note">请先完全退出游戏，并保持 Steam 离线。开启时会自动备份原版；用完后点「恢复原版」再联机。</p>
                 <article class="glass-panel side-card">
                   <div class="card-header">
                     <div class="card-title">
@@ -358,7 +363,7 @@
                   <svg class="page-title-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="12" y="6" width="6" height="5" rx="1"/></svg>
                   <h2 class="page-title" data-i18n="tbx.overlay_title">游戏内浮窗工具</h2>
                 </div>
-                <p class="page-subtitle" data-i18n="ovl.subtitle">把游戏改成窗口模式并铺满屏幕后，即可在游戏画面上使用浮窗。</p>
+                <p class="page-subtitle" data-i18n="ovl.subtitle">窗口模式下可在游戏画面上使用浮窗。</p>
               </div>
             </div>
             <div class="ovl-status-bar glass-panel">
@@ -377,7 +382,7 @@
                 </div>
                 <div class="ovl-status-copy">
                   <span class="ovl-status-label" data-i18n="ovl.hud_label">游戏内浮窗状态</span>
-                  <span class="ovl-status-value muted" id="ovl-hud-text" data-i18n="ovl.hud_idle">按 F8 打开或收起迷你浮窗</span>
+                  <span class="ovl-status-value muted" id="ovl-hud-text" data-i18n="ovl.hud_idle">游戏未打开</span>
                 </div>
               </div>
               <div class="ovl-status-end">
@@ -397,13 +402,13 @@
                     <span class="ovl-card-meta" data-i18n="ovl.hotkeys">全局热键支持</span>
                   </header>
                   <div class="ovl-action-grid">
-                    <button class="ovl-action-btn primary" id="btn-ovl-primary" type="button">
+                    <button class="ovl-action-btn primary hidden" id="btn-ovl-primary" type="button">
                       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
                       <span id="btn-ovl-primary-label" data-i18n="ovl.fill">铺满屏幕</span>
                     </button>
                     <button class="ovl-action-btn outline" id="btn-ovl-mini" type="button">
                       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                      <span data-i18n="ovl.toggle_mini">打开 / 收起浮窗 (F8)</span>
+                      <span data-i18n="ovl.toggle_mini">打开浮窗</span>
                     </button>
                     <button class="ovl-action-btn ghost" id="btn-ovl-passthrough" type="button">
                       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="11"/></svg>
@@ -414,7 +419,7 @@
                       <span data-i18n="ovl.reset_pos">重置浮窗默认位置</span>
                     </button>
                   </div>
-                  <p class="ovl-next" id="ovl-next-hint"></p>
+                  <p class="ovl-next hidden" id="ovl-next-hint"></p>
                 </article>
 
                 <article class="glass-panel ovl-card">
@@ -428,22 +433,22 @@
                     <div class="ovl-guide-item">
                       <span class="ovl-guide-num">1</span>
                       <div>
-                        <h3 data-i18n="ovl.help1_title">先改成窗口模式，再铺满屏幕</h3>
-                        <p data-i18n="ovl.help1_body">游戏里的「全屏」会挡住浮窗。请先把游戏设为窗口模式，进入标题画面后再点「铺满屏幕」。</p>
+                        <h3 data-i18n="ovl.help1_title">窗口模式才能显示浮窗</h3>
+                        <p data-i18n="ovl.help1_body">游戏全屏时浮窗会被挡住。窗口模式下按 F8 即可使用。</p>
                       </div>
                     </div>
                     <div class="ovl-guide-item">
                       <span class="ovl-guide-num">2</span>
                       <div>
-                        <h3 data-i18n="ovl.help2_title">用原来的快捷键操作浮窗</h3>
-                        <p data-i18n="ovl.help2_body">F6 / F7 切换上一项或下一项未完成成就；F8 打开或收起迷你浮窗；F9 锁定或解锁鼠标穿透；F10 暂时隐藏或重新显示窗口。</p>
+                        <h3 data-i18n="ovl.help2_title">快捷键</h3>
+                        <p data-i18n="ovl.help2_body">F6 / F7 切换成就，F8 打开浮窗，F9 锁定穿透，F10 隐藏窗口。</p>
                       </div>
                     </div>
                     <div class="ovl-guide-item">
                       <span class="ovl-guide-num">3</span>
                       <div>
-                        <h3 data-i18n="ovl.help3_title">打开浮窗后即可边玩边看</h3>
-                        <p data-i18n="ovl.help3_body">按 F8 打开迷你浮窗。游戏中按 F6 / F7 切换未完成成就，不必回到主窗口。需要换位置时，先按 F9 解锁，拖好后再锁定。</p>
+                        <h3 data-i18n="ovl.help3_title">铺满屏幕（可选）</h3>
+                        <p data-i18n="ovl.help3_body">想接近全屏观感时，进入标题画面后可点「铺满屏幕」。窗口模式本身就能显示浮窗。</p>
                       </div>
                     </div>
                   </div>
@@ -464,8 +469,8 @@
                     <div class="ovl-preview-mask"></div>
                     <div class="ovl-preview-block" id="ovl-preview-block">
                       <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-                      <h3 id="ovl-preview-block-title" data-i18n="ovl.block_title">当前画面下浮窗无法显示</h3>
-                      <p id="ovl-preview-block-text" data-i18n="ovl.block_text">请先把游戏设为窗口模式，再铺满屏幕，浮窗就能出现在游戏画面上。</p>
+                      <h3 id="ovl-preview-block-title" data-i18n="ovl.block_title">全屏时浮窗会被挡住</h3>
+                      <p id="ovl-preview-block-text" data-i18n="ovl.block_text">改成窗口模式后即可显示浮窗。</p>
                     </div>
                     <div class="ovl-preview-widget hidden" id="ovl-preview-widget">
                       <div class="ovl-widget-head">
@@ -779,7 +784,7 @@
               <img class="about-logo" src="assets/app_logo.png" alt="Logo" />
               <div>
                 <h2 class="about-title" data-i18n="app.about_title">全成就指引工具-黑暗之魂3</h2>
-                <div class="about-ver" id="about-version">版本 v0.0.1</div>
+                <div class="about-ver" id="about-version">版本 v0.0.2</div>
                 <div class="about-credit" data-i18n="about.credit">制作：MainGamers</div>
               </div>
             </div>
@@ -795,7 +800,7 @@
               </div>
               <div class="about-block">
                 <h3 data-i18n="about.drop_title">离线掉落助手说明</h3>
-                <p data-i18n="about.drop_body">誓约道具掉落修改只改可重复怪物掉落组，不改宝箱/剧情/Boss 一次性奖励。开启时自动备份原版并检测当前文件；使用期间请保持离线，联机前点「恢复原版」。</p>
+                <p data-i18n="about.drop_body">誓约道具掉落修改只改可重复怪物掉落组，不改宝箱/剧情/Boss 一次性奖励。开启或恢复前请完全退出游戏。开启时自动备份原版并检测当前文件；使用期间请保持离线，联机前点「恢复原版」。</p>
               </div>
               <div class="about-block">
                 <h3 data-i18n="about.hotkey_title">快捷键速查</h3>
@@ -820,7 +825,7 @@
       </div>
 
       <p class="modal-desc" data-i18n="modal.drop_desc">
-        勾选要改掉率的道具，默认全选。点「开启必掉」即可，请保持离线。
+        勾选要改掉率的道具，默认全选。请先完全退出游戏，再点「开启必掉」，并保持离线。
       </p>
 
       <div class="modal-preset-toolbar">
@@ -864,6 +869,6 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="i18n.js?v=launch1"></script>
-  <script src="app.js?v=nav1"></script>
+  <script src="app.js?v=ovl2"></script>
 </body>
 </html>

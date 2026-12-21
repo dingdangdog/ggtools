@@ -8,7 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from ..i18n import t
 from ..paths import backup_dir, legacy_backup_dirs, manifest_path, modengine_template_path, output_dir
@@ -195,15 +195,36 @@ def get_backup_status(
     return BackupStatus(has_backup=False, game_bdt_path=target_path)
 
 
-def looks_like_modified_data0(path: Path) -> bool:
-    """True when repeatable covenant drops already look like this tool's 100% patch."""
+_CLASSIFY_CACHE: Dict[Tuple[object, ...], Data0FileState] = {}
+_QTY_CACHE: Dict[Tuple[object, ...], Optional[int]] = {}
+
+
+def _file_stamp(path: Optional[Path]) -> Tuple[str, int, int]:
+    if path is None:
+        return ("", 0, 0)
+    try:
+        if not path.is_file():
+            return (str(path), 0, 0)
+        stat = path.stat()
+        return (str(path.resolve()), int(stat.st_mtime_ns), int(stat.st_size))
+    except OSError:
+        return (str(path), 0, 0)
+
+
+def clear_data0_classify_cache() -> None:
+    _CLASSIFY_CACHE.clear()
+    _QTY_CACHE.clear()
+
+
+def _modified_repeatable_quantities(path: Path) -> List[int]:
     try:
         info = inspect_regulation_bytes(path.read_bytes())
     except Exception:
-        return False
+        return []
     hits = info.get("covenant_hits")
     if not isinstance(hits, dict):
-        return False
+        return []
+    quantities: List[int] = []
     for rows in hits.values():
         for row in rows:  # type: ignore[union-attr]
             if (
@@ -211,8 +232,27 @@ def looks_like_modified_data0(path: Path) -> bool:
                 and int(row.get("base_point") or 0) > 0
                 and float(row.get("chance_pct") or 0) >= 99.0
             ):
-                return True
-    return False
+                quantities.append(int(row.get("qty") or 0))
+    return quantities
+
+
+def looks_like_modified_data0(path: Path) -> bool:
+    """True when repeatable covenant drops already look like this tool's 100% patch."""
+    return bool(_modified_repeatable_quantities(path))
+
+
+def detect_modified_drop_quantity(path: Optional[Path]) -> Optional[int]:
+    """Return the shared guaranteed-drop quantity when the current file is patched."""
+    if path is None or not path.is_file():
+        return None
+    key = _file_stamp(path)
+    if key in _QTY_CACHE:
+        return _QTY_CACHE[key]
+    quantities = [qty for qty in _modified_repeatable_quantities(path) if qty > 0]
+    unique = set(quantities)
+    value = next(iter(unique)) if len(unique) == 1 else None
+    _QTY_CACHE[key] = value
+    return value
 
 
 def classify_data0(
@@ -222,6 +262,30 @@ def classify_data0(
     """Classify the current game file as vanilla, already modified, or unknown."""
     if path is None or not path.is_file():
         return Data0FileState(kind="missing", path=path)
+
+    status_preview = get_backup_status(target_path=path, backup_dir_override=backup_dir_override)
+    cache_key = (
+        _file_stamp(path),
+        _file_stamp(status_preview.backup_path),
+        str(backup_dir_override.resolve()) if backup_dir_override else "",
+        status_preview.original_sha256,
+        status_preview.installed_sha256,
+        status_preview.installed_at,
+    )
+    cached = _CLASSIFY_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    state = _classify_data0_uncached(path, backup_dir_override=backup_dir_override)
+    _CLASSIFY_CACHE[cache_key] = state
+    return state
+
+
+def _classify_data0_uncached(
+    path: Path,
+    backup_dir_override: Optional[Path] = None,
+) -> Data0FileState:
+    """Classify without consulting the mtime cache."""
 
     current_sha = sha256_file(path)
     status = get_backup_status(target_path=path, backup_dir_override=backup_dir_override)

@@ -15,6 +15,7 @@
     ovPage: 1,
     ovSelectedAchId: null,
     lastAppliedDropBadge: "",
+    runtimePollTimer: 0,
 
     // Quick drop modal state
     quickModalSelectedKeys: new Set(),
@@ -125,10 +126,8 @@
     if (nav === "guide" && opts.achId) {
       jumpGuideToAchievement(opts.achId);
     }
-    if (nav === "overlay") {
-      callApi("refresh_overlay_status").then((res) => {
-        if (res) applyState(res);
-      });
+    if (nav === "overlay" || nav === "drop") {
+      refreshRuntimeStatus();
     }
     if (nav === "settings") {
       renderSettingsPrefs();
@@ -286,7 +285,12 @@
     const snaps = (d.save_backup && d.save_backup.snapshots) || [];
     $("ov-save-bk-count").textContent = t("ov.snapshots", { n: snaps.length });
     const activeDropBadge = $("ov-active-drop-badge");
-    if (state.lastAppliedDropBadge) {
+    const dropBackup = d.drop && d.drop.backup ? d.drop.backup : null;
+    const dropKind = dropBackup && dropBackup.kind ? dropBackup.kind : "";
+    if (dropKind === "modified" || dropKind === "modified_no_backup") {
+      activeDropBadge.textContent = dropBackup.text || t("drop.status_modified");
+      activeDropBadge.classList.remove("hidden");
+    } else if (state.lastAppliedDropBadge) {
       activeDropBadge.textContent = state.lastAppliedDropBadge;
       activeDropBadge.classList.remove("hidden");
     } else {
@@ -597,6 +601,51 @@
 
     setDropQuantity(state.dropQuantity);
     setDropBusyUI(state.dropBusy);
+    renderDropLiveStatus();
+  }
+
+  function renderDropLiveStatus() {
+    const d = state.data || {};
+    const backup = d.drop && d.drop.backup ? d.drop.backup : {};
+    const fileEl = $("drop-file-status");
+    const gameEl = $("drop-game-status");
+    if (fileEl) {
+      fileEl.textContent = backup.text || t("drop.file_missing");
+      const kind = backup.kind || "";
+      fileEl.className = "mini-tag " + (
+        kind === "vanilla" ? "tag-ok" : (kind === "modified" || kind === "modified_no_backup" ? "tag-warn" : "tag-muted")
+      );
+    }
+    if (gameEl) {
+      const running = Boolean(d.overlay && d.overlay.game_running);
+      gameEl.textContent = running ? t("drop.game_running") : t("drop.game_closed");
+      gameEl.className = "mini-tag " + (running ? "tag-warn" : "tag-ok");
+    }
+  }
+
+  function applyRuntimeStatus(payload) {
+    if (!payload || !state.data) return;
+    const prevRunning = Boolean(state.data.overlay && state.data.overlay.game_running);
+    const prevBackup = state.data.drop && state.data.drop.backup ? state.data.drop.backup : {};
+    if (payload.overlay) state.data.overlay = payload.overlay;
+    if (payload.drop) state.data.drop = payload.drop;
+    const nextRunning = Boolean(state.data.overlay && state.data.overlay.game_running);
+    const nextBackup = state.data.drop && state.data.drop.backup ? state.data.drop.backup : {};
+    renderDropLiveStatus();
+    if (prevRunning !== nextRunning || (state.data.overlay && state.activeNav === "overlay")) {
+      renderOverlayPanel();
+    }
+    if (prevBackup.kind !== nextBackup.kind || prevBackup.text !== nextBackup.text) {
+      renderOverview();
+    }
+  }
+
+  async function refreshRuntimeStatus() {
+    const pathInput = $("drop-path-input");
+    const rawPath = pathInput ? pathInput.value.trim() : "";
+    const res = await callApi("refresh_runtime_status", rawPath);
+    if (res) applyRuntimeStatus(res);
+    return res;
   }
 
   function setDropBusyUI(busy, hintText) {
@@ -621,19 +670,25 @@
     const prefs = d.prefs || {};
     const level = ov.status_level || "";
     const overlayReady = ov.status === "windowed" || ov.status === "borderless";
+    const idleWindowed = ov.status === "not_running" && Boolean(ov.already_windowed_cfg);
+    const previewReady = overlayReady || idleWindowed;
 
     const iconBox = $("ovl-mode-icon-box");
     iconBox.className = `ovl-status-icon ${level}`.trim();
     $("ovl-mode-text").textContent = ov.status_short || t("ovl.detecting");
     $("ovl-mode-text").className = `ovl-status-value ${level}`.trim();
-    $("ovl-hud-text").textContent = overlayReady
-      ? t("ovl.hud_ready")
-      : t("ovl.hud_blocked");
+    $("ovl-hud-text").textContent = !ov.game_running
+      ? t("ovl.hud_idle")
+      : (overlayReady ? t("ovl.hud_ready") : t("ovl.hud_blocked"));
     $("ovl-passthrough-pill").textContent = prefs.mini_click_through
       ? t("ovl.passthrough_on")
       : t("ovl.passthrough_off");
-    $("ovl-next-hint").textContent = ov.next_hint || "";
+    const hint = ov.next_hint || "";
+    $("ovl-next-hint").textContent = hint;
+    $("ovl-next-hint").classList.toggle("hidden", !hint);
 
+    const showPrimary = Boolean(ov.show_windowed_btn || ov.show_fill_btn || ov.show_restore_btn);
+    $("btn-ovl-primary").classList.toggle("hidden", !showPrimary);
     const primary = $("btn-ovl-primary-label");
     if (ov.show_windowed_btn) primary.textContent = t("ovl.set_windowed");
     else if (ov.show_fill_btn) primary.textContent = t("ovl.fill");
@@ -645,15 +700,15 @@
       : t("ovl.enable_pass");
 
     const chip = $("ovl-preview-chip");
-    chip.textContent = overlayReady ? t("ovl.preview_ok") : t("ovl.preview_need");
-    chip.className = `ovl-preview-chip ${overlayReady ? "ok" : level}`.trim();
+    chip.textContent = idleWindowed
+      ? t("ovl.preview_idle")
+      : (previewReady ? t("ovl.preview_ok") : t("ovl.preview_need"));
+    chip.className = `ovl-preview-chip ${previewReady ? "ok" : level}`.trim();
 
-    $("ovl-preview-block").classList.toggle("hidden", overlayReady);
-    $("ovl-preview-widget").classList.toggle("hidden", !overlayReady);
-    $("ovl-preview-block-title").textContent = ov.status === "exclusive_fullscreen"
-      ? t("ovl.block_fullscreen")
-      : t("ovl.block_unstable");
-    $("ovl-preview-block-text").textContent = ov.next_hint || t("ovl.block_text");
+    $("ovl-preview-block").classList.toggle("hidden", previewReady);
+    $("ovl-preview-widget").classList.toggle("hidden", !previewReady);
+    $("ovl-preview-block-title").textContent = t("ovl.block_fullscreen");
+    $("ovl-preview-block-text").textContent = t("ovl.block_text");
 
     const pinned = (d.achievements || []).find((a) => a.ach_id === d.pinned_ach_id)
       || (d.achievements || []).find((a) => !a.unlocked)
@@ -1290,7 +1345,8 @@
   }
 
   /* ── Helper: Check game running warning if policy enabled ── */
-  function checkGameRunningGuard(actionLabel) {
+  async function checkGameRunningGuard(actionLabel) {
+    await refreshRuntimeStatus();
     const d = state.data;
     const lockEnabled = d && d.save_backup ? d.save_backup.lock_while_game_running : true;
     const running = d && d.overlay ? d.overlay.game_running : false;
@@ -1306,6 +1362,7 @@
     const snaps = (state.data && state.data.save_backup && state.data.save_backup.snapshots) || [];
     const snap = snaps.find((s) => s.snapshot_id === snapId);
     if (!snap) return;
+    await refreshRuntimeStatus();
     const running = state.data && state.data.overlay ? state.data.overlay.game_running : false;
     if (running) {
       showToast(t("api.apply_game_running"), "error");
@@ -1434,7 +1491,7 @@
         showToast(t("api.need_covenant"), "error");
         return;
       }
-      if (!checkGameRunningGuard(t("drop.apply"))) return;
+      if (!(await checkGameRunningGuard(t("drop.apply")))) return;
       closeDropQuickModal();
       state.dropSelectedCovenants = new Set(keys);
       state.dropFocusedKey = keys[0];
@@ -1478,15 +1535,18 @@
       }
     });
 
-    $("drop-path-input").addEventListener("input", () => renderDropStudio());
+    $("drop-path-input").addEventListener("input", () => {
+      renderDropStudio();
+      refreshRuntimeStatus();
+    });
 
     $("btn-drop-apply").addEventListener("click", async () => {
-      if (!checkGameRunningGuard(t("drop.apply"))) return;
+      if (!(await checkGameRunningGuard(t("drop.apply")))) return;
       await runDropBuild();
     });
 
     $("btn-drop-restore").addEventListener("click", async () => {
-      if (!checkGameRunningGuard(t("drop.restore_simple"))) return;
+      if (!(await checkGameRunningGuard(t("drop.restore_simple")))) return;
       const path = $("drop-path-input").value.trim();
       setDropBusyUI(true, t("toast.restoring"));
       const res = await callApi("restore_drop_mod", path);
@@ -1496,6 +1556,7 @@
         if (res.ok) {
           state.lastAppliedDropBadge = "";
           renderOverview();
+          renderDropLiveStatus();
         }
         showToast(res.message, res.ok ? "ok" : "error");
       }
@@ -1823,6 +1884,11 @@
       if (initial.initial_tab && initial.initial_tab !== "overview") {
         window.__DS3_OPEN_TAB__(initial.initial_tab);
       }
+    }
+    if (!state.runtimePollTimer) {
+      state.runtimePollTimer = window.setInterval(() => {
+        refreshRuntimeStatus();
+      }, 1500);
     }
   }
 

@@ -62,7 +62,8 @@
       "icon_id": 143,
       "extra_ids": [],
       "flags": [
-        53100030
+        53100030,
+        70000100
       ],
       "total": 1,
       "dlc": "",
@@ -79,7 +80,8 @@
       "icon_id": 144,
       "extra_ids": [],
       "flags": [
-        53300420
+        53300420,
+        70000101
       ],
       "total": 1,
       "dlc": "",
@@ -96,7 +98,8 @@
       "icon_id": 145,
       "extra_ids": [],
       "flags": [
-        53500080
+        53500080,
+        70000102
       ],
       "total": 1,
       "dlc": "",
@@ -113,7 +116,8 @@
       "icon_id": 146,
       "extra_ids": [],
       "flags": [
-        53800190
+        53800190,
+        70000103
       ],
       "total": 1,
       "dlc": "",
@@ -130,7 +134,8 @@
       "icon_id": 147,
       "extra_ids": [],
       "flags": [
-        50006121
+        50006121,
+        70000110
       ],
       "total": 1,
       "dlc": "",
@@ -147,7 +152,8 @@
       "icon_id": 148,
       "extra_ids": [],
       "flags": [
-        50006132
+        50006132,
+        70000111
       ],
       "total": 1,
       "dlc": "",
@@ -164,7 +170,8 @@
       "icon_id": 149,
       "extra_ids": [],
       "flags": [
-        50006142
+        50006142,
+        70000112
       ],
       "total": 1,
       "dlc": "",
@@ -181,7 +188,8 @@
       "icon_id": 150,
       "extra_ids": [],
       "flags": [
-        50006151
+        50006151,
+        70000113
       ],
       "total": 1,
       "dlc": "",
@@ -198,7 +206,8 @@
       "icon_id": 151,
       "extra_ids": [],
       "flags": [
-        50006164
+        50006164,
+        70000114
       ],
       "total": 1,
       "dlc": "",
@@ -215,7 +224,8 @@
       "icon_id": 152,
       "extra_ids": [],
       "flags": [
-        50006043
+        50006043,
+        70000116
       ],
       "total": 1,
       "dlc": "",
@@ -232,7 +242,8 @@
       "icon_id": 209,
       "extra_ids": [],
       "flags": [
-        53700400
+        53700400,
+        70000104
       ],
       "total": 1,
       "dlc": "",
@@ -249,7 +260,8 @@
       "icon_id": 210,
       "extra_ids": [],
       "flags": [
-        53900820
+        53900820,
+        70000105
       ],
       "total": 1,
       "dlc": "",
@@ -266,7 +278,8 @@
       "icon_id": 211,
       "extra_ids": [],
       "flags": [
-        53900480
+        53900480,
+        70000106
       ],
       "total": 1,
       "dlc": "",
@@ -283,13 +296,14 @@
       "icon_id": 212,
       "extra_ids": [],
       "flags": [
-        54000320
+        54000320,
+        70000107
       ],
       "total": 1,
       "dlc": "",
-      "how_zh": "灰烬墓地，伊古恩Boss前的遗体。交给侍女。",
-      "how_en": "Cemetery of Ash, before Iudex Gundyr. Give it to the Handmaid.",
-      "how_ja": "灰の墓所、グンダ戦前の遺体。侍女に渡します。"
+      "how_zh": "无火祭祀场（无主墓地里的黑暗传火祭祀场），尤艾尔平时所在位置的遗体。尤艾尔在获得五个黑暗印记前死亡，或尤莉雅离开祭祀场后出现。也可直接杀死尤艾尔取得。交给侍女。",
+      "how_en": "Untended Graves, on the corpse at Yoel's spot in dark Firelink. Appears if Yoel dies before giving five Dark Sigils, or if Yuria leaves the shrine. Killing Yoel also yields it. Give it to the Handmaid.",
+      "how_ja": "火の無い祭祀場（無縁墓地の暗い祭祀場）、ヨエルがいた場所の遺体。ヨエルが暗い穴を五つ渡す前に死ぬか、ユリアが祭祀場を去ると出現します。ヨエルを倒しても入手できます。侍女に渡します。"
     },
     {
       "item_id": 2150,
@@ -300,7 +314,8 @@
       "icon_id": 213,
       "extra_ids": [],
       "flags": [
-        50006203
+        50006203,
+        70000115
       ],
       "total": 1,
       "dlc": "",
@@ -317,7 +332,8 @@
       "icon_id": 235,
       "extra_ids": [],
       "flags": [
-        53200280
+        53200280,
+        70000108
       ],
       "total": 1,
       "dlc": "",
@@ -334,7 +350,8 @@
       "icon_id": 251,
       "extra_ids": [],
       "flags": [
-        53700630
+        53700630,
+        70000109
       ],
       "total": 1,
       "dlc": "",
@@ -351,7 +368,8 @@
       "icon_id": 255,
       "extra_ids": [],
       "flags": [
-        54500070
+        54500070,
+        70000120
       ],
       "total": 1,
       "dlc": "dlc1",
@@ -368,7 +386,8 @@
       "icon_id": 261,
       "extra_ids": [],
       "flags": [
-        50006660
+        50006660,
+        70000121
       ],
       "total": 1,
       "dlc": "dlc2",

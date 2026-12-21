@@ -32,7 +32,7 @@ gamemods/
 - 只读分析玩家自己的存档与本机 Steam 成就缓存。禁止修补或伪造成就进度。存档备份工具可在用户确认后，把所选备份覆盖回当前存档。
 - 禁止把 `Data0.bdt`、`.sl2` 提交进仓库或打包分发。工具界面用的成就图标和誓约物图标在打包时写入程序，随 exe 分发。
 - 掉落 Mod 会改游戏参数，必须默认离线；成就指引是只读工具，不改游戏文件。
-- 每个现有及以后新建的工具，版本号初始一律为 `0.0.1`。日常改代码不要自动升版本；仅在用户明确要求发布时，手动修改版本号。当前主项目版本定义在 `projects/ds3-achievement-toolbox/ds3_toolbox/__init__.py` 的 `__version__`，界面占位文案需与该值保持一致。打包产物的 exe 文件名必须携带该版本号，例如 `DS3AchievementGuide-0.0.1.exe`。
+- 每个现有及以后新建的工具，版本号初始一律为 `0.0.1`。日常改代码不要自动升版本；仅在用户明确要求发布时，手动修改版本号。当前主项目版本定义在 `projects/ds3-achievement-toolbox/ds3_toolbox/__init__.py` 的 `__version__`，界面占位文案需与该值保持一致。打包产物的 exe 文件名必须携带该版本号，例如 `DS3AchievementGuide-0.0.2.exe`。
 - 修改代码后，在 `changelog/` 新增带日期时间前缀的记录。
 - 长篇说明放到 `docs/`，设计说明放到 `design/`。
 - 不要生成 Prisma / 数据库迁移脚本。
@@ -50,7 +50,7 @@ python -m unittest discover -s tests -v
 python ds3_achievement_toolbox.py
 
 # 启动已打包桌面程序
-.\dist\DS3AchievementGuide-0.0.1.exe
+.\dist\DS3AchievementGuide-0.0.2.exe
 # 或
 .\start_toolbox.bat
 ```

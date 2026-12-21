@@ -15,6 +15,8 @@ from ..drop.locate import find_ds3_data0_candidates
 from ..drop.service import (
     DropModError,
     apply_drop_mod,
+    classify_data0,
+    detect_modified_drop_quantity,
     resolve_input_path,
     restore_original_data0,
 )
@@ -143,8 +145,8 @@ class DropView(tk.Frame):
         p_head = tk.Frame(path_card, bg=BG_PANEL)
         p_head.pack(fill="x", padx=12, pady=(9, 4))
         tk.Label(p_head, text=t("drop.file_label"), bg=BG_PANEL, fg=GOLD, font=FONT_SECTION).pack(side="left")
-        self.backup_badge = make_badge(p_head, t("drop.ready"), bg=BG_CARD, fg=TEXT_MUTED)
-        self.backup_badge.pack_forget()
+        self.backup_badge = make_badge(p_head, t("drop.status_vanilla"), bg=BG_CARD, fg=TEXT_MUTED)
+        self.backup_badge.pack(side="right")
 
         p_row = tk.Frame(path_card, bg=BG_PANEL)
         p_row.pack(fill="x", padx=12, pady=(2, 10))
@@ -333,7 +335,25 @@ class DropView(tk.Frame):
         return
 
     def _refresh_backup_badge(self) -> None:
-        return
+        path = resolve_input_path(self.input_var.get())
+        state = classify_data0(path if path and path.is_file() else None)
+        if state.kind in {"modified", "modified_no_backup"}:
+            qty = detect_modified_drop_quantity(path)
+            text = t("drop.status_modified_qty", qty=qty) if qty else t("drop.status_modified")
+            fg = WARN_FG
+        elif state.kind == "vanilla":
+            text = t("drop.status_vanilla")
+            fg = OK
+        elif state.kind == "unknown":
+            text = t("drop.status_unknown")
+            fg = WARN_FG
+        else:
+            text = t("drop.file_missing")
+            fg = TEXT_MUTED
+        try:
+            self.backup_badge.configure(text=text, fg=fg)
+        except tk.TclError:
+            pass
 
     def _set_report(self, text: str) -> None:
         self.report_text.configure(state="normal")

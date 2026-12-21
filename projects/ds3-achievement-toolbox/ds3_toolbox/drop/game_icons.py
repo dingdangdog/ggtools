@@ -14,6 +14,7 @@ import struct
 from typing import Dict, Iterable, Optional
 import zlib
 
+from ..icon_optimize import fit_item_icon_rgba, normalize_item_icon_png, optimize_item_icon_file
 from ..paths import output_dir, web_ui_dir
 from .bnd4 import BND4Archive
 from .crypto import DS3_REGULATION_KEY, decrypt_ds3_regulation
@@ -124,7 +125,8 @@ def collect_bundled_covenant_icons(game_dir: Optional[Path]) -> Path:
     dest_dir = bundled_covenant_icon_dir()
     dest_dir.mkdir(parents=True, exist_ok=True)
     for item in COVENANT_ITEMS:
-        dest_dir.joinpath(f"{item.key}.png").write_bytes(extracted[item.key].read_bytes())
+        dest = dest_dir / f"{item.key}.png"
+        dest.write_bytes(normalize_item_icon_png(extracted[item.key].read_bytes()))
     if not bundled_covenant_icons_ready():
         raise RuntimeError("誓约物图标收集完成，但内置资源仍不完整。")
     return dest_dir
@@ -210,6 +212,7 @@ def _extract_covenant_icon_files(game_dir: Path) -> Dict[str, Path]:
             continue
         dest = cache_dir / f"{item.item_id}_{icon_id}.png"
         if dest.is_file() and dest.stat().st_size > 32:
+            optimize_item_icon_file(dest)
             extracted[item.key] = dest
             continue
         blob = readers.read_file(KNOWLEDGE_PATH.format(icon_id))
@@ -438,6 +441,7 @@ def _tpf_first_dds(tpf: bytes) -> bytes:
 def _tpf_to_png(tpf: bytes) -> bytes:
     dds = _tpf_first_dds(tpf)
     width, height, rgba = _decode_dds(dds)
+    width, height, rgba = fit_item_icon_rgba(width, height, rgba)
     return _rgba_to_png(width, height, rgba)
 
 

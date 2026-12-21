@@ -4,11 +4,11 @@
 
 ## 入口
 
-- `dist/DS3AchievementGuide-<版本号>.exe`：独立桌面窗口程序，双击即可运行。当前版本为 `0.0.1` 时文件名为 `DS3AchievementGuide-0.0.1.exe`
+- `dist/DS3AchievementGuide-<版本号>.exe`：独立桌面窗口程序，双击即可运行。当前版本为 `0.0.2` 时文件名为 `DS3AchievementGuide-0.0.2.exe`
 - `start_toolbox.bat`：优先启动上述 exe，没有 exe 时回退到 Python 源码。改完源码后不要用它看最新界面，因为 exe 里仍是上次打包时的页面
 - `start_dev.bat`：始终用 Python 源码启动，读取当前 `ds3_toolbox/ui/web/` 里的最新页面，不启动已打包 exe
 - `build_desktop.bat`：开发机打包独立 exe，文件名携带 `__version__`，图标使用工作区共用 `logo/app.ico`；成就图标与誓约物图标会打进 exe
-- `prepare_icons.py`：把 Steam 成就图标、誓约物图标、剧情装备图标和重要道具图标收集到内置资源，供打包携带
+- `prepare_icons.py`：把 Steam 成就图标、誓约物图标、剧情装备图标和重要道具图标收集到内置资源，供打包携带。物品图标会压到界面显示所需的 160 像素，避免把 512 像素原图打进 exe
 - `python ds3_achievement_toolbox.py`：打开统一暗金主窗口
 - `python ds3_achievement_toolbox.py --mini`：直接以右上角迷你穿透 HUD 模式启动
 - `python ds3_achievement_toolbox.py --tab guide|gear|keys|drop|save|overlay`：启动时直达指定功能页
@@ -25,7 +25,7 @@
 - `ds3_toolbox/guide/flags.py`：只读事件旗标解析，供重要物收集判断已拾取或已上交的道具
 - `ds3_toolbox/drop/`：离线掉落率修改器核心（`crypto.py`、`dcx.py`、`bnd4.py`、`param.py`、`item_lot.py`、`locate.py`、`service.py`、`game_icons.py`）
 - `ds3_toolbox/covenant_link.py`：成就缺口与 7 种可刷誓约道具的精准映射层（自动计算缺失奖励与建议刷取数量）
-- `ds3_toolbox/save_backup.py`：本地存档快照管理（创建备份、重命名、SHA-256 校验、启动保护自动快照、确认后把所选备份覆盖回当前存档）
+- `ds3_toolbox/save_backup.py`：本地存档快照管理（创建备份、重命名、SHA-256 校验、启动保护自动快照、确认后把所选备份覆盖回当前存档；切换存放目录时迁移历史备份）
 - `ds3_toolbox/paths.py`：源码与冻结 exe 路径管理（输出与掉落备份写在 exe 同级目录，从 `dist/` 运行时也会回退识别项目根目录 `backup/`；存档备份默认写到系统用户 Documents 下的 `DS3AchievementGuide`）
 - `ds3_toolbox/ui/`：暗黑鎏金 WebView2 界面（含轻量 Win32 迷你穿透浮窗与经典 Tk 兜底）
   - `web/`：Edge WebView2 前端资源（`index.html`、`styles.css`、`app.js` 与 `assets/` 原创暗黑魂风横幅及分类图标）

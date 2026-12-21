@@ -22,6 +22,7 @@ from ..drop.service import (
     DropModError,
     apply_drop_mod as apply_game_drop_mod,
     classify_data0,
+    detect_modified_drop_quantity,
     generate_mod,
     get_backup_status,
     inspect_data0,
@@ -228,16 +229,21 @@ class ToolboxController:
     def _serialize_overlay(self) -> Dict[str, object]:
         return describe_ds3_overlay_setup()
 
-    def _serialize_backup(self) -> Dict[str, str]:
+    def _serialize_backup(self) -> Dict[str, object]:
         path = Path(self.data0_path) if self.data0_path else None
-        state = classify_data0(path if path and path.is_file() else None)
-        if state.kind == "modified":
-            return {"text": t("drop.status_modified"), "level": "warn", "kind": state.kind}
+        file_path = path if path and path.is_file() else None
+        state = classify_data0(file_path)
+        quantity = None
+        if state.kind in {"modified", "modified_no_backup"}:
+            quantity = detect_modified_drop_quantity(file_path)
+        if state.kind in {"modified", "modified_no_backup"}:
+            text = t("drop.status_modified_qty", qty=quantity) if quantity else t("drop.status_modified")
+            return {"text": text, "level": "warn", "kind": state.kind, "quantity": quantity or 0}
         if state.kind == "vanilla":
-            return {"text": t("drop.status_vanilla"), "level": "ok", "kind": state.kind}
-        if state.kind in {"unknown", "modified_no_backup"}:
-            return {"text": t("drop.status_unknown"), "level": "warn", "kind": state.kind}
-        return {"text": t("drop.file_missing"), "level": "warn", "kind": state.kind}
+            return {"text": t("drop.status_vanilla"), "level": "ok", "kind": state.kind, "quantity": 0}
+        if state.kind == "unknown":
+            return {"text": t("drop.status_unknown"), "level": "warn", "kind": state.kind, "quantity": 0}
+        return {"text": t("drop.file_missing"), "level": "warn", "kind": state.kind, "quantity": 0}
 
     def _serialize_save_info(self) -> Dict[str, object]:
         save_path = self.report.save_path if self.report else None
@@ -976,6 +982,21 @@ class ToolboxController:
     # ── Overlay & Window Control API ────────────────────────────────────────
     def refresh_overlay_status(self) -> Dict[str, object]:
         return self.build_state_payload()
+
+    def refresh_runtime_status(self, raw_path: str = "") -> Dict[str, object]:
+        """Cheap live check for game process and current Data0.bdt drop state."""
+        if raw_path:
+            resolved = resolve_input_path(raw_path)
+            if resolved and resolved.is_file():
+                self.data0_path = str(resolved)
+        return {
+            "ok": True,
+            "overlay": self._serialize_overlay(),
+            "drop": {
+                "data0_path": self.data0_path,
+                "backup": self._serialize_backup(),
+            },
+        }
 
     def write_borderless_xml(self) -> Dict[str, object]:
         ok, msg = configure_ds3_borderless_graphics_xml()

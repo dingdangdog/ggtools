@@ -78,6 +78,31 @@ def _dir_has_backup_state(path: Path) -> bool:
         return False
 
 
+def _dir_has_snapshots(path: Path) -> bool:
+    if not path.is_dir():
+        return False
+    if (path / "snapshots.json").is_file():
+        return True
+    try:
+        for child in path.iterdir():
+            if child.is_dir() and (child / "DS30000.sl2").is_file():
+                return True
+            if child.is_file() and child.suffix.lower() == ".sl2":
+                return True
+    except OSError:
+        return False
+    return False
+
+
+def _is_within(path: Path, root: Path) -> bool:
+    try:
+        resolved = path.resolve()
+        root_resolved = root.resolve()
+        return resolved == root_resolved or root_resolved in resolved.parents
+    except OSError:
+        return False
+
+
 def _rewrite_under(path_text: str, old_root: Path, new_root: Path) -> str:
     if not path_text:
         return path_text
@@ -102,14 +127,19 @@ def _copy_backup_tree(source: Path, dest: Path) -> None:
             shutil.copy2(child, target)
 
 
-def _rewrite_snapshot_manifest(manifest: Path, old_root: Path, new_root: Path) -> None:
+def _load_manifest_entries(manifest: Path) -> List[object]:
     if not manifest.is_file():
-        return
+        return []
     try:
         raw = json.loads(manifest.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
-        return
-    if not isinstance(raw, list):
+        return []
+    return raw if isinstance(raw, list) else []
+
+
+def _rewrite_snapshot_manifest(manifest: Path, old_root: Path, new_root: Path) -> None:
+    raw = _load_manifest_entries(manifest)
+    if not raw:
         return
     changed = False
     for entry in raw:
@@ -122,6 +152,119 @@ def _rewrite_snapshot_manifest(manifest: Path, old_root: Path, new_root: Path) -
             changed = True
     if changed:
         manifest.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _merge_snapshot_manifests(source: Path, dest: Path, old_root: Path, new_root: Path) -> None:
+    dest_manifest = dest / "snapshots.json"
+    source_manifest = source / "snapshots.json"
+    dest_entries = _load_manifest_entries(dest_manifest)
+    source_entries = _load_manifest_entries(source_manifest)
+    if not dest_entries and not source_entries:
+        return
+
+    merged: List[object] = []
+    seen: set[str] = set()
+    for entry in dest_entries + source_entries:
+        if not isinstance(entry, dict):
+            continue
+        snapshot_id = str(entry.get("snapshot_id") or "")
+        if snapshot_id and snapshot_id in seen:
+            continue
+        rewritten = dict(entry)
+        rewritten["file_path"] = _rewrite_under(str(entry.get("file_path") or ""), old_root, new_root)
+        merged.append(rewritten)
+        if snapshot_id:
+            seen.add(snapshot_id)
+
+    dest.mkdir(parents=True, exist_ok=True)
+    dest_manifest.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _copy_without_overwrite(source: Path, dest: Path) -> None:
+    if source.is_dir():
+        dest.mkdir(parents=True, exist_ok=True)
+        for child in source.iterdir():
+            _copy_without_overwrite(child, dest / child.name)
+        return
+    if dest.exists():
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, dest)
+
+
+def _assert_copied(source: Path, dest: Path) -> None:
+    if source.is_file():
+        if not dest.is_file():
+            raise OSError(t("save.migrate_copy_fail", path=source))
+        return
+    if not source.is_dir():
+        return
+    if not dest.is_dir():
+        raise OSError(t("save.migrate_copy_fail", path=source))
+    for child in source.iterdir():
+        _assert_copied(child, dest / child.name)
+
+
+def _remove_path(path: Path) -> None:
+    if path.is_dir():
+        shutil.rmtree(path)
+    elif path.is_file():
+        path.unlink()
+
+
+def _collect_backup_items(source: Path, dest: Path) -> List[Path]:
+    items: List[Path] = []
+
+    def walk(current: Path) -> None:
+        try:
+            children = list(current.iterdir())
+        except OSError as exc:
+            raise OSError(t("save.migrate_read_fail", path=current)) from exc
+        for child in children:
+            if _same_path(current, source) and child.name == "config.json":
+                continue
+            if _same_path(child, dest):
+                continue
+            if child.is_dir() and _is_within(dest, child):
+                walk(child)
+                continue
+            items.append(child)
+
+    walk(source)
+    return items
+
+
+def migrate_save_backups(source: Path, dest: Path) -> Path:
+    """Move snapshot folders and snapshots.json from source to dest.
+
+    config.json stays in the original state folder. Existing files in dest are kept.
+    """
+    source = Path(source)
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    if not source.is_dir() or _same_path(source, dest):
+        return dest
+
+    items = _collect_backup_items(source, dest)
+    for item in items:
+        relative = item.resolve().relative_to(source.resolve())
+        target = dest / relative
+        _copy_without_overwrite(item, target)
+        _assert_copied(item, target)
+
+    _merge_snapshot_manifests(source, dest, source, dest)
+
+    for item in items:
+        if item.exists():
+            _remove_path(item)
+
+    if _is_within(source, dest) and not _same_path(source, dest):
+        try:
+            if source.is_dir() and not any(source.iterdir()):
+                source.rmdir()
+        except OSError:
+            pass
+    return dest
 
 
 def migrate_legacy_save_backups(
@@ -182,6 +325,7 @@ class SaveBackupManager:
             self._state_root = Path(state_root)
         self._config_path = self._state_root / "config.json"
         self._config = self._load_config()
+        self._recover_stranded_backups()
 
     @property
     def backup_dir(self) -> Path:
@@ -215,9 +359,29 @@ class SaveBackupManager:
             encoding="utf-8",
         )
 
+    def _recover_stranded_backups(self) -> None:
+        """Move leftover snapshots from the state folder into the active backup folder."""
+        current = self.backup_dir
+        if _same_path(self._state_root, current) or not _dir_has_snapshots(self._state_root):
+            return
+        try:
+            current.mkdir(parents=True, exist_ok=True)
+            migrate_save_backups(self._state_root, current)
+        except OSError:
+            return
+
     def set_backup_dir(self, new_dir: Path) -> Path:
         resolved = Path(new_dir).expanduser().resolve()
         resolved.mkdir(parents=True, exist_ok=True)
+        old_dir = self.backup_dir
+        if not _same_path(old_dir, resolved):
+            migrate_save_backups(old_dir, resolved)
+            if (
+                not _same_path(self._state_root, old_dir)
+                and not _same_path(self._state_root, resolved)
+                and _dir_has_snapshots(self._state_root)
+            ):
+                migrate_save_backups(self._state_root, resolved)
         self._config.backup_dir = str(resolved)
         self._save_config()
         return resolved

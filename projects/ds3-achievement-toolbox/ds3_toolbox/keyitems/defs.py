@@ -100,7 +100,7 @@ GUIDES: Dict[int, Tuple[str, str, str]] = {
     2146: ("冷冽谷伊鲁席尔下水道区域。交给侍女。", "Irithyll of the Boreal Valley, sewer area. Give it to the Handmaid.", "イルシールの下水道付近。侍女に渡します。"),
     2147: ("伊鲁席尔地下监牢，巨人附近。交给侍女。", "Irithyll Dungeon, near the giant. Give it to the Handmaid.", "イルシールの地下牢、巨人付近。侍女に渡します。"),
     2148: ("伊鲁席尔地下监牢，牢房区域。交给侍女。", "Irithyll Dungeon, cell area. Give it to the Handmaid.", "イルシールの地下牢、牢屋付近。侍女に渡します。"),
-    2149: ("灰烬墓地，伊古恩Boss前的遗体。交给侍女。", "Cemetery of Ash, before Iudex Gundyr. Give it to the Handmaid.", "灰の墓所、グンダ戦前の遺体。侍女に渡します。"),
+    2149: ("无火祭祀场（无主墓地里的黑暗传火祭祀场），尤艾尔平时所在位置的遗体。尤艾尔在获得五个黑暗印记前死亡，或尤莉雅离开祭祀场后出现。也可直接杀死尤艾尔取得。交给侍女。", "Untended Graves, on the corpse at Yoel's spot in dark Firelink. Appears if Yoel dies before giving five Dark Sigils, or if Yuria leaves the shrine. Killing Yoel also yields it. Give it to the Handmaid.", "火の無い祭祀場（無縁墓地の暗い祭祀場）、ヨエルがいた場所の遺体。ヨエルが暗い穴を五つ渡す前に死ぬか、ユリアが祭祀場を去ると出現します。ヨエルを倒しても入手できます。侍女に渡します。"),
     2150: ("尤利亚线或帕奇相关流程后，帕奇死亡时出现。", "Appears after Patches dies, depending on his questline.", "パッチが死亡すると現れます。"),
     2151: ("古龙顶端相关区域。交给侍女。", "Archdragon Peak. Give it to the Handmaid.", "古竜の頂。侍女に渡します。"),
     2152: ("冷冽谷伊鲁席尔，远处宅邸附近。交给侍女。", "Irithyll, near the distant manor. Give it to the Handmaid.", "イルシール、遠方の邸宅付近。侍女に渡します。"),
@@ -156,6 +156,26 @@ GUIDES: Dict[int, Tuple[str, str, str]] = {
 EXTRA_FLAGS = {
     2013: (50006160, 54000180, 54000190),  # Irina drop, tower Estus Shard, Fire Keeper Soul
     2159: (6831,),  # Spears of the Church rank 1
+    # Shop visibility flags stay on after ashes are given to the Handmaid.
+    2107: (70000100,),  # Mortician's Ashes
+    2108: (70000101,),  # Dreamchaser's Ashes
+    2109: (70000102,),  # Paladin's Ashes
+    2110: (70000103,),  # Grave Warden's Ashes
+    2146: (70000104,),  # Excrement-covered Ashes
+    2147: (70000105,),  # Prisoner Chief's Ashes
+    2148: (70000106,),  # Xanthous Ashes
+    2149: (70000107,),  # Hollow's Ashes
+    2151: (70000108,),  # Dragon Chaser's Ashes
+    2152: (70000109,),  # Easterner's Ashes
+    2111: (70000110,),  # Greirat's Ashes
+    2112: (70000111,),  # Orbeck's Ashes
+    2113: (70000112,),  # Cornyx's Ashes
+    2114: (70000113,),  # Karla's Ashes
+    2115: (70000114,),  # Irina's Ashes
+    2150: (70000115,),  # Patches' Ashes
+    2116: (70000116,),  # Yuria's Ashes
+    2154: (70000120,),  # Captain's Ashes
+    2157: (70000121,),  # Old Woman's Ashes
 }
 
 # Quantity-1 shop stock flags. DS3 stores the sold count as an event value,

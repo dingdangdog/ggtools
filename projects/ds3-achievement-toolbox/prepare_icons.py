@@ -15,6 +15,10 @@ from ds3_toolbox.drop.game_icons import (  # noqa: E402
     collect_bundled_covenant_icons,
     game_dir_from_data0,
 )
+from ds3_toolbox.icon_optimize import (  # noqa: E402
+    bundled_item_icons_fit,
+    optimize_bundled_item_icons,
+)
 from ds3_toolbox.drop.locate import find_ds3_data0_candidates  # noqa: E402
 from ds3_toolbox.guide.steam_icons import (  # noqa: E402
     bundled_achievement_icons_ready,
@@ -37,10 +41,15 @@ def bundled_ui_icons_ready() -> bool:
         and bundled_gear_icons_ready()
         and key_catalog_json_path().is_file()
         and bundled_key_icons_ready()
+        and bundled_item_icons_fit()
     )
 
 
 def prepare_bundled_icons(*, force: bool = False) -> None:
+    changed = optimize_bundled_item_icons()
+    if changed:
+        print(f"已压缩 {changed} 个物品图标，便于界面显示并减小打包体积。")
+
     if bundled_ui_icons_ready() and not force:
         print("内置界面图标已齐全，跳过收集。")
         return
@@ -70,6 +79,10 @@ def prepare_bundled_icons(*, force: bool = False) -> None:
         load_key_catalog.cache_clear()
         print(f"已写入重要道具目录：{catalog_path}")
         print(f"已写入重要道具图标：{icon_dir}（{len(all_key_items())} 件）")
+
+    changed = optimize_bundled_item_icons()
+    if changed:
+        print(f"已压缩 {changed} 个物品图标，便于界面显示并减小打包体积。")
 
     if not bundled_ui_icons_ready():
         raise SystemExit("界面图标仍不完整，无法打包。")

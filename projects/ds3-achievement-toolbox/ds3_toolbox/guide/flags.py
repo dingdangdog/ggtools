@@ -45,6 +45,8 @@ LOT_GROUP_BASE = 50002
 LOT_GROUP_ORIGIN = 0x15000
 LOT_GROUP_STRIDE = 128
 BLOCK_BYTES = 0x500
+# Shop visibility flags 70000000-70000999 sit in a flat block before talk flags.
+SHOP_VISIBILITY_ORIGIN = 0x29900
 
 
 def find_flag_blob(plain: bytes) -> Optional[int]:
@@ -80,6 +82,14 @@ def flag_offset(flag_id: int) -> Optional[tuple[int, int]]:
         origin = LOT_GROUP_ORIGIN + (group - LOT_GROUP_BASE) * LOT_GROUP_STRIDE
         byte, bit = _local_offset(local)
         return origin + byte, bit
+
+    # Handmaid / NPC shop visibility, e.g. 70000107 = Hollow's Ashes turned in.
+    if 70_000_000 <= flag_id < 70_001_000:
+        local = flag_id - 70_000_000
+        if 0 <= local < BLOCK_BYTES * 8:
+            byte, bit = _local_offset(local)
+            return SHOP_VISIBILITY_ORIGIN + byte, bit
+        return None
 
     kind = flag_id // 10_000_000
     origin = REGION_ORIGIN.get(kind)

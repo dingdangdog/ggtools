@@ -36,6 +36,8 @@ from ds3_toolbox.drop.param import ParamFile
 from ds3_toolbox.drop.service import (
     DropModError,
     classify_data0,
+    clear_data0_classify_cache,
+    detect_modified_drop_quantity,
     ensure_original_backup,
     generate_mod,
     get_backup_status,
@@ -401,6 +403,22 @@ class TestItemLotPatching(unittest.TestCase):
             self.assertEqual(classify_data0(patched_only, backup_dir_override=empty_bak).kind, "modified_no_backup")
             with self.assertRaises(DropModError):
                 ensure_original_backup(patched_only, backup_dir_override=empty_bak)
+
+    def test_detects_modified_quantity_from_current_file(self) -> None:
+        raw_bdt, _ = _build_synthetic_data0_bdt()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            game_bdt = tmp_path / "Game" / "Data0.bdt"
+            game_bdt.parent.mkdir(parents=True)
+            game_bdt.write_bytes(raw_bdt)
+            bak_dir = tmp_path / "backup"
+            clear_data0_classify_cache()
+            self.assertIsNone(detect_modified_drop_quantity(game_bdt))
+            generated = generate_mod(game_bdt, output=tmp_path / "svc_out", mode="covenant", quantity=3)
+            install_patched_data0(game_bdt, generated.patched_bdt, "covenant", backup_dir_override=bak_dir)
+            clear_data0_classify_cache()
+            self.assertEqual(classify_data0(game_bdt, backup_dir_override=bak_dir).kind, "modified")
+            self.assertEqual(detect_modified_drop_quantity(game_bdt), 3)
 
     def test_paths_and_cli_detection(self) -> None:
         self.assertFalse(_wants_cli([]))

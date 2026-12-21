@@ -11,6 +11,7 @@ from ..drop.crypto import DS3_REGULATION_KEY, decrypt_ds3_regulation
 from ..drop.dcx import decompress_dcx, is_dcx
 from ..drop.game_icons import _ArchiveSet, _tpf_to_png
 from ..drop.param import ParamFile
+from ..icon_optimize import normalize_item_icon_png, optimize_item_icon_file
 from ..paths import web_ui_dir
 from .catalog import GearItem, all_gear_items
 
@@ -95,6 +96,7 @@ def collect_bundled_gear_icons(game_dir: Optional[Path], items: Iterable[GearIte
     for item in items:
         dest = dest_dir / gear_icon_filename(item)
         if dest.is_file() and dest.stat().st_size > 32:
+            optimize_item_icon_file(dest)
             continue
         kind = "weapon" if item.category in {"weapon", "shield", "catalyst"} else (
             "armor" if item.category.startswith("armor_") else "ring"
@@ -106,7 +108,7 @@ def collect_bundled_gear_icons(game_dir: Optional[Path], items: Iterable[GearIte
             if not fallback.is_file():
                 fallback = web_ui_dir() / "assets" / "covenant" / "sunlight.png"
             if fallback.is_file():
-                dest.write_bytes(fallback.read_bytes())
+                dest.write_bytes(normalize_item_icon_png(fallback.read_bytes()))
                 continue
             missing.append(f"{item.name_zh}({item.item_id})")
             continue

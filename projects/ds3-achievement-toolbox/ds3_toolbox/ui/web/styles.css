@@ -1941,6 +1941,14 @@ button:disabled {
   margin: 0;
 }
 
+.drop-live-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .log-console {
   margin: 0;
   padding: 10px 12px;

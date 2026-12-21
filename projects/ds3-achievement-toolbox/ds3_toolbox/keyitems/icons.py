@@ -11,6 +11,7 @@ from ..drop.crypto import DS3_REGULATION_KEY, decrypt_ds3_regulation
 from ..drop.dcx import decompress_dcx, is_dcx
 from ..drop.game_icons import _ArchiveSet, _tpf_to_png
 from ..drop.param import ParamFile
+from ..icon_optimize import normalize_item_icon_png, optimize_item_icon_file
 from ..paths import web_ui_dir
 from .catalog import KeyItem, all_key_items
 
@@ -76,13 +77,14 @@ def collect_bundled_key_icons(game_dir: Optional[Path], items: Iterable[KeyItem]
     for item in items:
         dest = dest_dir / key_icon_filename(item)
         if dest.is_file() and dest.stat().st_size > 32:
+            optimize_item_icon_file(dest)
             continue
         icon_id = item.icon_id or icon_ids.get(item.item_id)
         blob = readers.read_file(KNOWLEDGE_PATH.format(icon_id)) if icon_id else None
         if not blob:
             fallback = web_ui_dir() / "assets" / "covenant" / "sunlight.png"
             if fallback.is_file():
-                dest.write_bytes(fallback.read_bytes())
+                dest.write_bytes(normalize_item_icon_png(fallback.read_bytes()))
                 continue
             missing.append(f"{item.name_zh}({item.item_id})")
             continue
