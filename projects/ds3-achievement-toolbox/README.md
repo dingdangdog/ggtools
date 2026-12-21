@@ -1,6 +1,6 @@
 # 全成就指引工具-黑暗之魂3
 
-Windows 桌面工具：只读检测成就与收集缺口，提供剧情装备全收集、重要物收集、游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3AchievementGuide-0.0.2.exe`，无需安装 Python。
+Windows 桌面工具：检测成就与收集缺口，提供剧情装备全收集、重要物收集、游戏内迷你浮窗，以及必须离线使用的掉落率助手。最终用户直接运行 `dist\DS3AchievementGuide-0.0.2.exe`，无需安装 Python。
 
 界面操作见 [`docs/20261220_130340_全成就工具箱使用说明.md`](../../docs/20261220_130340_全成就工具箱使用说明.md)。下文列出开发、测试、打包和命令行用法。
 
@@ -170,7 +170,7 @@ projects\ds3-achievement-toolbox\dist\DS3AchievementGuide-0.0.2.exe
 .\dist\DS3AchievementGuide-0.0.2.exe --list-covenants
 ```
 
-### 只读成就缺口
+### 成就缺口
 
 ```powershell
 # 打印当前角色尚未完成的成就与收集缺口
@@ -194,7 +194,7 @@ python ds3_achievement_toolbox.py --list-covenants
 代号：`concord`（约定之证）、`shackle`（枷锁脊椎骨）、`sunlight`（太阳徽章）、`swordgrass`（狼血剑草）、`dregs`（人心沉淀物）、`tongue`（发青舌头）、`ornament`（费莲诺尔枪饰）。
 
 ```powershell
-# 只读检查当前 Data0.bdt 掉率；省略 -i 时自动扫描游戏目录
+# 检查当前 Data0.bdt 掉率；省略 -i 时自动扫描游戏目录
 python ds3_achievement_toolbox.py drop --inspect
 python ds3_achievement_toolbox.py drop -i "C:\SteamLibrary\steamapps\common\DARK SOULS III\Game\Data0.bdt" --inspect
 
@@ -244,7 +244,7 @@ output\patch_report.txt
 
 ## 约束
 
-- 成就检测与指引只读取存档，不修改成就进度，不注入进程，不伪造成就。
+- 成就检测与指引读取存档和 Steam 成就缓存，不修改成就进度，不注入进程，不伪造成就。
 - 存档备份可在确认后把所选备份覆盖回当前 `DS30000.sl2`。
 - 掉落助手只改 `Data0.bdt` 副本中可重复刷的怪物掉落，不改宝箱、尸体、剧情或 Boss 一次性奖励。
 - 使用掉落 Mod 期间必须离线；刷完后还原原版再联机。

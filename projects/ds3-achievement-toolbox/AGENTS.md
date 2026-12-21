@@ -1,6 +1,6 @@
 # ds3-achievement-toolbox
 
-全成就指引工具-黑暗之魂3：以**只读成就检测与收集指引**为核心，整合**剧情装备全收集**、**重要物收集**、**游戏内迷你穿透浮窗**、**无边框全屏适配**，以及面向誓约成就缺口的**离线掉落率辅助工具**。最终用户运行独立桌面程序，无需安装 Python。
+全成就指引工具-黑暗之魂3：以**成就检测与收集指引**为核心，整合**剧情装备全收集**、**重要物收集**、**游戏内迷你穿透浮窗**、**无边框全屏适配**，以及面向誓约成就缺口的**离线掉落率辅助工具**。最终用户运行独立桌面程序，无需安装 Python。
 
 ## 入口
 
@@ -19,17 +19,17 @@
 
 ## 代码地图
 
-- `ds3_toolbox/guide/`：只读成就检测核心（`crypto.py`、`save.py`、`steam.py`、`steam_icons.py`、`catalog.py`、`tracker.py`）
-- `ds3_toolbox/gear/`：只读剧情装备收集（目录、存档背包检测、获取说明、获得方式标签、图标解包）
-- `ds3_toolbox/keyitems/`：只读重要物收集（目录、背包与关键道具栏、拾取旗标、获取说明、图标解包）
-- `ds3_toolbox/guide/flags.py`：只读事件旗标解析，供重要物收集判断已拾取或已上交的道具
+- `ds3_toolbox/guide/`：成就检测核心（`crypto.py`、`save.py`、`steam.py`、`steam_icons.py`、`catalog.py`、`tracker.py`）
+- `ds3_toolbox/gear/`：剧情装备收集（目录、存档背包检测、获取说明、获得方式标签、图标解包）
+- `ds3_toolbox/keyitems/`：重要物收集（目录、背包与关键道具栏、拾取旗标、获取说明、图标解包）
+- `ds3_toolbox/guide/flags.py`：事件旗标解析，供重要物收集判断已拾取或已上交的道具
 - `ds3_toolbox/drop/`：离线掉落率修改器核心（`crypto.py`、`dcx.py`、`bnd4.py`、`param.py`、`item_lot.py`、`locate.py`、`service.py`、`game_icons.py`）
 - `ds3_toolbox/covenant_link.py`：成就缺口与 7 种可刷誓约道具的精准映射层（自动计算缺失奖励与建议刷取数量）
 - `ds3_toolbox/save_backup.py`：本地存档快照管理（创建备份、重命名、SHA-256 校验、启动保护自动快照、确认后把所选备份覆盖回当前存档；切换存放目录时迁移历史备份）
 - `ds3_toolbox/paths.py`：源码与冻结 exe 路径管理（输出与掉落备份写在 exe 同级目录，从 `dist/` 运行时也会回退识别项目根目录 `backup/`；存档备份默认写到系统用户 Documents 下的 `DS3AchievementGuide`）
 - `ds3_toolbox/ui/`：暗黑鎏金 WebView2 界面（含轻量 Win32 迷你穿透浮窗与经典 Tk 兜底）
   - `web/`：Edge WebView2 前端资源（`index.html`、`styles.css`、`app.js` 与 `assets/` 原创暗黑魂风横幅及分类图标）
-  - `web_bridge.py`：前后端 JSON 桥接控制器（Steam 成就图标、只读分析、离线掉落与悬浮控制 API）
+  - `web_bridge.py`：前后端 JSON 桥接控制器（Steam 成就图标、存档分析、离线掉落与悬浮控制 API）
   - `webview_app.py`：WebView2 无边框主窗口壳、共用图标与 Win11 DWM 圆角、独立线程迷你穿透 HUD 与 `F5/F6/F7/F8/F9/F10` 全局热键协同
   - `mini_hud.py`：右上角迷你穿透 HUD（与 WebView2 主窗实时同步）
   - `win32_overlay.py`：HiDPI、Win11 DWM 圆角、鼠标穿透、置顶控制与无边框全屏适配
@@ -38,7 +38,7 @@
 
 ## 约束
 
-- 成就检测与指引只读取存档，不修改成就进度，不注入进程，不伪造成就。
+- 成就检测与指引读取存档，不修改成就进度，不注入进程，不伪造成就。
 - 存档备份可在用户确认后，把所选备份覆盖回当前 `DS30000.sl2`。禁止修补存档内容。
 - 掉落助手仅修改 `Data0.bdt` 中的 `ItemLotParam` 可重复怪物掉落组，不改宝箱/尸体/剧情/Boss 一次性奖励。
 - 掉落助手界面固定提示必须离线。开启必掉时自动备份原版并检测当前文件；用完后恢复原版。命令行仍可生成含 `blockNetworkAccess=1` 的 Mod Engine 配置包。

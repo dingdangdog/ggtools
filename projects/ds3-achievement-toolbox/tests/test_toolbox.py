@@ -271,6 +271,7 @@ class WebBridgeTests(unittest.TestCase):
         self.assertNotIn('id="btn-preview-selected-bk"', html_overlay)
         self.assertNotIn('id="snapshot-preview-bar"', html_overlay)
         self.assertNotIn("严格只读", html_overlay)
+        self.assertNotIn("只读", html_overlay)
         self.assertNotIn("一键备份当前存档", html_overlay)
         self.assertNotIn("创建命名备份", html_overlay)
         self.assertNotIn("重新自动扫描", html_overlay)
@@ -733,6 +734,12 @@ class LocaleCatalogTests(unittest.TestCase):
         self.assertEqual(catalogs["ja"]["app.title"], "全実績ガイドツール-ダークソウル3")
         self.assertIn("MainGamers", catalogs["zh-CN"]["about.credit"])
         self.assertIn("MainGamers", catalogs["en"]["about.site_body"])
+        for value in catalogs["zh-CN"].values():
+            self.assertNotIn("只读", value)
+        for value in catalogs["en"].values():
+            self.assertNotIn("read-only", value.lower())
+        for value in catalogs["ja"].values():
+            self.assertNotIn("読み取り専用", value)
 
         reset_for_tests(locale_code="en")
         self.assertEqual(t("app.window_title"), "Achievement Guide - Dark Souls III")
